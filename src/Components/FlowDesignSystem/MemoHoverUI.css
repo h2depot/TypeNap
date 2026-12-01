@@ -1,0 +1,50 @@
+.graph-map {
+  --memo-hover-fade-duration: 150ms;
+  --memo-hover-exit-delay: 120ms;
+  --memo-hover-exit-duration: calc(var(--memo-hover-exit-delay) + var(--memo-hover-fade-duration));
+}
+.memo-hover-ui {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--flow-border);
+  border-radius: 14px;
+  background: var(--flow-surface);
+  color: var(--flow-text);
+  box-shadow: 0 5px 18px #0002;
+  line-height: 1.5;
+  opacity: 0;
+  visibility: hidden;
+  /* Visibility disables hit testing once the exit fade finishes. Keep the bridge
+     usable during a short pointer excursion between the memo and its actions. */
+  pointer-events: auto;
+  transition: opacity var(--memo-hover-fade-duration) ease var(--memo-hover-exit-delay), visibility 0s linear var(--memo-hover-exit-duration);
+}
+.memo-hover-ui::after { content: ''; position: absolute; top: 100%; left: -1px; right: -1px; height: 12px; }
+.memo-hover-ui__move { display: flex; flex: 1; align-items: center; align-self: stretch; gap: 6px; min-width: 0; font-size: 12px; cursor: grab; touch-action: none; user-select: none; }
+.memo-hover-ui__move:hover { color: var(--memo-on); }
+.memo-hover-ui__move:active { cursor: grabbing; }
+.memo-hover-ui__actions { display: flex; align-items: center; gap: 6px; }
+.memo-hover-ui__actions button:focus-visible { outline: 2px solid var(--memo-on) !important; outline-offset: 2px; }
+.memo-node:hover > .memo-hover-ui,
+.memo-node:focus-within > .memo-hover-ui,
+.roadmap-memo-node:hover > .memo-hover-ui,
+.roadmap-memo-node:focus-within > .memo-hover-ui,
+.story-node--memo:hover .memo-hover-ui,
+.story-node--memo:focus-within .memo-hover-ui,
+.roadmap-node--memo:hover .memo-hover-ui,
+.roadmap-node--memo:focus-within .memo-hover-ui,
+.react-flow__node-memo.dragging .memo-hover-ui {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--memo-hover-fade-duration) ease, visibility 0s;
+}
+@media (hover: none) { .memo-hover-ui { opacity: 1; visibility: visible; pointer-events: auto; } }

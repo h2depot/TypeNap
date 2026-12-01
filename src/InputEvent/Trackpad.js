@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTabStore } from "../store/tabStore";
+import { hasHorizontalWorkScroll } from './workScrollGestures';
+import { handleContentWheel, isContentZoomed } from './contentZoom';
 
 export default function Trackpad() {
     const lastTriggerTime = useRef(0);
@@ -7,6 +9,15 @@ export default function Trackpad() {
 
     useEffect(() => {
         const handleWheel = (event) => {
+            if (event.ctrlKey || event.defaultPrevented || isContentZoomed(event.target)) return;
+            // Only tab content accepts swipes; the tab header and navigation rail stay scrollable.
+            if (!event.target?.closest?.('[data-workspace-tab-content]')) return;
+            if (event.target.closest('header, nav, aside, [role="toolbar"]')) return;
+            if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+
+            // Let the Work editor consume the entire swipe, even at a page edge.
+            if (hasHorizontalWorkScroll(event.target)) return;
+
             // Only reserve gestures over the rounded table when it overflows horizontally.
             const tableScroll = event.target?.closest?.('.tabular__scroll');
             if (tableScroll && tableScroll.scrollWidth > tableScroll.clientWidth) return;
@@ -29,9 +40,11 @@ export default function Trackpad() {
         };
 
         window.addEventListener("wheel", handleWheel, { passive: true });
+        window.addEventListener("wheel", handleContentWheel, { passive: false, capture: true });
 
         return () => {
             window.removeEventListener("wheel", handleWheel);
+            window.removeEventListener("wheel", handleContentWheel, { capture: true });
         };
     }, []);
 

@@ -27,7 +27,7 @@
 }
 
 .workspace {
-    --nav-selected-bg: #E8890D;
+    --nav-selected-bg: var(--tn-accent);
     --nav-icon-padding: 4px;
     color: var(--tn-text);
 }
@@ -58,7 +58,7 @@
 
 .container button[data-selected='false']:hover:not(:disabled) svg,
 .container button[data-selected='false']:focus-visible:not(:disabled) svg {
-    color: #E8890D;
+    color: var(--tn-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -172,53 +172,32 @@
     gap: 8px;
     background: transparent;
     border: none;
-    cursor: pointer;
     padding: 0;
     width: 72px;
     color: var(--tn-text);
     text-decoration: none;
-    outline: none;
-    transition: transform 0.2s ease;
 }
 
-.shortcutItem:hover {
-    transform: translateY(-3px);
-}
-
-.shortcutIconWrapper {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--tn-bg);
-    border: 1px solid var(--tn-stroke);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: var(--tn-shadow);
-    color: var(--tn-text);
-    transition: all 0.2s ease;
-    backdrop-filter: blur(8px);
-}
-
-.shortcutItem:hover .shortcutIconWrapper {
-    background: var(--tn-hover-bg);
-    border-color: var(--tn-focus);
-    box-shadow: var(--tn-shadow-large);
+.shortcutButton:focus-visible {
+    outline: 2px solid var(--tn-focus) !important;
+    outline-offset: 3px;
 }
 
 .shortcutLabel {
+    cursor: pointer;
     font-size: 12px;
     font-weight: var(--font-weight-ui);
     color: var(--tn-subtext);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 72px;
+    width: 72px;
     text-align: center;
     transition: color 0.2s ease;
 }
 
-.shortcutItem:hover .shortcutLabel {
+.shortcutItem:hover .shortcutLabel,
+.shortcutItem:focus-within .shortcutLabel {
     color: var(--tn-text);
 }
 

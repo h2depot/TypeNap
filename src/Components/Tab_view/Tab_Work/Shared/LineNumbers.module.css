@@ -1,0 +1,22 @@
+.lineNumbers {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+}
+
+.lineNumber {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: var(--tn-subtext);
+    font-family: var(--font-family-ui);
+    font-size: 12px;
+    font-weight: var(--font-weight-ui);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    writing-mode: horizontal-tb;
+}
+

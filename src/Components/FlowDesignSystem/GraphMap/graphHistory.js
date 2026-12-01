@@ -32,7 +32,13 @@ export function graphHistoryReducer(state, action) {
     const removed = new Set(action.changes.filter(change => change.type === 'remove').map(change => change.id))
     present = { nodes, edges: present.edges.filter(edge => !removed.has(edge.source) && !removed.has(edge.target)) }
     const edits = action.changes.filter(change => ['position', 'replace'].includes(change.type))
-    if (edits.length && action.changes.every(change => ['position', 'replace', 'select', 'dimensions'].includes(change.type))) {
+    const resizedMemo = edits.some(change => {
+      if (change.type !== 'replace' || change.item.type !== 'memo') return false
+      const previous = state.present.nodes.find(node => node.id === change.id)?.data
+      return previous && (previous.memoWidth !== change.item.data.memoWidth || previous.memoHeight !== change.item.data.memoHeight)
+    })
+    // Memo resizing commits once on release; keep separate gestures separate in undo.
+    if (!resizedMemo && edits.length && action.changes.every(change => ['position', 'replace', 'select', 'dimensions'].includes(change.type))) {
       group = `nodes:${edits.map(change => `${change.type}:${change.id}`).sort().join(',')}`
       endGroup = edits.some(change => change.type === 'position' && change.dragging === false)
     }

@@ -1,7 +1,6 @@
 .memo-node {
   --memo-on: var(--brand-indigo, #232B69);
   position: relative;
-  max-width: 100%;
   padding: 3px;
   border: 2px solid var(--flow-border);
   border-radius: 20px;
@@ -15,45 +14,19 @@
 [data-theme='dark'] .memo-node {
   --memo-on: var(--brand-neutral, #D4CFBF);
 }
-.memo-node__grip {
-  position: absolute;
-  top: 2px;
-  left: -46px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--flow-border);
-  border-radius: 10px;
-  background: var(--flow-surface);
-  color: var(--flow-muted);
-  cursor: grab;
-  user-select: none;
-  touch-action: none;
-  opacity: 0;
-  transition: opacity .15s ease, color .35s ease, border-color .35s ease;
-}
-/* Bridge the gap so the grip stays hovered while moving out from the memo. */
-.memo-node__grip::after { content: ''; position: absolute; top: -1px; bottom: -1px; right: -12px; width: 12px; }
-.memo-node:hover .memo-node__grip,
-.memo-node:focus-within .memo-node__grip,
-.react-flow__node-memo.dragging .memo-node__grip { opacity: 1; }
-.memo-node__grip:hover { color: var(--memo-on); border-color: var(--memo-on); }
-.memo-node__grip:active,
-.react-flow__node-memo.dragging .memo-node__grip { cursor: grabbing; }
-@media (hover: none) {
-  .memo-node__grip { opacity: 1; }
-}
-.memo-node:focus-within {
+.memo-node:focus-within,
+.memo-node[data-selected='true'] {
   border-color: var(--memo-on);
   background-color: var(--memo-on);
   box-shadow: 0 0 10px color-mix(in srgb, var(--memo-on) 13%, transparent), 0 8px 24px #0002;
 }
-.memo-node__body { height: 220px; overflow: auto; border-radius: 14px; background: var(--flow-base); cursor: text; }
+.memo-node__body { height: var(--memo-body-height, 220px); overflow: auto; border-radius: 14px; background: var(--flow-base); cursor: text; }
 .memo-node__body > div { min-height: 100%; }
+.memo-node__body[data-editing='false'] { cursor: grab; user-select: none; }
+.memo-node__body[data-editing='false'] .memo-node__input { pointer-events: none; }
+.react-flow__node-memo.dragging .memo-node__body[data-editing='false'] { cursor: grabbing; }
 .memo-node__input {
-  min-height: 220px;
+  min-height: var(--memo-body-height, 220px);
   padding: 18px;
   outline: none;
   font-family: var(--font-family-content);

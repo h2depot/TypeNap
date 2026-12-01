@@ -1,40 +1,21 @@
-import { ROADMAP_NODE_SIZES } from '../roadMapNodeSizes.js'
-import { EditorContent, useEditor } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { useEffect } from 'react'
+import { ROADMAP_NODE_SIZES, ROADMAP_STAMP_SCALE } from '../roadMapNodeSizes.js'
+import { EditorContent } from '@tiptap/react'
+import useMemoEditor from '../../useMemoEditor.js'
+import MemoResize, { useMemoResize } from '../../MemoResize.jsx'
+import MemoHoverUI from '../../MemoHoverUI.jsx'
 import './RoadMapMemoNode.css'
 
-export default function RoadMapMemoNode({ name = 'Memo', width = ROADMAP_NODE_SIZES.memo.width, content = '<p></p>', onContentChange, interactive = true }) {
-  const editor = useEditor({
-    extensions: [StarterKit.configure({ link: false })],
-    content,
-    editable: interactive,
-    onUpdate: ({ editor }) => onContentChange?.(editor.getHTML()),
-    editorProps: {
-      attributes: {
-        class: 'roadmap-memo-node__input',
-        role: 'textbox',
-        'aria-label': `${name}の本文`,
-        'aria-multiline': 'true',
-        spellcheck: 'false',
-      },
-    },
-  })
-  useEffect(() => {
-    if (editor && editor.getHTML() !== content) editor.commands.setContent(content, { emitUpdate: false })
-  }, [editor, content])
-  useEffect(() => { editor?.setEditable(interactive) }, [editor, interactive])
+export default function RoadMapMemoNode({ name = 'Memo', width = ROADMAP_NODE_SIZES.memo.width, height = ROADMAP_NODE_SIZES.memo.bodyHeight, content = '<p></p>', onContentChange, onResize, rotation = 0, interactive = true, actions, selected = false, dragging = false }) {
+  const { size, handleProps, previewOffset } = useMemoResize({ width, height, onResize, scale: ROADMAP_STAMP_SCALE, rotation })
+  const { editor, isEditing, bodyProps } = useMemoEditor({ name, content, onContentChange, selected, dragging, interactive, editorClass: 'roadmap-memo-node__input' })
 
   return (
-    <section className="roadmap-memo-node" style={{ width, '--roadmap-memo-body-height': `${ROADMAP_NODE_SIZES.memo.bodyHeight}px` }} aria-label={name}>
-      <div className="roadmap-memo-node__grip" role="img" aria-label="ドラッグしてメモを移動" title="ドラッグして移動">
-        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          {[4, 8, 12].flatMap((y) => [5, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" />))}
-        </svg>
-      </div>
-      <div className="roadmap-memo-node__body nodrag nopan nowheel" onKeyDown={(event) => event.stopPropagation()}>
+    <section className="roadmap-memo-node" data-selected={selected} style={{ width: size.width, left: previewOffset.x, top: previewOffset.y, '--roadmap-memo-body-height': `${size.height}px` }} aria-label={name}>
+      {interactive && <MemoHoverUI actions={actions} />}
+      <div className={`roadmap-memo-node__body ${isEditing ? 'nodrag' : 'memo-canvas-drag'} nopan nowheel`} {...bodyProps}>
         <EditorContent editor={editor} />
       </div>
+      {interactive && <MemoResize handleProps={handleProps} rotation={rotation} />}
     </section>
   )
 }

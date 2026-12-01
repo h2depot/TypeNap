@@ -50,6 +50,7 @@ export default function KeyboardShortcutEvent() {
                 }
                 break;
             case 'search': dispatch('open-search', { workspaceID }); break;
+            case 'replace': dispatch('open-replace', { workspaceID }); break;
             case 'create':
                 dispatch(state.appMode === 'library' ? 'open-add-story-dialog' : 'open-add-episode-dialog');
                 break;

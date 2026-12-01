@@ -15,8 +15,8 @@
   --list-text: #232B69;
   --list-divider: rgba(35, 43, 105, 0.09);
   --list-hover: rgba(255, 255, 255, 0.3);
-  --list-accent: #b96708;
-  --list-accent-wash: rgba(232, 137, 13, 0.09);
+  --list-accent: color-mix(in srgb, var(--brand-accent) 80%, black);
+  --list-accent-wash: color-mix(in srgb, var(--brand-accent) 9%, transparent);
   box-sizing: border-box;
   padding: 20px;
   gap: 20px;
@@ -28,8 +28,8 @@
   --list-text: #D4CFBF;
   --list-divider: rgba(212, 207, 191, 0.1);
   --list-hover: rgba(212, 207, 191, 0.045);
-  --list-accent: #e9a24d;
-  --list-accent-wash: rgba(232, 137, 13, 0.075);
+  --list-accent: color-mix(in srgb, var(--brand-accent) 80%, white);
+  --list-accent-wash: color-mix(in srgb, var(--brand-accent) 7.5%, transparent);
 }
 
 /* Inset rules keep the frame light, even in long settings lists. */

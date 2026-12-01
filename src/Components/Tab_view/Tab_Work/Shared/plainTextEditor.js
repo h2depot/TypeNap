@@ -1,6 +1,8 @@
 import { Extension } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Paragraph from '@tiptap/extension-paragraph';
+import { Plugin } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 // Keep the existing .txt contract: one paragraph represents one line.
 export const PlainParagraph = Paragraph.extend({
@@ -31,6 +33,29 @@ export function textToDocument(text) {
 export function documentToText(doc) {
     return doc.textBetween(0, doc.content.size, '\n');
 }
+
+// Render the hint in the empty paragraph so it shares the caret's font,
+// line box and writing direction without adding text to the document.
+export const PlainTextPlaceholder = Extension.create({
+    name: 'plainTextPlaceholder',
+    addOptions() { return { placeholder: () => '' }; },
+    addProseMirrorPlugins() {
+        const options = this.options;
+        return [new Plugin({
+            props: {
+                decorations(state) {
+                    const paragraph = state.doc.firstChild;
+                    if (state.doc.childCount !== 1 || paragraph?.content.size !== 0) return DecorationSet.empty;
+                    const placeholder = typeof options.placeholder === 'function'
+                        ? options.placeholder() : options.placeholder;
+                    return DecorationSet.create(state.doc, [Decoration.node(0, paragraph.nodeSize, {
+                        'data-placeholder': placeholder,
+                    })]);
+                },
+            },
+        })];
+    },
+});
 
 export const PlainTextClipboard = Extension.create({
     name: 'plainTextClipboard',

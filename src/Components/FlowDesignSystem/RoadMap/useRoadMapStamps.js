@@ -64,6 +64,7 @@ export default function useRoadMapStamps({ theme, contents, interactive, instanc
     }
     return { ...node, className: 'roadmap-stamp', zIndex: -1,
       draggable: interactive, selectable: interactive,
+      ...(node.type === 'memo' ? { dragHandle: '.memo-hover-ui__move, .memo-canvas-drag' } : {}),
       extent: [[0, 0], [Math.max(width, roadMapStampWidth(node.type)), Infinity]],
       data: { ...data, imagePaths: source ? data.imagePaths?.map(photoSource) : data.imagePaths, theme, interactive },
     }

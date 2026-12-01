@@ -368,6 +368,9 @@
 
 .contentPane { flex: 1; min-width: 0; height: 100%; display: flex; }
 .contentPane[hidden] { display: none; }
+.flowViewHost { display: flex; flex: 1; min-width: 0; min-height: 0; height: 100%; }
+.flowViewHost[hidden] { display: none; }
+.flowViewError { margin: auto; padding: 24px; color: var(--tn-text); }
 
 .hideCoverText[aria-pressed="true"] { outline: 3px solid var(--tn-focus, #E8890D); outline-offset: 3px; }
 .hideCoverText:focus-visible { outline: 3px solid var(--tn-text); outline-offset: 3px; }
@@ -398,7 +401,7 @@
 .flowViewNavRow[data-dragging='true'] { border-radius: 12px; background: var(--tn-bg); box-shadow: var(--tn-shadow); }
 .flowViewNavRow[data-dragging='true'] .flowViewDragButton { cursor: grabbing; }
 .flowViewNavRow > .contentsNavButton { flex: 1; min-width: 0; width: auto; }
-.flowViewNavName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flowViewNavName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flowViewNavRow[data-collapsed='true'] { justify-content: center; width: 32px; }
 .flowViewMenuButton:focus-visible { outline: 2px solid var(--tn-focus); outline-offset: 2px; }
 .flowViewEmpty { margin: 0; padding: 0 14px; color: var(--tn-subtext); font-size: 12px; line-height: 1.7; }

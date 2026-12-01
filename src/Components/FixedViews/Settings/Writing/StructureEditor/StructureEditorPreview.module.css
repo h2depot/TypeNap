@@ -1,0 +1,59 @@
+.preview { min-width: 0; container: structure-preview / inline-size; }
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: min(100%, 340px);
+    margin-inline: auto;
+}
+.viewport {
+    position: relative;
+    width: min(100%, 340px);
+    margin-top: 12px;
+    margin-inline: auto;
+    overflow: clip;
+}
+/* Use the same transform scaling as the writing previews. The component reserves
+   the scaled height separately, and the viewport contains the painted width. */
+.editor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 200%;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    transform: scale(.5);
+    transform-origin: top left;
+    font-size: 14px;
+    background: var(--tn-border);
+    border-color: transparent;
+}
+.document { padding: 28px 32px; }
+.overview { gap: 16px; }
+.document textarea { resize: none; font-size: var(--preview-font-size); line-height: var(--preview-line-height); }
+.summaryShell { position: relative; }
+.document .summary { min-height: 100px; max-height: none; overflow: hidden; }
+.editor.paper {
+    --tn-text: #35312b;
+    --tn-subtext: #938d81;
+    --tn-stroke: #35312b38;
+    --tn-border: #b3aa98;
+    --tn-hover-bg: #35312b0d;
+    --tn-card-bg: transparent;
+    --tb-text: #35312b;
+    --tn-focus: #a76a21;
+    border-radius: 2px;
+    padding: 0;
+    background: var(--paper-color);
+    border: 1px solid #d8d1c4;
+    color-scheme: light;
+}
+.paper .document { min-height: var(--paper-height); border-radius: 0; background: var(--paper-color); }
+@container structure-preview (max-width: 260px) {
+    .document { padding: 20px; }
+    .overview { flex-direction: column-reverse; }
+}

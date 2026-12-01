@@ -2,7 +2,7 @@ import { contentId, contentsInfo } from '../../../store/contentsInfo.js';
 import React, { useState, useEffect, useCallback } from "react";
 import { listen } from "@tauri-apps/api/event";
 import JSONBox from "../../JSONBox/jsonbox";
-import TextBox from "../../TextBox/textbox";
+import TextBox from "./writing_editor";
 import { useTxtStore } from "../../../store/txtStore";
 import { useFileStore } from "../../../store/fileStore";
 import { useStoryStore } from "../../../store/storyStore";
@@ -17,6 +17,8 @@ export default function TabWork({ story_name, title, access_id, content_type = "
     const { t } = useTranslation();
     const { workspaces, initWorkspace, updateContent, loadContent, saveTitle, saveContent } = useTxtStore();
     const { settings } = useAppSettings();
+    const autoSaveEnabled = settings.autoSave ?? true;
+    const batterySaveEnabled = settings.batterySave ?? true;
     const { renameWorkTabs } = useTabStore();
     const { fetchWholeTxtList, getStoryInfo } = useFileStore();
     const { updateStoryInfo } = useStoryStore();
@@ -45,7 +47,10 @@ export default function TabWork({ story_name, title, access_id, content_type = "
     }, [workspaceId, story_name, title, access_id, content_type, name, workspaces, initWorkspace, loadContent]);
 
     useEffect(() => {
+        if (!autoSaveEnabled) return;
+
         const intervalId = setInterval(async () => {
+            if (useAppSettings.getState().settings.autoSave === false) return;
             try {
                 await saveWorkspaceContent();
             } catch (error) {
@@ -54,13 +59,16 @@ export default function TabWork({ story_name, title, access_id, content_type = "
         }, AUTO_SAVE_INTERVAL);
 
         return () => clearInterval(intervalId);
-    }, [saveWorkspaceContent]);
+    }, [saveWorkspaceContent, autoSaveEnabled]);
 
     useEffect(() => {
+        if (!batterySaveEnabled) return;
+
         let isSubscribed = true;
         let unlistenBatteryLow;
 
         listen(BATTERY_LOW_EVENT, async (event) => {
+            if (!isSubscribed || useAppSettings.getState().settings.batterySave === false) return;
             console.log("Battery low detected! Triggering autosave.", event.payload);
 
             try {
@@ -83,7 +91,7 @@ export default function TabWork({ story_name, title, access_id, content_type = "
             isSubscribed = false;
             unlistenBatteryLow?.();
         };
-    }, [saveWorkspaceContent]);
+    }, [saveWorkspaceContent, batterySaveEnabled]);
 
     if (!workspace || workspace.isLoading) return <div>{t("common.loading")}</div>;
     if (workspace.loadError) return <div role="alert">{workspace.loadError}</div>;
@@ -128,6 +136,7 @@ export default function TabWork({ story_name, title, access_id, content_type = "
             onSaveClick={handleSaveClick}
             charLength={charLength}
             fontSize={settings.fontSize}
+            settings={settings}
         />
     );
 }

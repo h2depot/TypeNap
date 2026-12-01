@@ -14,19 +14,19 @@ const TN_Button = ({ children, onClick, variant = 'primary', size = 'medium', th
   const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
 
   /* accent color for light/dark theme */
-  const accentColor = '#E8890D';
+  const accentColor = 'var(--tn-accent, #E8890D)';
 
   /* Primary inverts the colors for emphasis */
   const buttonBgColor = isDanger ? 'var(--theme-red)' : isProceed ? accentColor : isPrimary ? borderColor : bgColor;
-  const buttonTextColor = isDanger ? 'var(--light-base)' : isProceed ? '#1a1a1a' : isPrimary ? bgColor : textColor;
+  const buttonTextColor = isDanger ? 'var(--light-base)' : isProceed ? 'var(--tn-accent-contrast, #1a1a1a)' : isPrimary ? bgColor : textColor;
   /* Primary has a border color that contrasts its background */
   const borderBgColor = isPrimary ? bgColor : borderColor;
   const baseShadow = theme === 'light'
     ? '0 6px 15px rgba(0,0,0,0.1)'
     : '0 6px 15px rgba(0,0,0,0.3)';
   const proceedShadow = theme === 'light'
-    ? '0 8px 20px rgba(0,0,0,0.16), 0 0 14px rgba(232,137,13,0.18)'
-    : '0 8px 20px rgba(0,0,0,0.4), 0 0 18px rgba(232,137,13,0.25)';
+    ? '0 8px 20px rgba(0,0,0,0.16), 0 0 14px color-mix(in srgb, var(--brand-accent) 18%, transparent)'
+    : '0 8px 20px rgba(0,0,0,0.4), 0 0 18px color-mix(in srgb, var(--brand-accent) 25%, transparent)';
 
   return (
     <motion.button data-tn-ui
@@ -83,15 +83,16 @@ const TN_Button = ({ children, onClick, variant = 'primary', size = 'medium', th
           borderRadius: isProceed ? borderRadius : `calc(${borderRadius} - 4px)`,
           // Preserve the overall size when removing the 4px border.
           padding: isProceed
-            ? size === 'large' ? '16px 32px' : '12px 24px'
-            : size === 'large' ? '12px 28px' : '8px 20px',
+            ? size === 'small' ? '8px 12px' : size === 'large' ? '16px 32px' : '12px 24px'
+            : size === 'small' ? '4px 12px' : size === 'large' ? '12px 28px' : '8px 20px',
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          gap: '8px',
+          gap: size === 'small' ? '6px' : '8px',
           color: buttonTextColor,
           fontWeight: 'var(--font-weight-ui)',
-          fontSize: size === 'large' ? '18px' : '16px',
+          fontSize: size === 'small' ? '13px' : size === 'large' ? '18px' : '16px',
+          ...(size === 'small' ? { lineHeight: '20px' } : {}),
         }}
       >
         {children}

@@ -1,0 +1,12 @@
+.palette { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.swatch { position: relative; display: grid; place-items: center; flex: 0 0 auto; box-sizing: border-box; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--tn-stroke); cursor: pointer; }
+.selection { position: absolute; inset: -1px; border-radius: inherit; outline: 3px solid var(--tn-focus, #E8890D); outline-offset: 3px; pointer-events: none; }
+.swatch:focus-visible { outline: 3px solid var(--tn-text); outline-offset: 3px; }
+.swatch:disabled, .option:has(input:disabled) { opacity: .5; cursor: default; }
+.labeled { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+.option { display: flex; flex-direction: column; align-items: center; gap: 12px; position: relative; cursor: pointer; font-size: 12px; text-align: center; }
+.option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.tile { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--tn-border-light); }
+.option:has(input:checked) .tile { outline: 2px solid var(--tn-text); outline-offset: 4px; }
+.option:has(input:focus-visible) .tile { outline: 3px solid var(--tn-focus); outline-offset: 5px; }
+@media (max-width: 420px) { .labeled { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; } }

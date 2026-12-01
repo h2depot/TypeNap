@@ -1,37 +1,23 @@
-import { EditorContent, useEditor } from '@tiptap/react'
-import StarterKit from '@tiptap/starter-kit'
-import { useEffect } from 'react'
+import { EditorContent } from '@tiptap/react'
+import useMemoEditor from '../../useMemoEditor.js'
+import MemoResize, { useMemoResize } from '../../MemoResize.jsx'
+import MemoHoverUI from '../../MemoHoverUI.jsx'
+import JointMark from '../JointMark.jsx'
 import './MemoNode.css'
 
-export default function MemoNode({ name = 'Memo', width = 340, content = '<p></p>', onContentChange }) {
-  const editor = useEditor({
-    extensions: [StarterKit.configure({ link: false })],
-    content,
-    onUpdate: ({ editor }) => onContentChange?.(editor.getHTML()),
-    editorProps: {
-      attributes: {
-        class: 'memo-node__input',
-        role: 'textbox',
-        'aria-label': `${name}の本文`,
-        'aria-multiline': 'true',
-        spellcheck: 'false',
-      },
-    },
-  })
-  useEffect(() => {
-    if (editor && editor.getHTML() !== content) editor.commands.setContent(content, { emitUpdate: false })
-  }, [editor, content])
+export default function MemoNode({ name = 'Memo', width = 340, height = 220, content = '<p></p>', onContentChange, onResize, actions, selected = false, dragging = false, isConnectable = true }) {
+  const { size, handleProps, previewOffset } = useMemoResize({ width, height, onResize })
+  const { editor, isEditing, bodyProps } = useMemoEditor({ name, content, onContentChange, selected, dragging, editorClass: 'memo-node__input' })
 
   return (
-    <section className="memo-node" style={{ width }} aria-label={name}>
-      <div className="memo-node__grip" role="img" aria-label="ドラッグしてメモを移動" title="ドラッグして移動">
-        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-          {[4, 8, 12].flatMap((y) => [5, 11].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.4" />))}
-        </svg>
-      </div>
-      <div className="memo-node__body nodrag nopan nowheel" onKeyDown={(event) => event.stopPropagation()}>
+    <section className="memo-node" data-selected={selected} style={{ width: size.width, left: previewOffset.x, top: previewOffset.y, '--memo-body-height': `${size.height}px` }} aria-label={name}>
+      <MemoHoverUI actions={actions} />
+      <div className={`memo-node__body ${isEditing ? 'nodrag' : 'memo-canvas-drag'} nopan nowheel`} {...bodyProps}>
         <EditorContent editor={editor} />
       </div>
+      <MemoResize handleProps={handleProps} />
+      <JointMark isConnectable={isConnectable}
+        layoutKey={`${size.width}:${size.height}:${previewOffset.x}:${previewOffset.y}`} />
     </section>
   )
 }

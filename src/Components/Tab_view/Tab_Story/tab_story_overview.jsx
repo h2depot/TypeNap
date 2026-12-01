@@ -12,7 +12,7 @@ import { normalizeImagePath } from '../../../utils/imagePaths.js';
 import { SOLID_PALETTE_COLORS } from '../../../Constants/colors';
 import { TN_BookCard_Preview, TN_Button, TN_Dialog, TN_TextField, TN_IconButton, TN_Tooltip } from '../../TNDesignSystem';
 import styles from './tab_story.module.css';
-import paletteStyles from '../../Dialog/ColorPalette.module.css';
+import TN_ColorPalette from '../../TNDesignSystem/TN_ColorPalette';
 import SynopsisEditor from './SynopsisEditor';
 import ImageCollectionPicker from '../../Dialog/ImageCollectionPicker';
 
@@ -111,11 +111,10 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
                 onClick={() => { setEditedCoverColor(workspace.cover); setIsCoverDialogOpen(true); }} />
             <div className={styles.overviewFields}>
                 <span>{t('story.overview.textColor')}</span>
-                <div className={paletteStyles.palette}>
-                    {SOLID_PALETTE_COLORS.map(color =>
-                        <button key={color} type="button" className={paletteStyles.swatch} style={{ backgroundColor: color }}
-                            aria-label={`${t('story.overview.textColor')} ${color}`} aria-pressed={workspace.coverTextColor === color}
-                            disabled={savingColor} onClick={() => saveTextColor(color)} />)}
+                <TN_ColorPalette aria-label={t('story.overview.textColor')}
+                    options={SOLID_PALETTE_COLORS.map(color => ({ value: color, color,
+                        label: `${t('story.overview.textColor')} ${color}` }))}
+                    value={workspace.coverTextColor} onChange={saveTextColor} disabled={savingColor}>
                     <TN_Tooltip content={t('story.overview.hideCoverText')}>
                         <TN_IconButton icon={<EyeOff_TN size={20} />} size="small"
                             className={styles.hideCoverText}
@@ -124,7 +123,7 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
                             aria-pressed={workspace.coverTextColor === 'transparent'}
                             disabled={savingColor} onClick={() => saveTextColor('transparent')} />
                     </TN_Tooltip>
-                </div>
+                </TN_ColorPalette>
                 <TN_Button variant="secondary" onClick={() => { setEditedCoverColor(workspace.cover); setIsCoverDialogOpen(true); }}>{t('story.cover.chooseImage')}</TN_Button>
             </div>
         </div>
@@ -164,15 +163,10 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
                 <form onSubmit={handleSaveCover} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                     <div className={styles.overviewFields}>
                         <span>{t('background.chooseColor')}</span>
-                        <div className={paletteStyles.palette}>
-                            {SOLID_PALETTE_COLORS.map((color, index) => (
-                                <button key={color} type="button" className={paletteStyles.swatch}
-                                    style={{ backgroundColor: color }}
-                                    aria-label={`${t('background.chooseColor')} ${index + 1}`}
-                                    aria-pressed={editedCoverColor === color}
-                                    onClick={() => setEditedCoverColor(color)} />
-                            ))}
-                        </div>
+                        <TN_ColorPalette aria-label={t('background.chooseColor')}
+                            options={SOLID_PALETTE_COLORS.map((color, index) => ({ value: color, color,
+                                label: `${t('background.chooseColor')} ${index + 1}` }))}
+                            value={editedCoverColor} onChange={setEditedCoverColor} />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         <label style={{

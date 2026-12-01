@@ -118,12 +118,14 @@
     }
   },
   "editor": {
+    "pageCount": "{{current}} / {{total}}ページ",
     "save": "保存",
     "saved": "保存済み",
     "unsaved": "未保存",
     "titlePlaceholder": "タイトル",
     "bodyPlaceholder": "インスピレーションをここに書き留めてください...",
-    "search": { "label": "検索", "noResults": "結果なし" },
+    "search": { "label": "検索", "noResults": "結果なし", "placeholder": "検索する文字列", "previous": "前の検索結果", "next": "次の検索結果", "close": "検索・置換を閉じる" },
+    "replace": { "label": "検索と置換", "with": "置換後の文字列", "one": "置換", "all": "すべて置換", "toggle": "置換欄の表示を切り替える" },
     "writingMode": { "horizontal": "横書きに変更", "vertical": "縦書きに変更" }
   },
   "home": {
@@ -171,7 +173,9 @@
       "deleteMessage": "「{{name}}」を削除しますか？",
       "deleteHint": "このビューの配置や表のデータを削除します。本文・キャラクターなどの元コンテンツは削除されません。",
       "empty": "ビューはまだありません。＋から追加できます。",
-      "saveFailed": "ビューの変更を保存できませんでした。もう一度お試しください。"
+      "saveFailed": "ビューの変更を保存できませんでした。もう一度お試しください。",
+      "renderFailed": "ビューを表示できませんでした。保存済みの状態から開き直せます。",
+      "retryView": "ビューを開き直す"
     },
     "create": {
       "nameLabel": "ストーリーの名前",
@@ -236,12 +240,34 @@
   "background": { "title": "背景画像設定", "chooseColor": "単色を選択", "chooseImage": "画像を選択" },
   "scan": { "title": "スキャン結果", "found": "以下の {{count}} 個の不要なファイルが見つかりました:", "deleted": "不要なファイルを削除しました。" },
   "settings": {
+    "generalSound": {
+      "title": "サウンド",
+      "enabled": "通常効果音",
+      "volume": "通常効果音の音量"
+    },
+    "structureEditor": {
+      "title": "構造エディタの編集",
+      "description": "Character・Entity・Worldの設定を編集するJSONエディタの見た目を確認します。",
+      "previewTarget": "プレビューする資料",
+      "appearanceHint": "設定は構造エディタ専用です。現在はプレビューに反映され、実際の資料画面への適用は今後追加予定です。用紙が進む方向は複数ページで使用します。",
+      "previewHint": "タイトル・概要・属性は試し書きできます。内容は資料に保存されず、資料の切り替えや設定画面を離れるとリセットされます。",
+      "summary": "概要",
+      "sampleSection": "基本情報",
+      "sampleTitle": "プレビューのタイトル",
+      "sampleSummary": "プレビューの概要",
+      "samples": {
+        "character": { "title": "灯里", "summary": "海辺の街に暮らす、物語の主人公。古い灯台を訪れるのが日課。", "fields": [{ "label": "役割", "value": "主人公" }, { "label": "性格", "value": "穏やかで、好奇心が強い" }, { "label": "好きなもの", "value": ["古い本", "夜明けの海"] }] },
+        "entity": { "title": "星の羅針盤", "summary": "持ち主が本当に望む場所へと針を向ける、不思議な道具。", "fields": [{ "label": "分類", "value": "旅の道具" }, { "label": "特徴", "value": "夜になると文字盤が淡く光る" }, { "label": "素材", "value": ["真鍮", "星のかけら"] }] },
+        "world": { "title": "潮風の街", "summary": "海と丘に囲まれた小さな港町。丘の上には、使われなくなった灯台がある。", "fields": [{ "label": "地域", "value": "南の沿岸地方" }, { "label": "気候", "value": "温暖で、海風が吹く" }, { "label": "名所", "value": ["丘の灯台", "港の市場"] }] }
+      }
+    },
     "design": {
       "general": "一般設定",
+      "writingEnvironment": "執筆環境の設定",
       "sidebarCaption": "あなたの書く環境を、心地よく。",
       "footer": "書く時間を、あなたらしく。",
       "nav": {
-        "general": "外観・執筆・言語",
+        "general": "外観・言語",
         "environment": "画像・復元・データ管理",
         "help": "使い方・ライセンス",
         "statistics": "執筆の記録と活動"
@@ -281,15 +307,37 @@
     "language": { "title": "言語", "description": "アプリの表示言語を変更します。", "japanese": "日本語" },
     "searchEngine": { "title": "検索エンジン", "description": "Web検索に使用する検索エンジンを選択します。" },
     "soundEffect": {
-      "title": "効果音",
-      "description": "タイピング時の効果音を設定します。",
+      "title": "タイピングSE",
+      "description": "タイピング時に再生する音を選びます。",
+      "volume": "タイピングSEの音量",
+      "volumeDescription": "タイピング音の音量を調整します。0％で消音になります。",
       "none": "なし",
       "chillWood": "ChillWood",
       "raindrop": "Raindrop",
       "typeWriter": "TypeWriter"
     },
+    "specialEditor": { "pageDirection": "用紙が進む方向", "pageDown": "下へ進む", "pageLeft": "左へ進む", "title": "エディタの使用", "manuscript": "原稿用紙", "none": "デフォルト", "details": "エディタの詳細設定", "pageSize": "1枚の文字数", "pageCharacters": "{{count}}字", "columnCharacters": "一列20文字で固定", "fishTail": "魚尾を表示", "titlePosition": "タイトルの位置", "titleOutside": "枠の外（右）", "titleInside": "枠の中", "previewTitleHint": "タイトルを入力", "previewBodyHint": "ここに本文を入力", "previewEditHint": "タイトルやマスをクリックして試し書きできます。", "lineCount": "ラインのカウント", "paper": "紙のフォーマット", "paperSize": "用紙サイズ", "paperUnderlines": "下線を引く", "paperColor": "用紙の色", "paperColors": { "white": "白", "legalPad": "淡い黄色（LegalPad風）" } },
     "writingFont": { "title": "執筆フォント", "description": "本文やあらすじのフォントを変更します。", "mincho": "明朝", "gothic": "ゴシック" },
     "fontSize": { "title": "執筆文字の大きさ変更(px)", "description": "エディタの文字の大きさを変更します。" },
+    "autoSave": {
+      "title": "定期保存",
+      "description": "編集中の内容を5分ごとに自動保存します。",
+      "enabled": "定期保存を有効にしました",
+      "disabled": "定期保存を無効にしました"
+    },
+    "accentColor": {
+      "title": "アクセントカラーの変更",
+      "description": "ボタンや選択状態などに使う色を変更します。",
+      "choose": "アクセントカラーを選択",
+      "colors": { "orange": "オレンジ（標準）", "red": "レッド", "green": "グリーン", "blue": "ブルー" }
+    },
+    "fileSaving": { "title": "ファイルの保存" },
+    "batterySave": {
+      "title": "バッテリー低下時の保存",
+      "description": "バッテリー残量が少なくなったときに、編集中の内容を自動保存します。",
+      "enabled": "バッテリー低下時の保存を有効にしました",
+      "disabled": "バッテリー低下時の保存を無効にしました"
+    },
     "tabs": {
       "title": "タブを保存する",
       "description": "アプリ起動時に前回終了時のタブを復元します",
@@ -331,6 +379,7 @@
       "closeTab": "現在のタブを閉じる（未保存の原稿は確認）",
       "save": "現在の原稿、またはストーリーのあらすじを保存",
       "search": "原稿内の検索欄を開く",
+      "replace": "原稿内の置換欄を開く",
       "create": "Library ではストーリー、ストーリータブではテキストファイルを作成",
       "closeDialog": "ダイアログ・タブ追加メニュー・原稿の検索欄を閉じる",
       "scopes": {

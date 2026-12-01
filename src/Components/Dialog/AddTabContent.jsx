@@ -5,7 +5,7 @@ import { useFileStore } from "../../store/fileStore";
 import { useAppSettings } from "../../store/saving/appSettings";
 import { useImageStore } from "../../store/imageStore";
 import { TN_TextField, TN_Button, TN_IconButton, TN_ImageOption, TN_Tooltip } from "../TNDesignSystem";
-import { AnimatePresence, motion } from "framer-motion";
+import TN_ColorPalette from "../TNDesignSystem/TN_ColorPalette";
 import { Plus } from '../../assets/IconList';
 import { SOLID_PALETTE_COLORS } from "../../Constants/colors";
 import { useTranslation } from "react-i18next";
@@ -105,52 +105,10 @@ export default function AddTabContent({ onComplete }) {
                 }}>
                     {t("story.cover.color")}
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap', marginTop: '4px' }}>
-                    {SOLID_PALETTE_COLORS.map((color) => {
-                        const isSelected = coverColor === color;
-                        return (
-                            <div
-                                key={color}
-                                onClick={() => setCoverColor(color)}
-                                style={{
-                                    position: "relative",
-                                    width: "40px",
-                                    height: "40px",
-                                    borderRadius: "50%",
-                                    backgroundColor: color,
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    justifyContent: "center",
-                                    alignItems: "center",
-                                    border: currentTheme === "light" ? "1px solid rgba(0,0,0,0.1)" : "1px solid rgba(255,255,255,0.1)",
-                                }}
-                            >
-                                <AnimatePresence>
-                                    {isSelected && (
-                                        <motion.div
-                                            initial={{ opacity: 0 }}
-                                            animate={{ opacity: 1 }}
-                                            exit={{ opacity: 0 }}
-                                            transition={{ duration: 0.25, ease: "easeOut" }}
-                                            style={{
-                                                position: "absolute",
-                                                inset: 0,
-                                                borderRadius: "50%",
-                                                padding: "2px",
-                                                background: "var(--tn-gradient, linear-gradient(135deg, #a777e3, #6e8efb))",
-                                                WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-                                                WebkitMaskComposite: "xor",
-                                                maskComposite: "exclude",
-                                                pointerEvents: "none",
-                                                zIndex: 10,
-                                            }}
-                                        />
-                                    )}
-                                </AnimatePresence>
-                            </div>
-                        );
-                    })}
-                </div>
+                <TN_ColorPalette aria-label={t('story.cover.color')}
+                    options={SOLID_PALETTE_COLORS.map((color, index) => ({ value: color, color,
+                        label: `${t('story.cover.color')} ${index + 1}` }))}
+                    value={coverColor} onChange={setCoverColor} />
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

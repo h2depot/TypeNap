@@ -21,3 +21,5 @@ export { default as TN_Card } from './TN_Card';
 export { TN_ListView, TN_ListItem } from './TN_ListView';
 export { default as TN_URLField } from './TN_URLField';
 export { default as TN_ActivityHeatmap } from './TN_ActivityHeatmap';
+export { default as TN_ColorPalette } from './TN_ColorPalette';
+export { default as TN_MarqueeText } from './TN_MarqueeText';

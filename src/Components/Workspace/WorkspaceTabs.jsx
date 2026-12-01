@@ -16,6 +16,7 @@ import TN_Button from "../TNDesignSystem/TN_Button";
 import { SiteIcon } from "../Tab_view/Tab_Search/SiteIcon";
 import { useTranslation } from "react-i18next";
 import TabLauncher from "./TabLauncher";
+import TN_MarqueeText from "../TNDesignSystem/TN_MarqueeText";
 
 function SortableTab({ id, isActive, children }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -29,6 +30,7 @@ function SortableTab({ id, isActive, children }) {
             style={style}
             {...attributes}
             {...listeners}
+            data-marquee-trigger
             className={`${styles.tab_wrapper} ${isActive ? styles.wrapper_active : ""} ${isDragging ? styles.tab_dragging : ""}`}
         >
             {children}
@@ -130,7 +132,7 @@ export default function WorkspaceTabs() {
                                                 <span className={styles.tab_icon}>{tab.type === "search"
                                                     ? <SiteIcon size={16} icon={tab.props?.url && tab.props.siteInfoUrl === tab.props.url ? tab.props.siteIcon : "Search"} />
                                                     : React.createElement((tab.type === "work" && { character: User, world: Map, entity: Entity }[tab.props?.content_type]) || workspaceTabTypes[tab.type]?.icon || Plus, { size: 16 })}</span>
-                                                <span className={styles.tab_text}>{tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title}</span>
+                                                <TN_MarqueeText className={styles.tab_text} animateOnFocus={false}>{tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title}</TN_MarqueeText>
                                                 <button
                                                     onPointerDown={(event) => event.stopPropagation()}
                                                     className={styles.close_btn}

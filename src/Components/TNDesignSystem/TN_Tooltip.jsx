@@ -155,15 +155,7 @@ const TN_Tooltip = ({
               ...config.containerStyle,
             }}
           >
-            <motion.div
-              animate={subtle ? { y: 0 } : {
-                y: [0, -3, 0],
-              }}
-              transition={{
-                duration: 2.5,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
+            <div
               style={{
                 position: 'relative',
                 background: bgColor,
@@ -197,7 +189,7 @@ const TN_Tooltip = ({
                   ...config.tailStyle,
                 }}
               />
-            </motion.div>
+            </div>
           </motion.div>
           </TN_FloatingLayer>
         )}

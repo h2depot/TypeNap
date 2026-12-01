@@ -1,7 +1,8 @@
 import React, { useId, useRef, useState } from "react";
-import { Help, Settings, Statistics, Wrench } from '../../../assets/IconList';
+import { Help, PenNib, Settings, Statistics, Wrench } from '../../../assets/IconList';
 import { useTranslation } from "react-i18next";
 import GeneralSettings from "./General/general_settings";
+import WritingSettings from "./Writing/writing_settings";
 import EnvironmentSettings from "./Environment/environment_settings";
 import HelpSettings from "./Help/help_settings";
 import StatisticsSettings from "./Statistics/statistics_settings";
@@ -10,6 +11,7 @@ import styles from "./SettingsView.module.css";
 
 const sections = [
     { id: "general", label: "settings.design.general", icon: Settings, component: GeneralSettings },
+    { id: "writing", label: "settings.design.writingEnvironment", icon: PenNib, component: WritingSettings },
     { id: "environment", label: "settings.environment.title", icon: Wrench, component: EnvironmentSettings },
     { id: "help", label: "settings.help.title", icon: Help, component: HelpSettings },
     { id: "statistics", label: "settings.statistics.title", icon: Statistics, component: StatisticsSettings },

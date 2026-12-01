@@ -5,6 +5,7 @@ import { useToastStore } from "../toastStore";
 import i18next from "../languageController";
 import { normalizeImagePath } from '../../utils/imagePaths.js';
 import { withImageReferenceWrite } from '../imageReferenceWrites.js';
+import { DEFAULT_ACCENT_COLOR } from '../../Constants/accentColors.js';
 
 const showErrorToast = (message, error) => {
   useToastStore.getState().addToast(i18next.t("common.errorWithDetail", { message, error: String(error) }), "error");
@@ -15,12 +16,33 @@ const store = new LazyStore("settings.json");
 const defaultSettings = {
   settings_version: "0.1.0",
   theme: "System Theme", // "Light Theme", "Dark Theme", "System Theme"
+  accentColor: DEFAULT_ACCENT_COLOR,
   language: "ja", // "ja", "en"
   sound_effect: "None", // "None", "ChillWood", "Raindrop", "TypeWriter"
+  typing_se_volume: 100, // 0~100 (%)
+  generalSoundEnabled: true,
+  generalSoundVolume: 100, // 0~100 (%); UI setting, playback integration follows later
   bgimage: {},
   fontSize: 16, // 12~24
   writingFont: "gothic", // "mincho", "gothic"
+  specialEditor: "none", // "none", "manuscript", "paper"
+  defaultEditorLineCount: false,
+  structureEditor: "default", // "default", "paper"
+  structurePaperFormat: "a4",
+  structurePaperColor: "white",
+  structurePaperPageDirection: "down",
+  paperFormat: "a4", // "a3", "a4", "a5", "letter", "legal"
+  paperColor: "white", // "white", "legalPad"
+  paperUnderlines: false,
+  paperLineCount: false,
+  paperPageDirection: "down", // "down", "left"
+  manuscriptPageSize: 400, // 200, 400, 600; always 20 characters per column
+  manuscriptFishTail: true,
+  manuscriptPageDirection: "left", // "down", "left"
+  manuscriptTitlePosition: "outside", // "outside", "inside"
   SavingTab: "On", // "On", "Off"
+  autoSave: true, // Save edited workspaces every five minutes
+  batterySave: true, // Save edited workspaces when the battery is low
   SearchingEngine: "Google", // "Google", "Bing", "DuckDuckGo", "Yahoo"
 };
 

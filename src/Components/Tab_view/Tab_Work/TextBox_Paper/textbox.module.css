@@ -1,0 +1,109 @@
+.viewport {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overflow-anchor: none;
+    direction: ltr;
+    padding: 16px;
+    box-sizing: border-box;
+    scrollbar-gutter: stable both-edges;
+}
+.track { width: max-content; box-sizing: content-box; }
+.paper {
+    --paper-rule-color: rgb(53 49 43 / 22%);
+    --paper-rule-width: 1px;
+    --tb-text: #35312b;
+    --tb-title-text: #35312b;
+    --tb-placeholder: #938d81;
+    --tb-title-placeholder: #938d81;
+    position: relative;
+    direction: ltr;
+    color-scheme: light;
+    color: var(--tb-text);
+}
+.sheets { position: absolute; inset: 0; pointer-events: none; }
+.sheet {
+    position: absolute;
+    width: var(--paper-width);
+    height: var(--paper-height);
+    background: var(--paper-color, #fffdf7);
+    box-shadow: 0 4px 14px #0002;
+}
+.paper > input {
+    position: absolute;
+    top: 56px;
+    right: 48px;
+    width: calc(var(--paper-width) - 96px);
+    height: 39px;
+    padding: 0;
+    z-index: 2;
+}
+.paper > input[type="text"] {
+    background: transparent;
+    border: none;
+    border-block-end: 1px solid color-mix(in srgb, var(--tn-accent) 50%, transparent);
+    border-radius: 0;
+    box-shadow: none;
+    transition: border-color .2s ease;
+}
+.paper > input[type="text"]:is(:hover, :focus) {
+    border-block-end-color: var(--tn-accent);
+}
+.body > :global(.tiptap):is(:focus, :focus-visible) {
+    outline: none !important;
+    box-shadow: none;
+}
+.body {
+    position: absolute;
+    top: var(--body-top);
+    right: var(--body-right);
+    width: calc(100% - var(--body-right) - 48px);
+    height: calc(100% - var(--body-top) - 48px);
+    overflow: clip;
+}
+.body > :global(.tiptap),
+.body > :global(.tiptap) p {
+    font-family: var(--font-family-content);
+    font-weight: 400;
+}
+.body > :global(.tiptap) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: auto;
+    bottom: auto;
+    width: var(--continuous-width);
+    height: var(--continuous-height);
+    padding: 0;
+    overflow: visible;
+    font-size: var(--body-font-size);
+    line-height: var(--body-line-height);
+    writing-mode: horizontal-tb;
+}
+.body p { margin: 0; }
+.body p[data-placeholder]::before { content: attr(data-placeholder); color: var(--tb-placeholder); position: absolute; pointer-events: none; }
+.rules {
+    position: absolute;
+    top: var(--number-top);
+    right: var(--body-right);
+    width: var(--number-width);
+    height: var(--number-height);
+    background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--body-line-height) - var(--paper-rule-width)),
+        var(--paper-rule-color) calc(var(--body-line-height) - var(--paper-rule-width)) var(--body-line-height));
+}
+.count { position: absolute; bottom: 16px; right: 48px; color: #938d81; font-size: 11px; }
+.numberArea {
+    position: absolute;
+    top: var(--number-top);
+    right: var(--body-right);
+    width: var(--number-width);
+    height: var(--number-height);
+}
+.paper[data-vertical="true"] > input { writing-mode: vertical-rl; text-orientation: upright; height: calc(var(--paper-height) - 104px); width: 39px; }
+.paper[data-vertical="true"] .body > :global(.tiptap) { writing-mode: vertical-rl; text-orientation: upright; }
+.paper[data-vertical="true"] .rules {
+    background-image: repeating-linear-gradient(to left, transparent 0 calc(var(--body-line-height) - var(--paper-rule-width)),
+        var(--paper-rule-color) calc(var(--body-line-height) - var(--paper-rule-width)) var(--body-line-height));
+    background-position: right top;
+}

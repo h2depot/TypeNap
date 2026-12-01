@@ -42,10 +42,19 @@
 }
 .story-node { position: relative; line-height: 0; }
 .story-node__card { position: relative; z-index: 0; isolation: isolate; }
+/* Let the memo toolbar stack above its joints within the same node. */
+.story-node--memo .story-node__card { z-index: auto; isolation: auto; }
+/* React Flow assigns inline z-indices, including elevation for selected nodes.
+   Hovered memo actions must remain reachable above neighbouring selected cards. */
+.graph-map .react-flow__node-memo {
+  /* Restore the original layer only once the chip's exit delay and fade finish. */
+  transition: z-index 0s linear var(--memo-hover-exit-duration);
+}
+.graph-map .react-flow__node-memo:focus-within { z-index: 1001 !important; transition-delay: 0s; }
+.graph-map .react-flow__node-memo:hover,
+.graph-map .react-flow__node-memo.dragging { z-index: 1002 !important; transition-delay: 0s; }
 .story-node__tip-actions { display: flex; align-items: center; gap: 8px; line-height: normal; }
 .story-node__tip-actions button:focus-visible { outline: 2px solid var(--brand-accent, #E8890D); outline-offset: 3px; }
-.story-node--memo:hover .memo-node__grip,
-.story-node--memo:focus-within .memo-node__grip { opacity: 1; }
 .graph-edge-label {
   position: absolute;
   pointer-events: all;

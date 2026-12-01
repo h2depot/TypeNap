@@ -74,6 +74,8 @@ export default function GraphMapToolbar({ nodes, contents = [], onLocate, onAdd,
       }}>
       <TN_TextField
         theme={theme}
+        size="small"
+        borderRadius="10px"
         value={query}
         onChange={event => { setQuery(event.target.value); setSearchOpen(true) }}
         onFocus={() => setSearchOpen(true)}
@@ -81,7 +83,7 @@ export default function GraphMapToolbar({ nodes, contents = [], onLocate, onAdd,
         aria-label="Nodeを検索"
         aria-expanded={searching}
         aria-controls={searching ? searchId : undefined}
-        icon={<Search size={18} aria-hidden="true" />}
+        icon={<Search size={16} aria-hidden="true" />}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing && searching && results.length) {
             event.preventDefault()
@@ -117,8 +119,8 @@ export default function GraphMapToolbar({ nodes, contents = [], onLocate, onAdd,
     <div className="graph-toolbar__add">
       <TN_DropdownMenu
         theme={theme}
-        trigger={<TN_Button theme={theme} variant="proceed" borderRadius="16px" disabled={!ready}
-          style={{ height: '56px' }}><Plus size={18} aria-hidden="true" />Nodeを追加</TN_Button>}
+        trigger={<TN_Button theme={theme} variant="proceed" size="small" borderRadius="10px" disabled={!ready}
+          style={{ height: '36px', whiteSpace: 'nowrap' }}><Plus size={16} aria-hidden="true" />Nodeを追加</TN_Button>}
         items={graphNodeOptions.map(({ type, label, Icon }) => {
           const item = { id: type, label, icon: <Icon size={18} aria-hidden="true" />, disabled: !ready }
           if (type === 'memo') return { ...item, onClick: () => onAdd(type) }

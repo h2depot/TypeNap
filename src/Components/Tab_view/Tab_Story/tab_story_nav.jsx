@@ -6,7 +6,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BookClose_TN, ContentsView, NodeGraph, RoadMap, Tabular, PanelClose, PanelOpen, Plus, EllipsisVertical } from '../../../assets/IconList';
 import { useTranslation } from 'react-i18next';
-import { TN_BookCard_Preview, TN_Button, TN_Menu, TN_IconButton } from '../../TNDesignSystem';
+import { TN_BookCard_Preview, TN_Button, TN_Menu, TN_IconButton, TN_MarqueeText } from '../../TNDesignSystem';
 import { defaultFlowViews } from '../../FlowDesignSystem/flowViewState.js';
 import styles from './tab_story.module.css';
 
@@ -42,6 +42,7 @@ export function FlowViewNavItem({ entry, selected, collapsed = false, disabled =
     return <div ref={setNodeRef} className={styles.flowViewNavRow} data-collapsed={collapsed} data-dragging={isDragging || undefined}
         style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined }}>
         <button type="button" ref={setActivatorNodeRef} {...attributes}
+            data-marquee-trigger
             className={`${collapsed ? `${styles.sidebarToggle} ${styles.overviewIconButton}` : styles.contentsNavButton} ${styles.flowViewDragButton}`}
             onMouseDown={event => start(event, listeners?.onMouseDown)}
             onTouchStart={event => start(event, listeners?.onTouchStart)}
@@ -55,7 +56,7 @@ export function FlowViewNavItem({ entry, selected, collapsed = false, disabled =
                 onOpen(entry.id);
             }} aria-label={entry.name} title={entry.name} aria-pressed={selected}>
             <Icon size={collapsed ? 18 : 20} aria-hidden="true" />
-            {!collapsed && <span className={styles.flowViewNavName}>{entry.name}</span>}
+            {!collapsed && <TN_MarqueeText className={styles.flowViewNavName} animateOnFocus={false}>{entry.name}</TN_MarqueeText>}
         </button>
         {!collapsed && <TN_Menu trigger={<TN_IconButton icon={<EllipsisVertical size={16} aria-hidden="true" />}
             variant="ghost" subtle size="small" borderRadius="8px" className={styles.flowViewMenuButton}

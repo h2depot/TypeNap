@@ -13,7 +13,7 @@
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     -webkit-app-region: no-drag;
 }
-.contextPanel { border: 1px solid #D4CFBF; }
+.contextPanel { border: 2px solid var(--tn-border); }
 :global([data-theme='dark']) .panel { box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
 .action {
     display: flex;

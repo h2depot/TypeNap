@@ -1,0 +1,26 @@
+.content-zoom {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+}
+
+.content-zoom__surface {
+    --content-zoom: 1;
+    flex: none;
+    width: 100%;
+    height: 100%;
+    transform-origin: 0 0;
+    transform: translate(var(--content-zoom-x, 0px), var(--content-zoom-y, 0px)) scale(var(--content-zoom));
+    overflow: auto;
+    scrollbar-width: none;
+}
+
+.content-zoom__surface::-webkit-scrollbar { display: none; }
+
+/* GraphMap owns its canvas viewport and pinch handling. */
+.content-zoom:has(.graph-map:not([hidden], .roadmap__canvas)) > .content-zoom__surface {
+    transform: none;
+}

@@ -82,7 +82,7 @@
 .themeOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; clear: both; }
 .themeOption { position: relative; padding: 7px; border: 1px solid var(--tn-border-light); border-radius: 11px; cursor: pointer; min-width: 0; transition: border-color 150ms ease; }
 .themeOption:hover { border-color: var(--tn-subtext); }
-.themeOption[data-selected="true"] { border-color: #E8890D; box-shadow: 0 0 0 1px #E8890D; background: var(--settings-soft); }
+.themeOption[data-selected="true"] { border-color: var(--tn-accent); box-shadow: 0 0 0 1px var(--tn-accent); background: var(--settings-soft); }
 .themeOption input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .themeOption:has(input:focus-visible) { outline: 2px solid var(--tn-focus); outline-offset: 4px; }
 /* Shared abstract layout, with a neutral palette for each appearance. */
@@ -111,7 +111,7 @@
 .previewPanel i:last-child { width: 75%; }
 .themeLabel { display: flex; align-items: center; gap: 6px; padding: 10px 4px 3px; font-size: 11px; font-weight: 800; flex-wrap: wrap; }
 .themeCheck { margin-left: auto; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--tn-border-light); border-radius: 50%; flex-shrink: 0; }
-.themeOption[data-selected="true"] .themeCheck { background: #E8890D; color: #FFFFFF; border-color: #E8890D; }
+.themeOption[data-selected="true"] .themeCheck { background: var(--tn-accent); color: var(--tn-accent-contrast); border-color: var(--tn-accent); }
 .sliderWrap { flex: 1; min-width: 0; padding: 8px 10px 0; }
 .rangeControl { display: flex; align-items: center; gap: 14px; width: 220px; max-width: 100%; }
 .rangeControl output { display: flex; align-items: baseline; gap: 3px; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -148,6 +148,7 @@
     .themeCheck { width: 15px; height: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .layout *, .layout *::before { transition: none !important; }
+    .layout *:not([data-textbox-preview] *, [data-manuscript-preview] *),
+    .layout *:not([data-textbox-preview] *, [data-manuscript-preview] *)::before { transition: none !important; }
 }
 

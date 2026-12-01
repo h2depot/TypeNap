@@ -7,7 +7,7 @@ import { validProperties } from './propertyTypes.js';
 import TemplateStackEditor from '../Templates/TemplateStackEditor';
 import { TemplateSortContext, SortableTemplate } from '../Templates/TemplateSorting';
 import { validStack, newDefinition, newField } from '../Templates/templateModel';
-import base from '../TextBox/textbox.module.css';
+import base from '../Tab_view/Tab_Work/writingEditor.module.css';
 import styles from './jsonbox.module.css';
 import CharacterPhoto from '../../assets/CharacterPhoto.jsx';
 import WorldPhoto from '../../assets/WorldPhoto.jsx';
@@ -44,6 +44,7 @@ export default function JSONBox({ workspaceId, title, content, contentType, onCh
     const menuId = useId();
     const legacyMigration = useRef(null);
     const templateSections = useRef(new Map());
+    const bodyRef = useRef(null);
     const navigate = ref => {
         ref.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
         ref.current?.focus({ preventScroll: true });
@@ -96,16 +97,16 @@ export default function JSONBox({ workspaceId, title, content, contentType, onCh
         <span className={styles.menuHeading}>この資料</span>
         {page && (() => {
             const sections = page.templateStack.map(({ definition }) => ({ id: definition.id, name: definition.name, count: definition.fields.length }));
-            return <TemplateSortContext stack={page.templateStack} onChange={templateStack => update({ templateStack })}>{sections.map((section, index) => <SortableTemplate key={section.id} id={section.id} name={section.name} sidebar onNavigate={() => navigate({ current: templateSections.current.get(section.id) })}>
+            return <><button type="button" className={styles.menuItem} onClick={() => bodyRef.current?.scrollTo({ top: 0, behavior: 'instant' })}><span className={styles.menuNumber} aria-hidden="true">00</span>概要</button><TemplateSortContext stack={page.templateStack} onChange={templateStack => update({ templateStack })}>{sections.map((section, index) => <SortableTemplate key={section.id} id={section.id} name={section.name} sidebar onNavigate={() => navigate({ current: templateSections.current.get(section.id) })}>
                 <span className={styles.menuNumber} aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>{section.name}<span className={styles.menuCount}>{section.count}</span>
-            </SortableTemplate>)}</TemplateSortContext>;
+            </SortableTemplate>)}</TemplateSortContext></>;
         })()}
         <div className={styles.menuDivider} />
         <div className={styles.lockControl}><span className={styles.lockLabel}>削除ロック</span><TN_Toggle isOn={deletionLocked} onToggle={() => setLockState({ workspaceId, locked: !deletionLocked })} aria-label="属性とリスト項目の削除をロック" scale={0.55} /><small>{deletionLocked ? '削除を防いでいます' : '削除できます'}</small></div>
         <div className={styles.menuDivider} />
         <button type="button" className={styles.menuItem} disabled={!page || busy} onClick={save}><Save size={15} aria-hidden="true" />{t(busy ? 'jsonBox.saving' : 'editor.save', { defaultValue: '保存' })}</button>
     </nav></div>
-    <div className={styles.body}><div className={`${base.contentWrapper} ${styles.documentFrame}`} data-locked={deletionLocked}><article className={styles.document}>
+    <div ref={bodyRef} className={styles.body}><div className={`${base.contentWrapper} ${styles.documentFrame}`} data-locked={deletionLocked}><article className={styles.document}>
     <div className={styles.overviewRow}>
     <div className={styles.overviewFields}>
     <div className={styles.titleRow}>

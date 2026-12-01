@@ -1,0 +1,74 @@
+.preview {
+    min-width: 0;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: min(100%, 396px);
+    min-height: 18px;
+}
+
+.modeControl { position: relative; width: 18px; height: 18px; }
+.modeButton { position: absolute; top: 0; right: 0; transform: scale(.5); transform-origin: top right; }
+
+.viewport {
+    width: min(100%, 396px);
+    height: 280px;
+    margin: 12px 0 0;
+}
+
+/* Render the real editor at half size, scaling text, spacing, border and effects together. */
+.editor {
+    box-sizing: border-box;
+    width: 200%;
+    height: 560px;
+    transform: scale(.5);
+    transform-origin: top left;
+}
+
+/* Cross-fade the real focus border: gradient-to-solid backgrounds cannot interpolate. */
+.editor::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: var(--tn-border);
+    opacity: 0;
+    transition: opacity .5s ease;
+}
+
+.editor:focus-within {
+    background: var(--tb-wrapper-bg);
+}
+
+.editor:focus-within::before {
+    opacity: 1;
+}
+
+/* Keep the animated border layer underneath the actual writing surface. */
+.editor > div {
+    position: relative;
+    z-index: 1;
+}
+
+.editor .input {
+    resize: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.editor .input[data-line-count="true"][data-vertical="false"] { padding-left: 44px; }
+.editor .input[data-line-count="true"][data-vertical="true"] { padding-top: 36px; }
+
+.input::placeholder {
+    color: var(--tb-placeholder);
+    opacity: 1;
+}
+
+.input::selection {
+    background-color: rgba(141, 151, 202, .35);
+    color: var(--tb-text);
+}

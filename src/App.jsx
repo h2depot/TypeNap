@@ -37,6 +37,7 @@ import {
 } from "./store/initializerInterface";
 
 import { normalizeBackgroundPath, backgroundShellColor, backgroundContentColor } from "./Constants/colors";
+import { getAccentColor } from './Constants/accentColors';
 
 function App() {
   const { t } = useTranslation();
@@ -51,6 +52,7 @@ function App() {
   const initTabStore = useTabStore((state) => state.initialize);
   const isTabStoreReady = useTabStore(state => state.isReady);
   const themeSetting = useAppSettings((state) => state.settings.theme);
+  const accentColor = useAppSettings((state) => state.settings.accentColor);
   const languageSetting = useAppSettings((state) => state.settings.language);
   const writingFont = useAppSettings((state) => state.settings.writingFont);
   const bgImagePath = normalizeBackgroundPath(useAppSettings((state) => state.settings.bgimage?.path));
@@ -140,6 +142,16 @@ function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", currentTheme);
   }, [currentTheme]);
+
+  useEffect(() => {
+    const accent = getAccentColor(accentColor);
+    document.documentElement.style.setProperty('--brand-accent', accent.value);
+    document.documentElement.style.setProperty('--tn-accent-contrast', accent.foreground);
+    return () => {
+      document.documentElement.style.removeProperty('--brand-accent');
+      document.documentElement.style.removeProperty('--tn-accent-contrast');
+    };
+  }, [accentColor]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-writing-font", writingFont === "mincho" ? "mincho" : "gothic");

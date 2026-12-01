@@ -1,0 +1,24 @@
+.memo-resize {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  touch-action: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Invisible hit areas follow the border; the memo itself supplies the visible frame. */
+.memo-resize--top, .memo-resize--bottom { left: 18px; right: 18px; height: 12px; }
+.memo-resize--top { top: -4px; }
+.memo-resize--bottom { bottom: -4px; }
+.memo-resize--left, .memo-resize--right { top: 18px; bottom: 18px; width: 12px; }
+.memo-resize--left { left: -4px; }
+.memo-resize--right { right: -4px; }
+.memo-resize--top-left, .memo-resize--top-right,
+.memo-resize--bottom-left, .memo-resize--bottom-right { width: 22px; height: 22px; }
+.memo-resize--top-left { left: -4px; top: -4px; }
+.memo-resize--top-right { right: -4px; top: -4px; }
+.memo-resize--bottom-left { left: -4px; bottom: -4px; }
+.memo-resize--bottom-right { right: -4px; bottom: -4px; }
+.memo-resize:focus-visible { outline: 2px solid var(--memo-on); outline-offset: 2px; }

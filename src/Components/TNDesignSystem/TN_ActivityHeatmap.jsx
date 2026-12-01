@@ -10,7 +10,7 @@ import styles from "./TN_ActivityHeatmap.module.css";
  */
 export default function TN_ActivityHeatmap({
     data = {}, endDate = new Date().toISOString().slice(0, 10),
-    color = "#E8890D", thresholds = DEFAULT_ACTIVITY_THRESHOLDS,
+    color = 'var(--tn-accent, #E8890D)', thresholds = DEFAULT_ACTIVITY_THRESHOLDS,
     locale = "en", title = "Activity in the last 365 days",
     lessLabel = "Less", moreLabel = "More", loadingLabel = "Loading…",
     formatValue = (value) => new Intl.NumberFormat(locale).format(value),

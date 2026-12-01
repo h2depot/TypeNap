@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   ReactFlow,
   Background,
@@ -19,6 +19,8 @@ import { useTxtStore } from '../../../store/txtStore.js'
 import { useToastStore } from '../../../store/toastStore.js'
 import { photoSource } from '../../../assets/photoImages.js'
 import { contentTypeForNode, findContentNode, graphContentData } from './graphContent.js'
+import { DuplicateGraphNodeContext, duplicateGraphNode } from './graphNodeActions.js'
+import { recordFlowDiagnostic } from '../../../utils/flowDiagnostics.js'
 
 const nodeTypes = { character: StoryNode, entity: StoryNode, world: StoryNode, memo: StoryNode, document: StoryNode }
 const edgeTypes = { relationship: GraphEdge }
@@ -37,8 +39,10 @@ const viewportOptions = {
 }
 
 const emptyEdges = []
+const emptyContents = []
+const onFlowError = (code, message) => recordFlowDiagnostic('react-flow-error', { code, message: String(message).slice(0, 2000) })
 
-export default function GraphMap({ theme = 'light', nodes, onNodesChange, contents = [], active = true, hidden = false,
+export default function GraphMap({ theme = 'light', nodes, onNodesChange, contents = emptyContents, active = true, hidden = false,
   edges = emptyEdges, onEdgesChange, onConnect, onBeforeDelete, canUndo, canRedo, onUndo, onRedo, onEndEdit }) {
   const flowId = useId()
   const [instance, setInstance] = useState(null)
@@ -46,8 +50,26 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
   const workspaces = useTxtStore(state => state.workspaces)
   const addingRef = useRef(false)
   const [adding, setAdding] = useState(false)
+  const onInit = useCallback(flow => {
+    recordFlowDiagnostic('graph-init', { nodes: flow.getNodes().length, edges: flow.getEdges().length })
+    setInstance(flow)
+  }, [])
+  useEffect(() => {
+    recordFlowDiagnostic('graph-visibility', { active, hidden })
+  }, [active, hidden])
+  useEffect(() => {
+    if (!active || hidden || !instance) return
+    // One checkpoint per activation distinguishes an interrupted render from a
+    // view whose effects and frame scheduler both resumed. This is not a paint test.
+    const frame = requestAnimationFrame(() => {
+      const bounds = containerRef.current?.getBoundingClientRect()
+      recordFlowDiagnostic('graph-frame', { width: bounds?.width, height: bounds?.height, viewport: instance.getViewport() })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [active, hidden, instance, containerRef])
   // Linked cards also reflect edits in an open content editor, including drafts.
-  const displayedNodes = nodes.map(node => {
+  // Visibility/toolbar changes must not re-submit every node to React Flow's store.
+  const displayedNodes = useMemo(() => nodes.map(node => {
     const source = node.data.contentsInfo
     const info = contents.find(info => contentId(info) === contentId(source)) ?? source
     const workspace = source && workspaces[contentId(source)]
@@ -56,12 +78,24 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
       try { data = { ...data, ...graphContentData(info, workspace.content) } }
       catch { /* Keep the last valid card while a JSON draft is incomplete. */ }
     }
-    return { ...node, data: { ...data, imagePaths: source ? data.imagePaths?.map(photoSource) : data.imagePaths, theme } }
-  })
+    return { ...node, ...(node.type === 'memo' ? { dragHandle: '.memo-hover-ui__move, .memo-canvas-drag' } : {}),
+      data: { ...data, imagePaths: source ? data.imagePaths?.map(photoSource) : data.imagePaths, theme } }
+  }), [nodes, contents, workspaces, theme])
+  const displayedEdges = useMemo(() => edges.map(edge => ({ ...edge, data: { ...edge.data, theme } })), [edges, theme])
   const locateNode = (node) => {
     if (!instance) return
     onNodesChange(nodes.map(current => ({ id: current.id, type: 'select', selected: current.id === node.id })))
     void instance.fitView({ nodes: [{ id: node.id }], padding: 0.8, maxZoom: 1, duration: 350 })
+  }
+
+  const duplicateNode = id => {
+    if (!active || hidden) return
+    const node = duplicateGraphNode(nodes, id)
+    if (!node) return
+    onNodesChange([
+      ...nodes.filter(current => current.selected).map(current => ({ id: current.id, type: 'select', selected: false })),
+      { type: 'add', item: node },
+    ])
   }
 
   const openNodeContent = (event, node) => {
@@ -124,14 +158,16 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
       {active && !hidden && <GraphMapToolbar theme={theme} nodes={displayedNodes} contents={contents}
         onLocate={locateNode} onAdd={addNode} ready={!!instance && !adding}
         canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} />}
+      <DuplicateGraphNodeContext.Provider value={duplicateNode}>
       <ReactFlow
         {...viewportOptions}
         id={flowId}
-        onInit={setInstance}
+        onInit={onInit}
+        onError={onFlowError}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         nodes={displayedNodes}
-        edges={edges.map((edge) => ({ ...edge, data: { ...edge.data, theme } }))}
+        edges={displayedEdges}
         deleteKeyCode={active ? ['Backspace', 'Delete'] : null}
         onNodesChange={onNodesChange}
         onNodeDoubleClick={openNodeContent}
@@ -147,6 +183,7 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
         <Controls />
         <MiniMap pannable zoomable nodeColor="var(--theme-green)" />
       </ReactFlow>
+      </DuplicateGraphNodeContext.Provider>
     </section>
   )
 }

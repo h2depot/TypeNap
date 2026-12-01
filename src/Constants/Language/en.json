@@ -118,12 +118,14 @@
     }
   },
   "editor": {
+    "pageCount": "Page {{current}} / {{total}}",
     "save": "Save",
     "saved": "Saved",
     "unsaved": "Unsaved",
     "titlePlaceholder": "Title",
     "bodyPlaceholder": "Write your ideas here...",
-    "search": { "label": "Search", "noResults": "No results" },
+    "search": { "label": "Search", "noResults": "No results", "placeholder": "Find text", "previous": "Previous match", "next": "Next match", "close": "Close find and replace" },
+    "replace": { "label": "Find and replace", "with": "Replace with", "one": "Replace", "all": "Replace all", "toggle": "Toggle replacement field" },
     "writingMode": { "horizontal": "Use horizontal text", "vertical": "Use vertical text" }
   },
   "home": {
@@ -171,7 +173,9 @@
       "deleteMessage": "Delete “{{name}}”?",
       "deleteHint": "This removes the view’s layout or table data. Source content such as text and characters will be kept.",
       "empty": "No views yet. Use + to add one.",
-      "saveFailed": "Could not save the view changes. Please try again."
+      "saveFailed": "Could not save the view changes. Please try again.",
+      "renderFailed": "Could not display this view. You can reopen it from its saved state.",
+      "retryView": "Reopen view"
     },
     "create": {
       "nameLabel": "Story name",
@@ -236,12 +240,34 @@
   "background": { "title": "Background settings", "chooseColor": "Choose a colour", "chooseImage": "Choose an image" },
   "scan": { "title": "Scan results", "found": "Found {{count}} unwanted files:", "deleted": "Unwanted files deleted." },
   "settings": {
+    "generalSound": {
+      "title": "Sound",
+      "enabled": "General sound effects",
+      "volume": "General sound effects volume"
+    },
+    "structureEditor": {
+      "title": "Structure editor appearance",
+      "description": "Preview the JSON editor used for Character, Entity, and World settings.",
+      "previewTarget": "Preview document",
+      "appearanceHint": "These settings are specific to the structure editor. They currently affect the preview; applying them to documents is planned for a future update. Page progression applies to multiple pages.",
+      "previewHint": "Try editing the title, summary, and attributes. Changes are not saved to documents and reset when you switch documents or leave these settings.",
+      "summary": "Summary",
+      "sampleSection": "Basic information",
+      "sampleTitle": "Preview title",
+      "sampleSummary": "Preview summary",
+      "samples": {
+        "character": { "title": "Akari", "summary": "The protagonist lives in a seaside town and visits the old lighthouse every day.", "fields": [{ "label": "Role", "value": "Protagonist" }, { "label": "Personality", "value": "Calm and curious" }, { "label": "Favorites", "value": ["Old books", "The sea at dawn"] }] },
+        "entity": { "title": "Star compass", "summary": "A mysterious instrument that points toward the place its owner truly wishes to reach.", "fields": [{ "label": "Category", "value": "Travel equipment" }, { "label": "Features", "value": "Its dial glows softly at night" }, { "label": "Materials", "value": ["Brass", "Star fragments"] }] },
+        "world": { "title": "Seabreeze town", "summary": "A small harbor town surrounded by the sea and hills, with an abandoned lighthouse above it.", "fields": [{ "label": "Region", "value": "Southern coast" }, { "label": "Climate", "value": "Mild with sea breezes" }, { "label": "Landmarks", "value": ["Hilltop lighthouse", "Harbor market"] }] }
+      }
+    },
     "design": {
       "general": "General",
+      "writingEnvironment": "Writing environment settings",
       "sidebarCaption": "Make room for your best writing.",
       "footer": "A space to write your way.",
       "nav": {
-        "general": "Appearance, writing & language",
+        "general": "Appearance & language",
         "environment": "Images, recovery & storage",
         "help": "Guides & licenses",
         "statistics": "Your writing activity"
@@ -281,15 +307,37 @@
     "language": { "title": "Language", "description": "Change the app language.", "japanese": "Japanese" },
     "searchEngine": { "title": "Search engine", "description": "Choose the search engine for web searches." },
     "soundEffect": {
-      "title": "Sound effects",
-      "description": "Set sound effects for typing.",
+      "title": "Typing SE",
+      "description": "Choose the sound played while typing.",
+      "volume": "Typing SE volume",
+      "volumeDescription": "Adjust the typing sound volume. Set to 0% to mute.",
       "none": "None",
       "chillWood": "ChillWood",
       "raindrop": "Raindrop",
       "typeWriter": "TypeWriter"
     },
+    "specialEditor": { "pageDirection": "Page progression", "pageDown": "Downward", "pageLeft": "Leftward", "title": "Use a special editor", "manuscript": "Manuscript paper", "none": "Default", "details": "Editor details", "pageSize": "Characters per sheet", "pageCharacters": "{{count}} characters", "columnCharacters": "Always 20 characters per column", "fishTail": "Show fish-tail marks", "titlePosition": "Title placement", "titleOutside": "Outside the grid (right)", "titleInside": "Inside the grid", "previewTitleHint": "Enter a title", "previewBodyHint": "Type here", "previewEditHint": "Click the title or a cell to try writing.", "lineCount": "Line numbers", "paper": "Paper format", "paperSize": "Paper size", "paperUnderlines": "Show underlines", "paperColor": "Paper color", "paperColors": { "white": "White", "legalPad": "Pale yellow (Legal pad)" } },
     "writingFont": { "title": "Writing font", "description": "Change the font for body text and synopses.", "mincho": "Mincho (serif)", "gothic": "Gothic (sans-serif)" },
     "fontSize": { "title": "Writing size (px)", "description": "Change the editor text size." },
+    "autoSave": {
+      "title": "Periodic save",
+      "description": "Automatically save edited content every 5 minutes.",
+      "enabled": "Periodic save enabled.",
+      "disabled": "Periodic save disabled."
+    },
+    "accentColor": {
+      "title": "Change accent color",
+      "description": "Change the color used for buttons and selections.",
+      "choose": "Choose an accent color",
+      "colors": { "orange": "Orange (default)", "red": "Red", "green": "Green", "blue": "Blue" }
+    },
+    "fileSaving": { "title": "File saving" },
+    "batterySave": {
+      "title": "Save on low battery",
+      "description": "Automatically save edited content when the battery is low.",
+      "enabled": "Low-battery save enabled.",
+      "disabled": "Low-battery save disabled."
+    },
     "tabs": {
       "title": "Save tabs",
       "description": "Restore open tabs at start-up.",
@@ -331,6 +379,7 @@
       "closeTab": "Close this tab (confirm unsaved manuscript changes)",
       "save": "Save this manuscript or story synopsis",
       "search": "Open manuscript search",
+      "replace": "Open manuscript replacement",
       "create": "Create a story in Library, or a text file in a story tab",
       "closeDialog": "Close dialogs, the tab menu or manuscript search",
       "scopes": {

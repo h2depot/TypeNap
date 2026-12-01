@@ -14,6 +14,7 @@
   --brand-neutral: #D4CFBF;
   --brand-indigo: #232B69;
   --brand-accent: #E8890D;
+  --tn-accent-contrast: #1A1A1A;
   --theme-red: #A04940;
   --theme-green: #85916D;
   --theme-blue: #246A84;
@@ -52,16 +53,16 @@
   --tb-btn-text: var(--brand-indigo);
   --tb-btn-bg: var(--light-surface);
   --tb-btn-border: var(--light-surface);
-  --tb-wrapper-bg: linear-gradient(135deg, rgba(232, 137, 13, 0.05), rgba(232, 137, 13, 0.01));
-  --tb-wrapper-border: rgba(232, 137, 13, 0.1);
+  --tb-wrapper-bg: linear-gradient(135deg, color-mix(in srgb, var(--brand-accent) 5%, transparent), color-mix(in srgb, var(--brand-accent) 1%, transparent));
+  --tb-wrapper-border: color-mix(in srgb, var(--brand-accent) 10%, transparent);
   --tb-container-bg: var(--light-base);
   --tb-text: var(--brand-indigo);
   --tb-placeholder: #555A72;
-  --tb-thumb-bg: rgba(232, 137, 13, 0.2);
-  --tb-thumb-hover: rgba(232, 137, 13, 0.4);
+  --tb-thumb-bg: color-mix(in srgb, var(--brand-accent) 20%, transparent);
+  --tb-thumb-hover: color-mix(in srgb, var(--brand-accent) 40%, transparent);
   --tb-thumb-border: var(--light-base);
-  --tb-divider: linear-gradient(90deg, transparent, rgba(232, 137, 13, 0.2) 50%, transparent);
-  --tb-divider-vert: linear-gradient(180deg, transparent, rgba(232, 137, 13, 0.2) 50%, transparent);
+  --tb-divider: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
+  --tb-divider-vert: linear-gradient(180deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
   --tb-title-text: var(--brand-indigo);
   --tb-title-placeholder: rgba(35,43,105,0.5);
 
@@ -124,16 +125,16 @@ html {
   --tb-btn-text: var(--brand-neutral);
   --tb-btn-bg: var(--dark-surface);
   --tb-btn-border: var(--dark-surface);
-  --tb-wrapper-bg: linear-gradient(135deg, rgba(232, 137, 13, 0.05), rgba(232, 137, 13, 0.01));
-  --tb-wrapper-border: rgba(232, 137, 13, 0.1);
+  --tb-wrapper-bg: linear-gradient(135deg, color-mix(in srgb, var(--brand-accent) 5%, transparent), color-mix(in srgb, var(--brand-accent) 1%, transparent));
+  --tb-wrapper-border: color-mix(in srgb, var(--brand-accent) 10%, transparent);
   --tb-container-bg: var(--dark-base);
   --tb-text: var(--brand-neutral);
   --tb-placeholder: #B8B4A8;
-  --tb-thumb-bg: rgba(232, 137, 13, 0.2);
-  --tb-thumb-hover: rgba(232, 137, 13, 0.4);
+  --tb-thumb-bg: color-mix(in srgb, var(--brand-accent) 20%, transparent);
+  --tb-thumb-hover: color-mix(in srgb, var(--brand-accent) 40%, transparent);
   --tb-thumb-border: var(--dark-base);
-  --tb-divider: linear-gradient(90deg, transparent, rgba(232, 137, 13, 0.2) 50%, transparent);
-  --tb-divider-vert: linear-gradient(180deg, transparent, rgba(232, 137, 13, 0.2) 50%, transparent);
+  --tb-divider: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
+  --tb-divider-vert: linear-gradient(180deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
   --tb-title-text: var(--brand-neutral);
   --tb-title-placeholder: rgba(212,207,191,0.5);
 }
@@ -188,7 +189,7 @@ html {
   --tn-border-light: rgba(35, 43, 105, 0.14);
   --tn-stroke: rgba(35, 43, 105, 0.12);
   --tn-focus: var(--brand-accent);
-  --tn-surface-active: rgba(232, 137, 13, 0.12);
+  --tn-surface-active: color-mix(in srgb, var(--brand-accent) 12%, transparent);
   --tn-card-bg: var(--light-surface);
   --tn-card-border: 1px solid rgba(35, 43, 105, 0.08);
   --tn-dialog-bg: var(--light-base);
@@ -214,7 +215,7 @@ html {
   --tn-border-light: rgba(212, 207, 191, 0.14);
   --tn-stroke: rgba(212, 207, 191, 0.10);
   --tn-focus: var(--brand-accent);
-  --tn-surface-active: rgba(232, 137, 13, 0.12);
+  --tn-surface-active: color-mix(in srgb, var(--brand-accent) 12%, transparent);
   --tn-card-bg: var(--dark-surface);
   --tn-card-border: 1px solid rgba(255, 255, 255, 0.08);
   --tn-dialog-bg: var(--dark-base);
@@ -254,9 +255,9 @@ html {
   box-sizing: border-box;
 }
 
-/* Keyboard focus stays visible even on controls with inline outline resets. */
+/* Keep control focus visible without drawing a ring around the writing surface. */
 button:focus-visible,
-[tabindex]:focus-visible {
+[tabindex]:not([data-typenap-editor]):focus-visible {
   outline: 2px solid var(--tn-focus) !important;
   outline-offset: 3px;
 }

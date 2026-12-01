@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 
 const TN_Card = ({ children, title, theme: themeOverride, style = {} }) => {
   const theme = useTNTheme(themeOverride);
-  const accentColor = '#E8890D';
+  const accentColor = 'var(--tn-accent, #E8890D)';
 
   return (
     <motion.div data-tn-ui
@@ -60,7 +60,7 @@ const TN_Card = ({ children, title, theme: themeOverride, style = {} }) => {
       />
 
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {title && <h3 style={{ margin: 0, fontSize: '20px', color: theme === 'light' ? '#232b69' : '#E8890D' }}>{title}</h3>}
+        {title && <h3 style={{ margin: 0, fontSize: '20px', color: theme === 'light' ? '#232b69' : 'var(--tn-accent, #E8890D)' }}>{title}</h3>}
         <div style={{ fontSize: '15px', lineHeight: '1.6', opacity: 0.9 }}>
           {children}
         </div>

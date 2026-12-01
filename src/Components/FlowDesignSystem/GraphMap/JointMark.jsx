@@ -1,4 +1,5 @@
-import { Handle, Position, useConnection, useNodeConnections } from '@xyflow/react'
+import { Handle, Position, useConnection, useNodeConnections, useNodeId, useUpdateNodeInternals } from '@xyflow/react'
+import { useLayoutEffect } from 'react'
 import './JointMark.css'
 
 const joints = [
@@ -17,7 +18,14 @@ function JointHandle({ joint, isConnectable }) {
   )
 }
 
-export default function JointMark({ isConnectable = true }) {
+export default function JointMark({ isConnectable = true, layoutKey }) {
+  const nodeId = useNodeId()
+  const updateNodeInternals = useUpdateNodeInternals()
+  useLayoutEffect(() => {
+    // Local resize previews also move handles without moving the outer React Flow node.
+    // Refresh its cached handle bounds so connected edges follow, including on cancel/undo.
+    if (nodeId && layoutKey !== undefined) updateNodeInternals(nodeId)
+  }, [nodeId, layoutKey, updateNodeInternals])
   return joints.map((joint) => (
     <JointHandle key={joint.id} joint={joint} isConnectable={isConnectable} />
   ))

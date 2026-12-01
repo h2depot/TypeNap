@@ -1,0 +1,29 @@
+.gutter { position: absolute; inset: 0; pointer-events: none; user-select: none; overflow: hidden; }
+.gutter::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--gutter-width);
+    border-left: var(--paper-rule-width, 1px) solid var(--paper-rule-color, rgb(53 49 43 / 22%));
+}
+.number {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    color: rgb(53 49 43 / 55%);
+    font-family: var(--font-family-ui);
+    font-size: min(12px, calc(.5 * var(--line-step)));
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    writing-mode: horizontal-tb;
+}
+.gutter[data-vertical="true"]::before {
+    top: var(--gutter-width);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    border-left: none;
+    border-top: var(--paper-rule-width, 1px) solid var(--paper-rule-color, rgb(53 49 43 / 22%));
+}

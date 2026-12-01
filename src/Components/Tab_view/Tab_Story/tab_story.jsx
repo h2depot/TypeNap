@@ -6,6 +6,8 @@ import TabStoryNav from './tab_story_nav';
 import TabStoryContents from './tab_story_contents';
 import TabStoryOverview from './tab_story_overview';
 import FlowViewDialog from './FlowViewDialog';
+import FlowViewBoundary from './FlowViewBoundary';
+import { recordFlowDiagnostic } from '../../../utils/flowDiagnostics.js';
 import { duplicateFlowView } from '../../FlowDesignSystem/flowViewState.js';
 import { addFlowView, flowViewDataKey, flowViewNameError, loadFlowViews, removeFlowView, renameFlowView, reorderFlowViews, saveFlowViews } from '../../FlowDesignSystem/flowViewState.js';
 import { useToastStore } from '../../../store/toastStore';
@@ -28,6 +30,7 @@ export default function Tab_Story({ story_name, isActive = true }) {
     const [flowDialog, setFlowDialog] = useState(null);
     const [openedFlowViews, setOpenedFlowViews] = useState([]);
     const openFlowView = nextView => {
+        recordFlowDiagnostic('open-view', { viewType: nextView === 'roadmap' ? 'roadmap' : flowViews.find(entry => entry.id === nextView)?.type });
         setOpenedFlowViews(current => current.includes(nextView) ? current : [...current, nextView]);
         setView(nextView);
     };
@@ -126,10 +129,12 @@ export default function Tab_Story({ story_name, isActive = true }) {
             <TabStoryContents story_name={story_name} workspace={workspace}
                 isAddDialogOpen={isAddDialogOpen} setIsAddDialogOpen={setIsAddDialogOpen} />
         </div>
-        {openedFlowViews.length > 0 && <Suspense fallback={<div className={styles.contentPane} hidden={!openedFlowViews.includes(view)} role="status">{t('common.loading')}</div>}>
+        {openedFlowViews.length > 0 && <FlowViewBoundary key={story_name} hidden={!openedFlowViews.includes(view)}>
+        <Suspense fallback={<div className={styles.contentPane} role="status">{t('common.loading')}</div>}>
             <FlowDesignSystem key={story_name} view={view} mountedViews={openedFlowViews}
                 storyName={story_name} flowViews={flowViews} isActive={isActive && !flowDialog} hidden={!openedFlowViews.includes(view)} />
-        </Suspense>}
+        </Suspense>
+        </FlowViewBoundary>}
         {flowDialog && isActive && <FlowViewDialog key={`${flowDialog.mode}:${flowDialog.id ?? flowDialog.type}`}
             dialog={flowDialog} views={flowViews} onClose={() => setFlowDialog(null)} onConfirm={confirmFlowView} />}
     </div>;

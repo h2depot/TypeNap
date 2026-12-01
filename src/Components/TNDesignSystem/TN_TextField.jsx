@@ -13,6 +13,7 @@ const TN_TextField = ({
   onBlur,
   theme: themeOverride,
   disabled = false,
+  size = 'medium',
   icon, // 左側に置くアイコン (例: <Search size={18} /> など)
   showClearButton = true,
   borderRadius = '16px',
@@ -24,15 +25,17 @@ const TN_TextField = ({
   const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const inputRef = useRef(null);
+  const isSmall = size === 'small';
+  const borderWidth = isSmall ? 3 : 4;
 
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
   const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
   const placeholderColor = theme === 'light' ? 'rgba(35, 43, 105, 0.4)' : 'rgba(212, 207, 191, 0.4)';
 
-  const accentColor = '#E8890D';
+  const accentColor = 'var(--tn-accent, #E8890D)';
 
-  const glowColor = 'rgba(232, 137, 13, 0.4)';
+  const glowColor = 'color-mix(in srgb, var(--brand-accent) 40%, transparent)';
 
   const handleClear = () => {
     if (onChange) {
@@ -60,7 +63,7 @@ const TN_TextField = ({
         style={{
           position: 'relative',
           borderRadius: borderRadius,
-          padding: '4px', // 外枠の太さ（グラデーション境界線）
+          padding: `${borderWidth}px`, // 外枠の太さ（グラデーション境界線）
           overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
@@ -85,14 +88,14 @@ const TN_TextField = ({
             position: 'relative',
             zIndex: 1,
             background: bgColor,
-            borderRadius: `calc(${borderRadius} - 4px)`,
-            padding: '10px 16px',
+            borderRadius: `calc(${borderRadius} - ${borderWidth}px)`,
+            padding: isSmall ? '3px 9px' : '10px 16px',
             boxSizing: 'border-box',
-            minHeight: '48px',
+            minHeight: isSmall ? '30px' : '48px',
             display: 'flex',
             alignItems: 'center',
             width: '100%',
-            gap: '10px',
+            gap: isSmall ? '6px' : '10px',
             transition: 'background-color 0.3s ease',
           }}
         >
@@ -120,12 +123,13 @@ const TN_TextField = ({
               outline: 'none',
               color: textColor,
               fontWeight: 'var(--font-weight-ui, 800)',
-              fontSize: '15px',
-              lineHeight: '24px',
+              fontSize: isSmall ? '13px' : '15px',
+              lineHeight: isSmall ? '20px' : '24px',
               fontFamily: 'var(--font-family-ui)',
               padding: 0,
               margin: 0,
               width: '100%',
+              minWidth: 0,
             }}
             {...props}
           />

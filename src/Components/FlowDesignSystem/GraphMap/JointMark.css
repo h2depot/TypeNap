@@ -19,6 +19,9 @@
   border-radius: 50%;
 }
 
+/* The memo's border resizes at layer 3; joints stay usable below the toolbar at 5. */
+.graph-map .story-node--memo .joint-mark { z-index: 4; }
+
 .graph-map .joint-mark[data-visible='true'],
 .graph-map .story-node:hover .joint-mark,
 .graph-map .story-node:focus-within .joint-mark,

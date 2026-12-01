@@ -41,7 +41,7 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
   const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
 
-  const accentColor = '#E8890D';
+  const accentColor = 'var(--tn-accent, #E8890D)';
 
   return (
     <div data-tn-ui ref={dropdownRef} style={{ position: 'relative', width, maxWidth: '100%' }}>

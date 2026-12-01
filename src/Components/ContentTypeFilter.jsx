@@ -12,9 +12,9 @@ const contentOptions = [
     { value: 'entity', Icon: Entity },
 ];
 
-export default function ContentTypeFilter({ value, onChange, types, 'aria-label': ariaLabel, allLabel }) {
+export default function ContentTypeFilter({ value, onChange, types, 'aria-label': ariaLabel, allLabel, showAll = true }) {
     const { t } = useTranslation();
-    const options = contentOptions.filter(option => option.value === 'all' || !types || types.includes(option.value));
+    const options = contentOptions.filter(option => option.value === 'all' ? showAll : !types || types.includes(option.value));
     const buttons = useRef([]);
     const selectedIndex = Math.max(0, options.findIndex(option => option.value === value));
 

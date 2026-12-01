@@ -21,6 +21,7 @@
         "resizable": true,
         "zoomHotkeysEnabled": true,
         "decorations": false,
+        "shadow": false,
         "maximized": false,
         "backgroundColor": "#1A1A1A"
       }

@@ -4,7 +4,8 @@ import { useTabStore } from "../store/tabStore";
 import { useStatsStore } from "../store/saving/stats";
 import { useToastStore } from "../store/toastStore";
 import i18next from "../store/languageController";
-import { textToDocument } from '../Components/TextBox/plainTextEditor';
+import { Scissors, Copy, Paintbrush } from '../assets/IconList';
+import { textToDocument } from '../Components/Tab_view/Tab_Work/Shared/plainTextEditor';
 
 document.addEventListener("contextmenu", async (e) => {
     e.preventDefault();
@@ -56,10 +57,11 @@ document.addEventListener("contextmenu", async (e) => {
                     console.error('Failed to copy:', err);
                 }
             };
-            options.push({ label: i18next.t('contextMenu.cut'), disabled: !selectedText, onClick: () => copySelection(true) });
-            options.push({ label: i18next.t('contextMenu.copy'), disabled: !selectedText, onClick: () => copySelection() });
+            options.push({ label: i18next.t('contextMenu.cut'), icon: Scissors, disabled: !selectedText, onClick: () => copySelection(true) });
+            options.push({ label: i18next.t('contextMenu.copy'), icon: Copy, disabled: !selectedText, onClick: () => copySelection() });
             options.push({
                 label: i18next.t('contextMenu.paste'),
+                icon: Paintbrush,
                 onClick: async () => {
                     try {
                         const text = await navigator.clipboard.readText();

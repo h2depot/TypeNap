@@ -17,6 +17,11 @@
 .roadmap-node__rotate-corner--top-right { top: -26px; right: -26px; }
 .roadmap-node__rotate-corner--bottom-left { bottom: -26px; left: -26px; }
 .roadmap-node__rotate-corner--bottom-right { bottom: -26px; right: -26px; }
+/* Memo corners resize; keep the separate rotation targets outside their hit areas. */
+.roadmap-node--memo .roadmap-node__rotate-corner--top-left { top: -44px; left: -44px; }
+.roadmap-node--memo .roadmap-node__rotate-corner--top-right { top: -44px; right: -44px; }
+.roadmap-node--memo .roadmap-node__rotate-corner--bottom-left { bottom: -44px; left: -44px; }
+.roadmap-node--memo .roadmap-node__rotate-corner--bottom-right { bottom: -44px; right: -44px; }
 .roadmap-node__rotate-corner::after { content: ''; position: absolute; inset: 13px; border: 2px solid var(--flow-selected); border-radius: 2px; background: var(--flow-base); opacity: 0; }
 .roadmap-node__rotate-corner:hover::after,
 .roadmap-node__rotate-corner:focus-visible::after,
@@ -44,24 +49,6 @@
   outline: 2px solid var(--brand-accent) !important;
   outline-offset: 3px;
 }
-.roadmap-node--memo .roadmap-node__delete {
-  top: 4px;
-  right: -44px;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-}
-.roadmap-node--memo .roadmap-node__delete::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -10px;
-  width: 10px;
-}
-.roadmap-node--memo:hover .roadmap-memo-node__grip,
-.roadmap-node--memo:focus-within .roadmap-memo-node__grip { opacity: 1; }
 @media (hover: none) {
   .roadmap-node__delete { opacity: 1; visibility: visible; pointer-events: auto; }
 }

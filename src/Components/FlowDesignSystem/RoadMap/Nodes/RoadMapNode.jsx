@@ -24,8 +24,8 @@ const rotationCorners = [
 ]
 
 // Adapted from GraphMap's StoryNode; RoadMap owns the cards, styling and sizing.
-export default function RoadMapNode({ id, data, type, selected }) {
-  const { updateNodeData, deleteElements } = useReactFlow()
+export default function RoadMapNode({ id, data, type, selected, dragging }) {
+  const { updateNode, updateNodeData, deleteElements } = useReactFlow()
   const rotationSurface = useRef(null)
   const rotationDrag = useRef(null)
   const rotation = stampRotation(data.rotation)
@@ -52,6 +52,9 @@ export default function RoadMapNode({ id, data, type, selected }) {
   }
   const Card = cards[type]
   const hasTip = ['character', 'entity', 'world'].includes(type)
+  const deleteAction = <TN_IconButton type="button" icon={<Trash2 />} size="small" theme={data.theme ?? 'light'}
+    disabled={!data.interactive} aria-label={`${type === 'memo' ? 'メモ' : data.name || type}を削除`} title="ノードを削除"
+    onClick={event => { event.stopPropagation(); deleteElements({ nodes: [{ id }] }) }} />
   return (
     <div className={`roadmap-node roadmap-node--${type}`} style={{ zoom: ROADMAP_STAMP_SCALE }}>
       {/* Static rotation has its own wrapper; the card keeps its Motion transforms. */}
@@ -65,29 +68,25 @@ export default function RoadMapNode({ id, data, type, selected }) {
             tooltip={false}
             interactive={data.interactive}
             theme={data.theme}
-            width={roadMapNodeWidth(type)}
+            width={type === 'memo' ? data.memoWidth ?? roadMapNodeWidth(type) : roadMapNodeWidth(type)}
             {...(type === 'document' ? { emoji: data.emoji ?? '', onEmojiChange: emoji => updateNodeData(id, { emoji }) } : {})}
-            {...(type === 'memo' ? { content: data.content, onContentChange: content => updateNodeData(id, { content }) } : {})}
+            {...(type === 'memo' ? { content: data.content, height: data.memoHeight, rotation, actions: deleteAction, selected, dragging,
+              onResize: size => updateNode(id, node => ({
+                position: { x: node.position.x + size.positionOffset.x, y: node.position.y + size.positionOffset.y },
+                data: { ...node.data, memoWidth: size.width, memoHeight: size.height },
+              })),
+              onContentChange: content => updateNodeData(id, { content }) } : {})}
           >
             {type === 'document' ? data.content : undefined}
           </Card>
-          <div
+          {type !== 'memo' && <div
             className="roadmap-node__delete nodrag nopan"
             onPointerDown={event => event.stopPropagation()}
             onDoubleClick={event => event.stopPropagation()}
             onKeyDown={event => event.stopPropagation()}
           >
-            <TN_IconButton
-              type="button"
-              icon={<Trash2 />}
-              size="small"
-              theme={data.theme ?? 'light'}
-              disabled={!data.interactive}
-              aria-label={`${data.name || type}を削除`}
-              title="ノードを削除"
-              onClick={event => { event.stopPropagation(); deleteElements({ nodes: [{ id }] }) }}
-            />
-          </div>
+            {deleteAction}
+          </div>}
         </div>
       </TN_NodeTip>
       {selected && data.interactive && rotationCorners.map(([corner, label]) => <button key={corner} type="button"

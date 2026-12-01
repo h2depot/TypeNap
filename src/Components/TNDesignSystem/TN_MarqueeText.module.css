@@ -1,0 +1,59 @@
+.root {
+    position: relative;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.track {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.repeat {
+    display: none;
+    position: absolute;
+    left: calc(100% + var(--marquee-gap));
+    top: 0;
+    width: max-content;
+}
+
+.measure {
+    position: absolute;
+    display: block;
+    width: max-content;
+    left: 0;
+    top: 0;
+    text-align: left;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.root[data-overflow="true"] {
+    text-align: left;
+}
+
+.root[data-enabled="true"][data-overflow="true"]:hover .track,
+[data-marquee-trigger]:hover .root[data-enabled="true"][data-overflow="true"] .track,
+.root[data-enabled="true"][data-overflow="true"][data-animate-on-focus="true"]:focus-within .track,
+[data-marquee-trigger]:focus-within .root[data-enabled="true"][data-overflow="true"][data-animate-on-focus="true"] .track {
+    width: max-content;
+    overflow: visible;
+    animation: marqueeScroll var(--marquee-duration) linear infinite;
+}
+
+.root[data-enabled="true"][data-overflow="true"]:hover .repeat,
+[data-marquee-trigger]:hover .root[data-enabled="true"][data-overflow="true"] .repeat,
+.root[data-enabled="true"][data-overflow="true"][data-animate-on-focus="true"]:focus-within .repeat,
+[data-marquee-trigger]:focus-within .root[data-enabled="true"][data-overflow="true"][data-animate-on-focus="true"] .repeat {
+    display: block;
+}
+
+@keyframes marqueeScroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(calc(-100% - var(--marquee-gap))); }
+}

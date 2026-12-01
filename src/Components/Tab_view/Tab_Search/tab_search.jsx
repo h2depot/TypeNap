@@ -19,6 +19,7 @@ import { bookmarkUrl } from "../../../store/webbrowser/bookmarkUrl";
 import { useToastStore } from "../../../store/toastStore";
 import BookmarkDialog from "./BookmarkDialog";
 import SearchHeading from "./SearchHeading";
+import TN_MarqueeText from "../../TNDesignSystem/TN_MarqueeText";
 
 const normalizeUrl = (value) => {
     const input = value.trim();
@@ -40,6 +41,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true 
     const menuRef = useRef(null);
     const menuItemRef = useRef(null);
     const menuId = React.useId();
+    const shortcutId = React.useId();
     const closeBookmarkDialog = () => {
         setBookmarkDialogOpen(false);
         menuRef.current?.querySelector("button")?.focus();
@@ -482,22 +484,29 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true 
                         {/* Shortcuts Grid */}
                         <div className={styles.shortcutsContainer}>
                             {shortcuts.map((item, index) => (
-                                <button
+                                <div
                                     key={`${item.url}-${index}`}
-                                    type="button"
                                     className={styles.shortcutItem}
+                                    data-marquee-trigger
                                     data-search-shortcut-url={item.url}
-                                    onClick={() => openUrl(item.url)}
                                 >
-                                    <div className={styles.shortcutIconWrapper}>
-                                        <ShortcutIcon url={item.url} enabled={isActive && showHome} />
-                                    </div>
-                                    <span className={styles.shortcutLabel}>{item.label}</span>
-                                </button>
+                                    <TN_IconButton
+                                        id={`${shortcutId}-${index}`}
+                                        className={styles.shortcutButton}
+                                        size="large"
+                                        icon={<ShortcutIcon url={item.url} enabled={isActive && showHome} />}
+                                        aria-label={item.label}
+                                        onClick={() => openUrl(item.url)}
+                                    />
+                                    <TN_MarqueeText as="label" htmlFor={`${shortcutId}-${index}`} className={styles.shortcutLabel}>{item.label}</TN_MarqueeText>
+                                </div>
                             ))}
                             <div className={styles.shortcutItem}>
                                 <TN_IconButton
+                                    className={styles.shortcutButton}
                                     icon={<Plus size={20} />}
+                                    size="large"
+                                    aria-label={t("search.addShortcut")}
                                     disabled={!statsReady}
 
                                     onClick={() => {

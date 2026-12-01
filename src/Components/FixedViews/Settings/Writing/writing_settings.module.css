@@ -1,0 +1,65 @@
+.workspace {
+    min-width: 0;
+    container-type: inline-size;
+}
+
+.editorLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 396px) minmax(180px, 1fr);
+    align-items: start;
+    gap: 24px;
+}
+
+.structureEditorLayout {
+    grid-template-columns: minmax(0, 340px) minmax(180px, 1fr);
+}
+
+.detailsPanel {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 308px;
+    padding-left: 24px;
+    border-left: 1px solid var(--tn-border-light);
+}
+
+.detailsHeading {
+    margin: 0;
+    color: var(--tn-subtext);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+}
+
+.detailsControls {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    margin-top: 16px;
+}
+
+.detailsInfo {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.detailsInfo dt { color: var(--tn-subtext); }
+.detailsInfo dd { margin: 3px 0 0; color: var(--tn-text); }
+
+.editorOptions { display: grid; gap: 22px; }
+.editorOption { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+.optionLabel { font-size: 12px; font-weight: 700; color: var(--tn-text); }
+.optionHint { font-size: 11px; line-height: 1.7; color: var(--tn-subtext); }
+.editorToggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+
+@container (max-width: 600px) {
+    .editorLayout { grid-template-columns: minmax(0, 1fr); }
+    .detailsPanel {
+        min-height: 0;
+        padding: 20px 0 0;
+        border-left: 0;
+        border-top: 1px solid var(--tn-border-light);
+    }
+}

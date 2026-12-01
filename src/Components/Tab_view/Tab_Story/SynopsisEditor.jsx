@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Save } from '../../../assets/IconList';
 import { useStoryStore } from '../../../store/storyStore';
 import { useAppSettings } from '../../../store/saving/appSettings';
-import { PlainStarterKit, PlainParagraph, PlainTextClipboard, textToDocument, documentToText } from '../../TextBox/plainTextEditor';
+import { PlainStarterKit, PlainParagraph, PlainTextClipboard, textToDocument, documentToText } from '../Tab_Work/Shared/plainTextEditor';
 import styles from './SynopsisEditor.module.css';
 
 export default function SynopsisEditor({ storyName }) {

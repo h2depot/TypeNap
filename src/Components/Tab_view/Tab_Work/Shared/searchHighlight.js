@@ -1,7 +1,8 @@
 import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { closeHistory } from '@tiptap/pm/history';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { documentToText } from './plainTextEditor.js';
+import { documentToText, textToDocument } from './plainTextEditor.js';
 
 export const searchHighlightKey = new PluginKey('textBoxSearch');
 
@@ -45,6 +46,31 @@ export const SearchHighlight = Extension.create({
         return {
             setTextBoxSearch: (query, activeIndex = 0) => ({ tr, dispatch }) => {
                 if (dispatch) tr.setMeta(searchHighlightKey, { query, activeIndex });
+                return true;
+            },
+            replaceTextBoxSearch: (replacement, all = false) => ({ state, tr, dispatch }) => {
+                const search = searchHighlightKey.getState(state);
+                if (!search?.matches.length) return false;
+                if (!dispatch) return true;
+
+                const targets = all ? search.matches : [search.matches[search.activeIndex]];
+                const replacementDoc = state.schema.nodeFromJSON(textToDocument(replacement));
+                // Open paragraph edges preserve the surrounding text, including when
+                // inserting newlines or deleting a match across paragraph boundaries.
+                const slice = replacementDoc.slice(1, replacementDoc.content.size - 1);
+                closeHistory(tr);
+                for (const { from, to } of [...targets].reverse()) {
+                    tr.replaceRange(from, to, slice);
+                }
+                const nextPosition = tr.mapping.map(targets[0].to, 1);
+                const remaining = findSearchMatches(tr.doc, search.query);
+                const nextIndex = all ? 0 : Math.max(0, remaining.findIndex(match => match.from >= nextPosition));
+                const next = remaining[nextIndex];
+                tr.setMeta(searchHighlightKey, { query: search.query, activeIndex: nextIndex });
+                tr.setSelection(next
+                    ? TextSelection.create(tr.doc, next.from, next.to)
+                    : TextSelection.near(tr.doc.resolve(nextPosition)));
+                tr.scrollIntoView();
                 return true;
             },
         };

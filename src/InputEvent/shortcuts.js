@@ -10,6 +10,7 @@ export const shortcuts = [
     { id: 'closeTab', keys: 'ctrl+w', label: 'Ctrl + W', scope: 'tab' },
     { id: 'save', keys: 'ctrl+s', label: 'Ctrl + S', scope: 'document' },
     { id: 'search', keys: 'ctrl+f', label: 'Ctrl + F', scope: 'work' },
+    { id: 'replace', keys: 'ctrl+h', label: 'Ctrl + H', scope: 'work' },
     { id: 'create', keys: 'ctrl+n', label: 'Ctrl + N', scope: 'create' },
     { id: 'closeDialog', keys: 'esc', label: 'Esc', scope: 'global' },
 ];

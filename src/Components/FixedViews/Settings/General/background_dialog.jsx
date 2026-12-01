@@ -5,7 +5,7 @@ import { normalizeBackgroundPath, backgroundShellColor } from '../../../../Const
 import { useTranslation } from "react-i18next";
 
 import ImageCollectionPicker from "../../../Dialog/ImageCollectionPicker";
-import paletteStyles from "../../../Dialog/ColorPalette.module.css";
+import TN_ColorPalette from "../../../TNDesignSystem/TN_ColorPalette";
 
 function BackgroundDialog({
     isBackgroundDialogOpen,
@@ -33,33 +33,12 @@ function BackgroundDialog({
             {isBackgroundDialogOpen && <div style={{ display: "flex", flexDirection: "column", gap: "24px", color: "var(--tn-text)" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                     <p style={{ margin: 0, fontSize: "14px", fontWeight: 'var(--font-weight-ui)' }}>{t("settings.backgroundDialog.chooseColour")}</p>
-                    <div className={paletteStyles.palette}>
-                        {["", ...solidColors].map((color) => {
-                            const isSelected = selectedBgImage === color;
-                            return (
-                                <button
-                                    type="button"
-                                    className={paletteStyles.swatch}
-                                    aria-label={color || t("settings.backgroundDialog.noColor")}
-                                    aria-pressed={isSelected}
-                                    key={color}
-                                    onClick={() => setSelectedBgImage(color)}
-                                    style={{
-                                        position: "relative",
-                                        backgroundColor: color ? backgroundShellColor(color) : "var(--app-default-shell)",
-                                        color: "var(--tn-text)",
-                                        padding: 0,
-                                        cursor: "pointer",
-                                        display: "flex",
-                                        justifyContent: "center",
-                                        alignItems: "center",
-                                    }}
-                                >
-                                    {!color && <EyeOff_TN size={18} />}
-                                </button>
-                            );
-                        })}
-                    </div>
+                    <TN_ColorPalette aria-label={t("settings.backgroundDialog.chooseColour")}
+                        options={["", ...solidColors].map(color => ({ value: color,
+                            color: color ? backgroundShellColor(color) : "var(--app-default-shell)",
+                            label: color || t("settings.backgroundDialog.noColor"),
+                            icon: !color ? <EyeOff_TN size={18} /> : undefined }))}
+                        value={selectedBgImage} onChange={setSelectedBgImage} />
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>

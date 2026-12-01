@@ -14,7 +14,7 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
   const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
 
   /* accent color for light/dark theme */
-  const accentColor = '#E8890D';
+  const accentColor = 'var(--tn-accent, #E8890D)';
 
   // Inner button styling based on variants
   let buttonBgColor = bgColor;
@@ -44,33 +44,13 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
     ? React.cloneElement(icon, { size: icon.props.size || iconSize })
     : icon;
 
-  // Outer container scale animations
+  // Keep hover stationary; reserve a small, non-bouncing scale change for tap.
   const buttonVariants = {
-    initial: { scale: 1, y: 0 },
-    hover: {
-      scale: 1.05,
-      y: -2,
-      transition: { type: "spring", stiffness: 400, damping: 15 }
-    },
+    initial: { scale: 1 },
+    hover: { scale: 1 },
     tap: {
-      scale: 0.95,
-      y: 1,
-      transition: { type: "spring", stiffness: 500, damping: 10 }
-    }
-  };
-
-  // Micro-animation: Float the icon up and down like a gentle ghost
-  const iconContainerVariants = {
-    initial: { y: 0, rotate: 0 },
-    hover: {
-      y: [0, -3, 2, -2, 0],
-      rotate: [0, -4, 4, -2, 0],
-      transition: {
-        duration: 2.2,
-        repeat: Infinity,
-        repeatType: "loop",
-        ease: "easeInOut"
-      }
+      scale: 0.96,
+      transition: { type: "tween", duration: 0.08, ease: "easeOut" }
     }
   };
 
@@ -82,7 +62,7 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
       whileHover={disabled ? undefined : subtle ? { backgroundColor: theme === 'light' ? 'rgba(35,43,105,0.08)' : 'rgba(212,207,191,0.08)' } : "hover"}
       whileTap={disabled || subtle ? undefined : "tap"}
       variants={subtle ? undefined : buttonVariants}
-      transition={subtle ? { duration: 0.15 } : undefined}
+      transition={{ type: 'tween', duration: subtle ? 0.15 : 0.12, ease: 'easeOut' }}
       disabled={disabled}
       style={{
         position: 'relative',
@@ -166,8 +146,7 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
           />
         )}
 
-        <motion.div
-          variants={subtle ? undefined : iconContainerVariants}
+        <div
           style={{
             display: 'flex',
             justifyContent: 'center',
@@ -175,7 +154,7 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
           }}
         >
           {clonedIcon}
-        </motion.div>
+        </div>
       </div>
     </motion.button>
   );
