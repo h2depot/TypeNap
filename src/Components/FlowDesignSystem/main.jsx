@@ -2,7 +2,6 @@ import { useCallback, useEffect, useReducer, useState } from 'react'
 import { useTNTheme } from '../TNDesignSystem/theme'
 import GraphMap from './GraphMap/GraphMap.jsx'
 import { createGraphHistory, graphHistoryReducer } from './GraphMap/graphHistory.js'
-import RoadMap from './RoadMap/RoadMap.jsx'
 import Tabular from './Tabular/Tabular.jsx'
 import { defaultFlowViews, flowViewDataKey, loadGraphView, saveGraphView } from './flowViewState.js'
 import './main.css'
@@ -42,10 +41,8 @@ export default function FlowDesignSystem({ view, mountedViews, storyName, flowVi
     .filter(entry => entry.type === 'graph').map(entry => [entry.id, readGraph(storyName, entry).nodes])))
   const updateElements = useCallback((id, nodes) => setGraphElements(current => current[id] === nodes ? current : { ...current, [id]: nodes }), [])
   const elements = flowViews.filter(entry => entry.type === 'graph').flatMap(entry => graphElements[entry.id] ?? [])
-  const currentName = view === 'roadmap' ? 'RoadMap' : flowViews.find(entry => entry.id === view)?.name
+  const currentName = flowViews.find(entry => entry.id === view)?.name
   return <section className="flow-design-system" data-theme={theme} aria-label={currentName} hidden={hidden}>
-    {mountedViews.includes('roadmap') && <RoadMap key={storyName} theme={theme}
-      contents={contents ?? []} active={isActive && view === 'roadmap'} hidden={view !== 'roadmap'} />}
     {flowViews.filter(entry => mountedViews.includes(entry.id)).map(entry => entry.type === 'graph'
       ? <GraphView key={entry.id} entry={entry} storyName={storyName} theme={theme} contents={contents} onElementsChange={updateElements}
         active={isActive && view === entry.id} hidden={view !== entry.id} />

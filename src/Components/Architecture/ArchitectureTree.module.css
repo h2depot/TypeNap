@@ -1,0 +1,79 @@
+.tree {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    min-height: 120px;
+    padding-bottom: 24px;
+}
+
+.tree[data-dragging='true'] { cursor: grabbing; }
+.tree[data-dragging='true'] [data-draggable] { cursor: grabbing; }
+
+.insertion {
+    position: absolute;
+    z-index: 5;
+    right: 12px;
+    height: 2px;
+    background: var(--tn-accent, #E8890D);
+    pointer-events: none;
+}
+
+.insertion::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    box-sizing: border-box;
+    border: 2px solid var(--tn-accent, #E8890D);
+    border-radius: 50%;
+    background: var(--light-base, #E5E5E5);
+}
+
+.tree[data-theme='dark'] .insertion::before { background: var(--dark-base, #1A1A1A); }
+
+.insertion > span {
+    position: absolute;
+    bottom: 5px;
+    left: 0;
+    max-width: min(320px, 60vw);
+    overflow: hidden;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: var(--tn-accent, #E8890D);
+    color: var(--tn-accent-contrast, #1A1A1A);
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(420px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 12px 16px;
+    border: 1px solid var(--tn-accent, #E8890D);
+    border-radius: 12px;
+    background: var(--light-base, #E5E5E5);
+    color: var(--brand-indigo, #232B69);
+    box-shadow: 0 12px 28px #0003;
+    font-family: var(--font-family-ui, sans-serif);
+    font-size: 16px;
+    pointer-events: none;
+}
+
+.preview[data-theme='dark'] {
+    background: #27282B;
+    color: var(--brand-neutral, #D4CFBF);
+    box-shadow: 0 12px 28px #0006;
+}
+
+.previewName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { flex-shrink: 0; font-size: 11px; opacity: 0.7; }
+.empty { padding: 24px 16px; color: var(--tn-subtext); font-size: 13px; }

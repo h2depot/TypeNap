@@ -7,6 +7,7 @@ import TabStoryContents from './tab_story_contents';
 import TabStoryOverview from './tab_story_overview';
 import FlowViewDialog from './FlowViewDialog';
 import FlowViewBoundary from './FlowViewBoundary';
+import Architecture from '../../Architecture/Architecture.jsx';
 import { recordFlowDiagnostic } from '../../../utils/flowDiagnostics.js';
 import { duplicateFlowView } from '../../FlowDesignSystem/flowViewState.js';
 import { addFlowView, flowViewDataKey, flowViewNameError, loadFlowViews, removeFlowView, renameFlowView, reorderFlowViews, saveFlowViews } from '../../FlowDesignSystem/flowViewState.js';
@@ -31,7 +32,9 @@ export default function Tab_Story({ story_name, isActive = true }) {
     const [openedFlowViews, setOpenedFlowViews] = useState([]);
     const openFlowView = nextView => {
         recordFlowDiagnostic('open-view', { viewType: nextView === 'roadmap' ? 'roadmap' : flowViews.find(entry => entry.id === nextView)?.type });
-        setOpenedFlowViews(current => current.includes(nextView) ? current : [...current, nextView]);
+        if (nextView !== 'roadmap') {
+            setOpenedFlowViews(current => current.includes(nextView) ? current : [...current, nextView]);
+        }
         setView(nextView);
     };
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -128,6 +131,10 @@ export default function Tab_Story({ story_name, isActive = true }) {
         <div className={styles.contentPane} hidden={view !== 'contents'}>
             <TabStoryContents story_name={story_name} workspace={workspace}
                 isAddDialogOpen={isAddDialogOpen} setIsAddDialogOpen={setIsAddDialogOpen} />
+        </div>
+        <div className={styles.contentPane} hidden={view !== 'roadmap'}>
+            <Architecture key={story_name} active={isActive && view === 'roadmap' && !flowDialog}
+                contents={workspace.contentsList ?? []} />
         </div>
         {openedFlowViews.length > 0 && <FlowViewBoundary key={story_name} hidden={!openedFlowViews.includes(view)}>
         <Suspense fallback={<div className={styles.contentPane} role="status">{t('common.loading')}</div>}>

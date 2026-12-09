@@ -56,6 +56,7 @@ export { default as DownArrow, default as DownArrowIcon } from './icons/DownArro
 export { default as Reload, default as ReloadIcon } from './icons/Reload.js';
 export { default as Globe, default as GlobeIcon } from './icons/Globe.js';
 export { default as NodeGraph, default as NodeGraphIcon } from './icons/NodeGraph.js';
+export { default as Architecture, default as ArchitectureIcon } from './icons/Architecture.js';
 export { default as RoadMap, default as RoadMapIcon } from './icons/RoadMap.js';
 export { default as Tabular, default as TabularIcon } from './icons/Tabular.js';
 export { default as ContentsView, default as ContentsViewIcon } from './icons/ContentsView.js';
@@ -68,3 +69,10 @@ export { default as Repeat, default as RepeatIcon } from './icons/Repeat.js';
 export { default as Timer, default as TimerIcon } from './icons/Timer.js';
 export { default as Battery, default as BatteryIcon } from './icons/Battery.js';
 export { default as PaintPalette, default as PaintPaletteIcon } from './icons/PaintPalette.js';
+export { default as Printer, default as PrinterIcon } from './icons/Printer.js';
+export { default as Import, default as ImportIcon } from './icons/Import.js';
+export { default as Export, default as ExportIcon } from './icons/Export.js';
+export { default as PDF, default as PDFIcon } from './icons/PDF.js';
+export { default as MD, default as MDIcon } from './icons/MD.js';
+export { default as Docx, default as DocxIcon } from './icons/Docx.js';
+export { default as TXT, default as TXTIcon } from './icons/TXT.js';

@@ -1,0 +1,189 @@
+.node {
+    --architecture-text: var(--brand-indigo, #232B69);
+    --architecture-muted: #62667D;
+    --architecture-hover: rgba(35, 43, 105, 0.06);
+    --architecture-pressed: rgba(35, 43, 105, 0.12);
+    --architecture-focus: var(--tn-accent, #E8890D);
+    --architecture-guide: rgba(35, 43, 105, 0.25);
+    --architecture-row-center: 26px;
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    color: var(--architecture-text);
+    font-family: var(--font-family-ui, sans-serif);
+}
+
+.node[data-theme='dark'] {
+    --architecture-text: var(--brand-neutral, #D4CFBF);
+    --architecture-muted: #A4A29C;
+    --architecture-hover: rgba(212, 207, 191, 0.07);
+    --architecture-pressed: rgba(212, 207, 191, 0.13);
+    --architecture-guide: rgba(212, 207, 191, 0.38);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px 12px;
+    border-radius: 12px;
+    transition: background-color 150ms ease;
+}
+
+.groupRow {
+    font-size: var(--architecture-grade-font-size);
+}
+
+.node[data-grade='1'] { --architecture-grade-font-size: 26px; --architecture-grade-row-height: 56px; }
+.node[data-grade='2'] { --architecture-grade-font-size: 22px; --architecture-grade-row-height: 50px; }
+.node[data-grade='3'] { --architecture-grade-font-size: 20px; --architecture-grade-row-height: 46px; }
+.node[data-grade='4'] { --architecture-grade-font-size: 18px; --architecture-grade-row-height: 42px; }
+.node[data-grade='5'] { --architecture-grade-font-size: 16px; --architecture-grade-row-height: 38px; }
+.node[data-grade='6'] { --architecture-grade-font-size: 14px; --architecture-grade-row-height: 34px; }
+
+.node[data-grade] {
+    --architecture-row-center: calc((max(var(--architecture-grade-row-height), var(--architecture-grade-font-size) * 1.5 + 16px) + 8px) / 2);
+}
+
+.main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 8px 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    text-align: left;
+    touch-action: manipulation;
+    transform-origin: left center;
+    transition: transform 150ms ease;
+}
+
+.groupRow > .main {
+    min-height: var(--architecture-grade-row-height);
+    gap: 0.65em;
+}
+
+.groupRow > .main > .triangle {
+    width: 1em;
+    font-size: 0.6em;
+}
+
+button.main { cursor: pointer; }
+.row[data-draggable='true'] { cursor: grab; user-select: none; -webkit-touch-callout: none; }
+.row[data-draggable='true'] > .main { cursor: inherit; }
+.node[data-dragging='true'] { opacity: 0.35; }
+/* One background per row; the menu button keeps its own TN feedback. */
+.row:has(> .main:hover) {
+    background: var(--architecture-hover);
+}
+.main:hover {
+    transform: translateX(2px);
+}
+.row:has(> .main:active) {
+    background: var(--architecture-pressed);
+    transition-duration: 60ms;
+}
+.main:active {
+    transform: translate(2px, 1px) scale(0.99);
+    transition-duration: 80ms;
+}
+.main:focus-visible, .menuButton:focus-visible {
+    outline: 2px solid var(--architecture-focus);
+    outline-offset: 2px;
+}
+
+.triangle {
+    flex-shrink: 0;
+    width: 16px;
+    color: var(--architecture-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.name {
+    flex: 1;
+    min-width: 0;
+}
+
+strong.name { font-weight: 700; }
+
+.children {
+    --architecture-tree-gap: 16px;
+    --architecture-parent-indent: var(--architecture-tree-indent, 40px);
+    --architecture-parent-axis: calc(16px + var(--architecture-grade-font-size) * 0.3);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--architecture-tree-gap);
+    min-width: 0;
+    padding: var(--architecture-tree-gap) 0 8px var(--architecture-parent-indent);
+}
+
+/* Continue the parent's triangle axis down to its first child's branch. */
+.children:has(> .branch > .node)::before {
+    content: '';
+    position: absolute;
+    left: var(--architecture-parent-axis);
+    top: calc(12px - var(--architecture-row-center));
+    width: 1px;
+    height: calc(var(--architecture-row-center) - 12px + var(--architecture-tree-gap));
+    background: var(--architecture-guide);
+    pointer-events: none;
+}
+
+.branch { position: relative; min-width: 0; }
+
+/* Earlier siblings carry the trunk past their entire expanded subtree. */
+.branch:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--architecture-parent-axis) - var(--architecture-parent-indent));
+    top: 0;
+    bottom: calc(-1 * var(--architecture-tree-gap));
+    width: 1px;
+    background: var(--architecture-guide);
+    pointer-events: none;
+}
+
+/* Each child supplies its own header midpoint, including different grades. */
+.branch > .node::before {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    left: calc(var(--architecture-parent-axis) - var(--architecture-parent-indent));
+    top: var(--architecture-row-center);
+    width: calc(var(--architecture-parent-indent) - var(--architecture-parent-axis) + 8px);
+    height: 0;
+    border-bottom: 1px solid var(--architecture-guide);
+    pointer-events: none;
+}
+
+/* End at the last child's header, even when that child has an open subtree. */
+.branch:last-child > .node::before {
+    top: 0;
+    height: calc(var(--architecture-row-center) + 1px);
+    border-left: 1px solid var(--architecture-guide);
+}
+
+.children[hidden] { display: none; }
+.children:empty { padding: 0; }
+.node[hidden] { display: none; }
+.textRow { font-size: 16px; }
+.number {
+    flex-shrink: 0;
+    min-width: 2ch;
+    color: var(--architecture-muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}

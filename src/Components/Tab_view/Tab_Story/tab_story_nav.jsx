@@ -4,7 +4,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BookClose_TN, ContentsView, NodeGraph, RoadMap, Tabular, PanelClose, PanelOpen, Plus, EllipsisVertical } from '../../../assets/IconList';
+import { BookClose_TN, ContentsView, NodeGraph, Architecture, Tabular, PanelClose, PanelOpen, Plus, EllipsisVertical } from '../../../assets/IconList';
 import { useTranslation } from 'react-i18next';
 import { TN_BookCard_Preview, TN_Button, TN_Menu, TN_IconButton, TN_MarqueeText } from '../../TNDesignSystem';
 import { defaultFlowViews } from '../../FlowDesignSystem/flowViewState.js';
@@ -109,9 +109,9 @@ export default function TabStoryNav({ story_name, workspace, view, onOverview, o
                 <BookClose_TN size={18} aria-hidden="true" />
             </button>
             <button type="button" className={`${styles.sidebarToggle} ${styles.overviewIconButton}`}
-                onClick={() => onFlowView('roadmap')} aria-label="RoadMap" title="RoadMap"
+                onClick={() => onFlowView('roadmap')} aria-label="アーキテクチャ" title="アーキテクチャ"
                 aria-pressed={view === 'roadmap'}>
-                <RoadMap size={18} aria-hidden="true" />
+                <Architecture size={18} aria-hidden="true" />
             </button>
             <button type="button" className={`${styles.sidebarToggle} ${styles.overviewIconButton}`}
                 onClick={onContents} aria-label={t('story.overview.contents')}
@@ -149,8 +149,8 @@ export default function TabStoryNav({ story_name, workspace, view, onOverview, o
                 {t('story.files.createTitle')}
             </TN_Button>
             <button type="button" className={styles.contentsNavButton} onClick={() => onFlowView('roadmap')} aria-pressed={view === 'roadmap'}>
-                <RoadMap size={20} aria-hidden="true" />
-                RoadMap
+                <Architecture size={20} aria-hidden="true" />
+                アーキテクチャ
             </button>
             <button type="button" className={styles.contentsNavButton} onClick={onContents} aria-pressed={view === 'contents'}>
                 <ContentsView size={20} aria-hidden="true" />
