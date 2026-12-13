@@ -1,4 +1,18 @@
 {
+  "workspaceTree": {
+    "title": "Architecture", "allFiles": "All files", "search": "Find a page…", "add": "Add",
+    "addFolder": "New folder", "addContent": "New file", "folderName": "Folder name",
+    "createTitle": "New folder", "renameTitle": "Rename folder", "deleteTitle": "Remove folder",
+    "moveTitle": "Move to…", "destination": "Destination", "root": "Story root", "rootDrop": "Drop here to move to the story root",
+    "dropTarget": "Move to: {{name}}", "confirm": "Confirm", "icon": "Choose emoji icon", "move": "Move…",
+    "openInTab": "Open in a separate tab", "removeFolder": "Remove folder",
+    "removeHint": "Only the folder will be removed. Its files and subfolders will move up one level.",
+    "actions": "Actions for {{name}}", "expand": "Expand {{name}}", "collapse": "Collapse {{name}}",
+    "empty": "Use + to add folders and files.", "noResults": "No matching pages.",
+    "emptyFolder": "This folder is empty. Add a file with + or move an item here from the navigation.",
+    "missing": "This item was deleted or could not be found.", "saveFailed": "Could not save the document.",
+    "navigationSaved": "Structure saved", "navigationSaving": "Saving structure…"
+  },
   "tabLauncher": {
     "title": "Add a tab",
     "search": "Open Search",
@@ -174,7 +188,7 @@
       "deleteHint": "This removes the view’s layout or table data. Source content such as text and characters will be kept.",
       "empty": "No views yet. Use + to add one.",
       "changeFailed": "Could not change the view. Please try again.",
-      "persistence": { "loading": "Loading views…", "loadFailed": "Could not load views. The original data is preserved.", "saving": "Saving views…", "saved": "Views saved", "unsaved": "Views have unsaved changes", "saveFailed": "Could not save views. Your edits are preserved.", "retryLoad": "Retry loading", "retrySave": "Retry saving", "closeFailed": "The story tab stayed open because its views could not be saved." },
+      "persistence": { "loading": "Loading pages and views…", "loadFailed": "Could not load the structure. The original data is preserved.", "saving": "Saving structure…", "saved": "Structure saved", "unsaved": "The structure has unsaved changes", "saveFailed": "Could not save the structure. Your edits are preserved.", "retryLoad": "Retry loading", "retrySave": "Retry saving", "closeFailed": "The story tab stayed open because its structure could not be saved." },
       "renderFailed": "Could not display this view. You can reopen it from its current editing state.",
       "retryView": "Reopen view",
       "discardDraft": "Discard unsaved view edits and reload the latest saved version?"

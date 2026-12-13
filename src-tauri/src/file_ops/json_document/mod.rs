@@ -1,5 +1,6 @@
 //! JSON persistence shared by document kinds; kind-specific rules live separately.
 pub(crate) mod flow_views;
+pub(crate) mod navigation;
 pub(crate) mod graphmap;
 pub(crate) mod object;
 pub(crate) mod storage;

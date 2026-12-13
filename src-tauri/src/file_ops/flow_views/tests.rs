@@ -44,6 +44,28 @@ fn views() -> Value {
 }
 
 #[test]
+fn navigation_is_atomic_preserved_for_legacy_clients_and_validated_before_writes() {
+    let f = Fixture::new();
+    let navigation = json!([
+        {"id":"folder","kind":"folder","parentId":null,"name":"Drafts","emoji":"🐑"},
+        {"id":"graph-link","kind":"view","parentId":"folder","viewId":"graph"}
+    ]);
+    save_workspace_at(&f.library(), "Story", 0, views(), Some(navigation.clone()))
+        .map_err(|error| serde_json::to_value(error).unwrap()).unwrap();
+    let first = load_at(&f.library(), "Story").unwrap().unwrap();
+    assert_eq!(first["navigation"], navigation);
+    save_at(&f.library(), "Story", 1, views())
+        .map_err(|error| serde_json::to_value(error).unwrap()).unwrap();
+    assert_eq!(load_at(&f.library(), "Story").unwrap().unwrap()["navigation"], navigation);
+    let original = f.bytes();
+    let mut invalid = navigation.clone(); invalid[0]["parentId"] = "folder".into();
+    assert!(save_workspace_at(&f.library(), "Story", 2, views(), Some(invalid)).is_err());
+    assert_eq!(f.bytes(), original);
+    let history = backup_manager::get_backup_history_at(&f.library(), &f.0.join("Backup/Alive"), &f.record()).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&history.last().unwrap().content).unwrap()["navigation"], navigation);
+}
+
+#[test]
 fn catalog_and_both_documents_round_trip_with_history_and_no_ui_state() {
     let f = Fixture::new();
     assert!(load_at(&f.library(), "Story").unwrap().is_none());

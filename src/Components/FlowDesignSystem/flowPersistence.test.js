@@ -12,12 +12,29 @@ const backend = () => {
   return { writes, read: () => saved, transport: async (command, args) => {
     if (command === 'load_flow_views') return structuredClone(saved)
     if ((saved?.revision ?? 0) !== args.expectedRevision) throw new Error('stale revision')
-    saved = { schemaVersion: 1, revision: args.expectedRevision + 1, views: structuredClone(args.views) }
+    saved = { schemaVersion: 1, revision: args.expectedRevision + 1, views: structuredClone(args.views), navigation: structuredClone(args.navigation ?? []) }
     writes.push(structuredClone(args)); return { revision: saved.revision }
   } }
 }
 const tableEdit = (store, text) => store.getState().dispatch({ type: 'edit', id: 'tabular', update: current => tabularReducer(current,
   { type: 'updateCell', rowId: 'plot', columnId: 'beginning', patch: { text } }) })
+
+test('navigation shares the atomic view revision and survives view duplication, deletion and reopening', async () => {
+  const disk = backend(), store = createPersistentFlowStore('A', { delay: 60000, transport: disk.transport })
+  await store.getState().initialize()
+  const nodes = [{ id: 'folder', kind: 'folder', name: 'Notes', emoji: '🐑', parentId: null }]
+  store.getState().dispatch({ type: 'navigation', nodes })
+  store.getState().dispatch({ type: 'duplicate', id: 'graph' })
+  store.getState().dispatch({ type: 'remove', id: 'tabular' })
+  await store.getState().flush()
+  assert.deepEqual(disk.read().navigation, nodes)
+  const reopened = createPersistentFlowStore('A', { delay: 60000, transport: disk.transport })
+  await reopened.getState().initialize()
+  assert.deepEqual(reopened.getState().session.navigation, nodes)
+  const before = reopened.getState().session
+  reopened.getState().dispatch({ type: 'navigation', nodes: [{ ...nodes[0], parentId: 'folder' }] })
+  assert.equal(reopened.getState().session, before)
+})
 
 test('loading cannot overwrite disk and empty catalogs survive reopening', async () => {
   const disk = backend(), gate = deferred()

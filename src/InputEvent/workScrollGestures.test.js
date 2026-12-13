@@ -11,6 +11,15 @@ function surface({ width = 900, overflowX = 'auto', scrollLeft = 0, work = true 
 }
 const getStyle = (element) => ({ overflowX: element.overflowX ?? 'visible' });
 
+test('inline Story editors reserve horizontal scrolling within their own host', () => {
+    const { text, root } = surface();
+    text.closest = selector => selector === '[data-document-editor-host]' ? root : null;
+    assert.equal(hasHorizontalWorkScroll(text, getStyle), true);
+    text.parentElement = root;
+    root.parentElement = { scrollWidth: 2000, clientWidth: 600, overflowX: 'auto' };
+    assert.equal(hasHorizontalWorkScroll(text, getStyle), false);
+});
+
 test('swipes over text inside an overflowing Work viewport are reserved at either RTL edge', () => {
     for (const scrollLeft of [0, -150, -300, 300]) {
         const { text } = surface({ scrollLeft });

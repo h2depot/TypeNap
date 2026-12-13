@@ -6,6 +6,7 @@ const stores = new Set()
 const storyStores = new Map()
 const mutations = new Map()
 const detail = error => typeof error === 'string' ? error : error?.message ?? JSON.stringify(error)
+const signatureOf = session => JSON.stringify([serializeFlowSession(session), session.navigation])
 export function createPersistentFlowStore(storyName, { transport = invoke, delay = 250 } = {}) {
   const store = createFlowSessionStore()
   const dispatchMemory = store.getState().dispatch
@@ -18,7 +19,7 @@ export function createPersistentFlowStore(storyName, { transport = invoke, delay
     store.setState({ status: 'loading', loadError: null })
     loading = transport('load_flow_views', { storyName: store.getState().storyName }).then(bundle => {
       const session = bundle === null ? materializeFlowSession(createFlowSession()) : hydrateFlowSession(bundle)
-      serialized = JSON.stringify(serializeFlowSession(session))
+      serialized = signatureOf(session)
       generation = savedGeneration = 0
       store.setState({ session, revision: bundle?.revision ?? 0, status: 'ready', dirty: false, saveError: null })
     }).catch(error => {
@@ -37,7 +38,7 @@ export function createPersistentFlowStore(storyName, { transport = invoke, delay
       while (store.getState().dirty) {
         await withImageReferenceWrite(async () => {
           const state = store.getState(), snapshotGeneration = generation
-          const result = await transport('save_flow_views', { storyName: state.storyName, expectedRevision: state.revision, views: serializeFlowSession(state.session) })
+          const result = await transport('save_flow_views', { storyName: state.storyName, expectedRevision: state.revision, views: serializeFlowSession(state.session), navigation: state.session.navigation })
           if (!Number.isSafeInteger(result?.revision) || result.revision <= state.revision) throw new Error('Invalid saved view revision')
           savedGeneration = snapshotGeneration
           store.setState({ revision: result.revision, dirty: generation !== savedGeneration, saveWarning: result.warning ?? null })
@@ -55,7 +56,7 @@ export function createPersistentFlowStore(storyName, { transport = invoke, delay
       const state = store.getState()
       if (state.status !== 'ready' || state.blocked) return state.session
       const next = dispatchMemory(action)
-      const signature = JSON.stringify(serializeFlowSession(next))
+      const signature = signatureOf(next)
       if (signature !== serialized) {
         serialized = signature; generation++
         store.setState({ dirty: true, saveError: null })

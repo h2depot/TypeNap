@@ -53,6 +53,16 @@ pub(crate) fn save_at(
     expected_revision: u64,
     views: Value,
 ) -> Result<FlowSaveResult, SaveDocumentError> {
+    save_workspace_at(library, story, expected_revision, views, None)
+}
+
+pub(crate) fn save_workspace_at(
+    library: &Path,
+    story: &str,
+    expected_revision: u64,
+    views: Value,
+    navigation: Option<Value>,
+) -> Result<FlowSaveResult, SaveDocumentError> {
     let prep = |message| SaveDocumentError::Preparation { message };
     let guard = backup_manager::CONTENT_WRITE_LOCK
         .lock()
@@ -78,6 +88,9 @@ pub(crate) fn save_at(
         .filter(|r| *r <= 9_007_199_254_740_991)
         .ok_or_else(|| prep("View revision limit reached".into()))?;
     let mut value = json!({"schemaVersion":1,"revision":revision,"views":views});
+    // Old clients may save views without supplying navigation. Preserve it.
+    value["navigation"] = navigation.or_else(|| current.as_ref().and_then(|v| v.get("navigation").cloned()))
+        .unwrap_or_else(|| json!([]));
     FlowViewsDocument::validate(ContentType::FlowViews, &value).map_err(prep)?;
     flow_views::rebind(library, story, &mut value).map_err(prep)?;
     let result = if let Some(info) = info {
@@ -122,10 +135,14 @@ pub async fn save_flow_views(
     story_name: String,
     expected_revision: u64,
     views: Value,
+    navigation: Option<Value>,
 ) -> Result<FlowSaveResult, SaveDocumentError> {
     let library = file_manager::get_library_path(&app)
         .map_err(|message| SaveDocumentError::Preparation { message })?;
-    save_at(&library, &story_name, expected_revision, views)
+    match navigation {
+        Some(navigation) => save_workspace_at(&library, &story_name, expected_revision, views, Some(navigation)),
+        None => save_at(&library, &story_name, expected_revision, views),
+    }
 }
 
 #[cfg(test)]

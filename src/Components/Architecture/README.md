@@ -1,6 +1,6 @@
 # Architecture nodes
 
-`Architecture.jsx` は TabStory の「アーキテクチャ」に表示するデモ画面です。
+`Architecture.jsx` は旧アーキテクチャのデモ画面です。現在はTabStoryのNavと描画から外し、将来の出力構成機能に向けてコードを保管しています。
 部・章の開閉、名前の変更、グループ・本文の追加と削除、長押しDnDによる並べ替え・階層変更を試せます。
 変更は React の状態だけに保持し、再読み込みで初期状態に戻ります。
 上部は左端の `TN_Button variant="proceed"` による「ノードを追加」ボタンのみを表示します。GraphMapと同じ小サイズ・高さ36px・表示倍率1.2で、追加メニューにも同じ `TN_DropdownMenu` を使用します。

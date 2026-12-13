@@ -35,6 +35,7 @@ impl JsonDocumentSpec for FlowViewsDocument {
         Ok(())
     }
     fn validate(_: ContentType, value: &Value) -> Result<(), String> {
+        if let Some(navigation) = value.get("navigation") { super::navigation::validate(navigation)?; }
         if value["schemaVersion"] != 1
             || !value["revision"]
                 .as_u64()

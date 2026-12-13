@@ -51,7 +51,7 @@
 .document-emoji-picker__scroll { flex: 1; min-height: 0; padding: 0 18px 16px 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--emoji-muted) transparent; }
 .document-emoji-picker__grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 5px; }
 .document-emoji-picker .document-emoji-picker__emoji { width: 100%; min-width: 0; aspect-ratio: 1; border: 2px solid transparent; border-radius: 9px; }
-.document-emoji-picker__emoji > span, .document-emoji-picker__preview > span { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-size: 34px; line-height: 1; }
+.document-emoji-picker__emoji > span, .document-emoji-picker__preview > span { font-family: 'Noto Color Emoji', sans-serif; font-weight: 400; font-size: 34px; line-height: 1; }
 .document-emoji-picker__emoji:hover { background: var(--emoji-hover); border-color: var(--emoji-border); }
 .document-emoji-picker__emoji[aria-pressed='true'] { border-color: var(--emoji-accent); background: color-mix(in srgb, var(--emoji-accent) 10%, transparent); }
 .document-emoji-picker__grid[data-compact='true'] { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }

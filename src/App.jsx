@@ -25,6 +25,7 @@ import NomalContextMenu from "./Components/ContextMenu/NomalContextMenu";
 import i18next, { changeLanguage } from "./store/languageController";
 import { useTranslation } from "react-i18next";
 import AppTerminateController from "./store/appTerminateController";
+import DocumentSessionController from './store/documentSessionController.jsx';
 import {
   initialize as initializeBackend,
   createDirAll,
@@ -241,6 +242,7 @@ function App() {
       )}
       <NomalContextMenu />
       <AppTerminateController />
+      <DocumentSessionController />
       <TN_ToastContainer toasts={toasts} onClose={removeToast} />
       <TN_DialogErrorHandling
         isOpen={Boolean(initializationError)}

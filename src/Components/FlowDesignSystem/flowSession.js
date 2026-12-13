@@ -1,10 +1,11 @@
 import { createStore } from 'zustand/vanilla'
+import { validNavigation } from '../Tab_view/Tab_Story/workspaceTree.js'
 import { duplicateName } from '../../store/duplicateName.js'
 import { addFlowView, defaultFlowViews, removeFlowView, renameFlowView, reorderFlowViews, validFlowViews } from './flowViewState.js'
 import { createFlowHistory } from './flowHistory.js'
 import { createTabularData, emptyTabularData, validTabularData } from './Tabular/tabularState.js'
 
-export const createFlowSession = () => ({ views: structuredClone(defaultFlowViews), histories: {} })
+export const createFlowSession = () => ({ views: structuredClone(defaultFlowViews), histories: {}, navigation: [] })
 
 export const materializeFlowSession = session => session.views.reduce((current, view) => ensureView(current, view), session)
 const withoutTheme = ({ theme, ...data } = {}) => data
@@ -28,7 +29,9 @@ export function hydrateFlowSession(bundle) {
     histories[view.id] = createFlowHistory(view.type === 'graph' ? { nodes: document.nodes, edges: document.edges } : document.data)
     return view
   })
-  return { views, histories }
+  const navigation = bundle.navigation ?? []
+  if (!validNavigation(navigation)) throw new Error('Invalid workspace navigation')
+  return { views, histories, navigation }
 }
 
 export const graphElements = session => session.views.filter(view => view.type === 'graph')
@@ -52,6 +55,8 @@ function copyGraph(graph) {
 }
 
 export function flowSessionReducer(session, action) {
+  if (action.type === 'navigation') return validNavigation(action.nodes) && action.nodes !== session.navigation
+    ? { ...session, navigation: action.nodes } : session
   if (action.type === 'create') {
     const views = addFlowView(session.views, action.view)
     return views === session.views ? session : ensureView({ ...session, views }, views.at(-1))
@@ -69,7 +74,7 @@ export function flowSessionReducer(session, action) {
   if (action.type === 'remove') {
     const histories = { ...session.histories }
     delete histories[view.id]
-    return { views: removeFlowView(session.views, view.id), histories }
+    return { ...session, views: removeFlowView(session.views, view.id), histories }
   }
   if (!['open', 'edit', 'duplicate'].includes(action.type)) return session
   const current = ensureView(session, view)
@@ -79,7 +84,7 @@ export function flowSessionReducer(session, action) {
     const copy = { ...view, id: `${view.type}-${crypto.randomUUID()}`,
       name: duplicateName(view.name, session.views.filter(entry => entry.type === view.type).map(entry => entry.name), 100) }
     const copiedHistory = createFlowHistory(view.type === 'graph' ? copyGraph(history.present) : structuredClone(history.present))
-    return { views: addFlowView(current.views, copy), histories: { ...current.histories, [copy.id]: copiedHistory } }
+    return { ...current, views: addFlowView(current.views, copy), histories: { ...current.histories, [copy.id]: copiedHistory } }
   }
   const next = action.update(history)
   return next === history ? current : { ...current, histories: { ...current.histories, [view.id]: next } }

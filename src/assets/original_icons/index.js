@@ -76,3 +76,5 @@ export { default as PDF, default as PDFIcon } from './icons/PDF.js';
 export { default as MD, default as MDIcon } from './icons/MD.js';
 export { default as Docx, default as DocxIcon } from './icons/Docx.js';
 export { default as TXT, default as TXTIcon } from './icons/TXT.js';
+export { default as OpenFolder, default as OpenFolderIcon } from './icons/OpenFolder.js';
+export { default as Folder, default as FolderIcon } from './icons/Folder.js';

@@ -20,7 +20,7 @@ export default function KeyboardShortcutEvent() {
         event.preventDefault();
         if (event.repeat) return;
         const tab = state.appMode === 'workspace' ? state.tabsList[state.selectedIndex] : null;
-        const workspaceID = tab && contentId(tab.props);
+        const workspaceID = state.activeDocumentId || (tab?.type === 'work' ? contentId(tab.props) : null);
         switch (shortcut.id) {
             case 'openWorkspace': state.setAppMode('workspace'); break;
             case 'openLibrary': state.setAppMode('library'); break;
@@ -34,7 +34,7 @@ export default function KeyboardShortcutEvent() {
             case 'previousTab': state.setSelectedIndex((state.selectedIndex - 1 + state.tabsList.length) % state.tabsList.length); break;
             case 'closeTab': dispatch('request-close-tab', { index: state.selectedIndex }); break;
             case 'save':
-                if (tab.type === 'story') {
+                if (!workspaceID && tab.type === 'story') {
                     dispatch('save-story-synopsis', { storyName: tab.props.story_name });
                 } else {
                     const { workspaces, saveContent } = useTxtStore.getState();

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { motion as Motion, MotionConfig } from 'framer-motion'
 import './DocumentNode.css'
-const DocumentEmojiPicker = lazy(() => import('./DocumentEmojiPicker.jsx'))
+const DocumentEmojiPicker = lazy(() => import('../../../Emoji/EmojiPickerDialog.jsx'))
 
 export default function DocumentNode({ name = 'StoryName', emoji, onEmojiChange, width = 300, defaultExpanded = false, expanded, onExpandedChange, children, style }) {
   const [localEmoji, setLocalEmoji] = useState('')

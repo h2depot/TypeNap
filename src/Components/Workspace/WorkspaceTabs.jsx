@@ -1,4 +1,4 @@
-import { contentId } from '../../store/contentsInfo.js';
+import { exclusiveDocuments } from '../../store/documentTargets.js';
 import { workspaceTabTypes } from "./workspaceTabTypes";
 import React, { useEffect, useState } from "react";
 import styles from "./workspace.module.css";
@@ -43,7 +43,7 @@ function SortableTab({ id, isActive, children }) {
 
 export default function WorkspaceTabs() {
     const { t } = useTranslation();
-    const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, closeTab, reorderTabs } = useTabStore();
+    const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, reorderTabs } = useTabStore();
     const [closeConfirmId, setCloseConfirmId] = useState(null);
     const [targetTabInfo, setTargetTabInfo] = useState({ story_name: '', file_name: '' });
 
@@ -71,16 +71,23 @@ export default function WorkspaceTabs() {
     const requestClose = (index) => {
         if (!Number.isInteger(index) || index < 0 || index >= tabsList.length) return;
         const tab = tabsList[index];
-        if (tab && tab.type === 'work') {
-            const workspaceId = contentId(tab.props);
-            const workspace = useTxtStore.getState().workspaces[workspaceId];
-            if (workspace?.isEdited) {
-                setTargetTabInfo({ story_name: tab.props.story_name, file_name: tab.props.title });
+        if (tab) {
+            const dirty = exclusiveDocuments(tab, tabsList, useTxtStore.getState().workspaces).filter(([, doc]) => doc.isEdited);
+            if (dirty.length) {
+                setTargetTabInfo({ story_name: tab.props.story_name, file_name: dirty.map(([, doc]) => doc.title).join(' / ') });
                 setCloseConfirmId(tab.id);
                 return;
             }
         }
-        closeTab(index);
+        void finishClose(tab);
+    };
+    const finishClose = async tab => {
+        if (!tab) return;
+        await useTxtStore.getState().waitForSaves().catch(error => console.error('Pending save failed while closing', error));
+        const state = useTabStore.getState();
+        const closed = await state.closeTab(state.tabsList.findIndex(other => other.id === tab.id));
+        if (closed) exclusiveDocuments(tab, useTabStore.getState().tabsList, useTxtStore.getState().workspaces)
+            .forEach(([id]) => useTxtStore.getState().removeWorkspace(id));
     };
 
     const onClose = (e, index) => {
@@ -99,7 +106,7 @@ export default function WorkspaceTabs() {
 
     const handleConfirmClose = () => {
         if (closeConfirmId !== null) {
-            closeTab(tabsList.findIndex((tab) => tab.id === closeConfirmId));
+            void finishClose(tabsList.find(tab => tab.id === closeConfirmId));
             setCloseConfirmId(null);
         }
     };

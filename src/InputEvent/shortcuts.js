@@ -23,7 +23,7 @@ export function isShortcutAvailable(shortcut, state, { isComposing = false, over
     switch (shortcut.scope) {
         case 'tab': return Boolean(tab);
         case 'document': return tab?.type === 'work' || tab?.type === 'story';
-        case 'work': return tab?.type === 'work';
+        case 'work': return tab?.type === 'work' || (tab?.type === 'story' && Boolean(state.activeDocumentId));
         case 'create': return state.appMode === 'library' || tab?.type === 'story';
         default: return true;
     }

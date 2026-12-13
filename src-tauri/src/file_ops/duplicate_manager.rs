@@ -342,7 +342,11 @@ mod tests {
         let f = Fixture::new();
         let linked = f.content(ContentType::Character);
         let views = json!([{"id":"graph","type":"graph","name":"GraphMap","document":{"schemaVersion":1,"nodes":[{"id":"n","type":"character","position":{"x":0,"y":0},"data":{"name":"Original","contentsInfo":linked}}],"edges":[]}}]);
-        assert!(super::super::flow_views::save_at(&f.library(), "Story", 0, views).is_ok());
+        let navigation = json!([
+            {"id":"folder","kind":"folder","name":"Characters","parentId":null,"emoji":"🐑"},
+            {"id":"linked","kind":"content","parentId":"folder","contentsInfo":linked}
+        ]);
+        assert!(super::super::flow_views::save_workspace_at(&f.library(), "Story", 0, views, Some(navigation)).is_ok());
         let copy = duplicate_story_at(&f.library(), &f.backup(), "Story").unwrap();
         let metadata = serde_json::to_value(copy).unwrap();
         let name = metadata["story_name"].as_str().unwrap();
@@ -354,6 +358,9 @@ mod tests {
         assert_eq!(source["story_name"], name);
         assert_ne!(source["access_id"], linked.access_id);
         assert_eq!(source["access_id"], metadata["contents"][0]["access_id"]);
+        assert_eq!(loaded["navigation"][0]["emoji"], "🐑");
+        assert_eq!(loaded["navigation"][1]["contentsInfo"]["access_id"], source["access_id"]);
+        assert_eq!(loaded["navigation"][1]["contentsInfo"]["story_name"], name);
     }
 
     struct Fixture(PathBuf);

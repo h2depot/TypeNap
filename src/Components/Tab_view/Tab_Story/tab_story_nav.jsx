@@ -1,178 +1,182 @@
-import { useId, useRef, useState } from 'react';
-import { DndContext, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { restrictToVerticalAxis, restrictToParentElement } from '@dnd-kit/modifiers';
-import { CSS } from '@dnd-kit/utilities';
-import { motion, useReducedMotion } from 'framer-motion';
-import { BookClose_TN, ContentsView, NodeGraph, Architecture, Tabular, PanelClose, PanelOpen, Plus, EllipsisVertical } from '../../../assets/IconList';
-import { useTranslation } from 'react-i18next';
-import { TN_BookCard_Preview, TN_Button, TN_Menu, TN_IconButton, TN_MarqueeText } from '../../TNDesignSystem';
-import { defaultFlowViews } from '../../FlowDesignSystem/flowViewState.js';
-import styles from './tab_story.module.css';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { DndContext, MouseSensor, TouchSensor, KeyboardSensor, closestCenter, pointerWithin, useSensor, useSensors, useDroppable } from '@dnd-kit/core'
+import { SortableContext, useSortable, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { motion } from 'framer-motion'
+import { RightGraterThan, Plus, EllipsisVertical, PanelClose, PanelOpen, Search, Page, User, Map, Entity, NodeGraph, Tabular, ContentsView, OpenFolder, Folder, Architecture } from '../../../assets/IconList'
+import { TN_Menu, TN_Dialog, TN_Button, TN_TextField, TN_BookCard_Preview } from '../../TNDesignSystem'
+import NotoEmoji from '../../Emoji/NotoEmoji.jsx'
+import { flattenNavigation, moveNavigation, dissolveFolder, resourceKey } from './workspaceTree.js'
+import styles from './workspaceTree.module.css'
 
-const viewIcons = { graph: NodeGraph, tabular: Tabular };
+const EmojiPickerDialog = lazy(() => import('../../Emoji/EmojiPickerDialog.jsx'))
+const icons = { txt: Page, character: User, world: Map, entity: Entity, graph: NodeGraph, tabular: Tabular }
+export function ResourceIcon({ node, views, size = 18, expanded = false }) {
+  if (node.emoji) return <NotoEmoji value={node.emoji} size={size} />
+  const Icon = node.kind === 'folder' ? (expanded ? OpenFolder : Folder)
+    : icons[node.contentsInfo?.content_type ?? views.find(v => v.id === node.viewId)?.type] ?? Page
+  return <Icon size={size} aria-hidden="true" />
+}
+export const navigationName = (node, views) => node.kind === 'folder' ? node.name
+  : node.kind === 'content' ? node.contentsInfo.name : views.find(view => view.id === node.viewId)?.name ?? node.viewId
 
-export function FlowViewSortContext({ views, onReorder, children }) {
-    const sensors = useSensors(
-        useSensor(MouseSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
-        useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-    );
-    return <DndContext sensors={sensors} collisionDetection={closestCenter}
-        modifiers={[restrictToVerticalAxis, restrictToParentElement]}
-        onDragEnd={({ active, over }) => {
-            if (over && active.id !== over.id) onReorder?.(active.id, over.id);
-        }}>
-        <SortableContext items={views.map(entry => entry.id)} strategy={verticalListSortingStrategy}>
-            {children}
-        </SortableContext>
-    </DndContext>;
+function TreeRow({ node, views, selected, expanded, onToggle, onOpen, onMenu, disabled }) {
+  const { t } = useTranslation()
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id: node.id, disabled })
+  const suppressClickUntil = useRef(0)
+  if (isDragging) suppressClickUntil.current = Date.now() + 350
+  const name = navigationName(node, views)
+  return <div ref={setNodeRef} role="treeitem" aria-level={node.depth + 1}
+    aria-expanded={node.kind === 'folder' ? expanded : undefined} aria-selected={selected}
+    data-node-id={node.id} data-selected={selected} data-over={isOver} data-dragging={isDragging}
+    className={styles.row} style={{ paddingLeft: 6 + node.depth * 18, transform: CSS.Transform.toString(transform), transition }}>
+    {node.kind === 'folder' ? <button type="button" className={styles.chevron} aria-label={t(expanded ? 'workspaceTree.collapse' : 'workspaceTree.expand', { name })}
+      onClick={() => onToggle(node.id)}><RightGraterThan size={13} style={{ transform: expanded ? 'rotate(90deg)' : undefined }} /></button>
+      : <span className={styles.chevronSpace} />}
+    <motion.button type="button" {...attributes} {...listeners} role="button" aria-label={name}
+      className={styles.open} whileHover={{ x: 2 }} whileTap={{ scale: 0.98 }}
+      onPointerDownCapture={() => { suppressClickUntil.current = 0 }}
+      onKeyDownCapture={event => { if (!isDragging && [' ', 'Enter'].includes(event.key)) suppressClickUntil.current = 0 }}
+      onClick={() => { if (Date.now() < suppressClickUntil.current) { suppressClickUntil.current = 0; return } onOpen(node) }}>
+      <ResourceIcon node={node} views={views} expanded={expanded} /><span className={styles.name}>{name}</span>
+    </motion.button>
+    <TN_Menu trigger={<button type="button" className={styles.more} aria-label={t('workspaceTree.actions', { name })}><EllipsisVertical size={16} style={{ transform: 'rotate(90deg)' }} /></button>}
+      items={onMenu(node)} />
+  </div>
 }
 
-export function FlowViewNavItem({ entry, selected, collapsed = false, disabled = false, onOpen, onAction }) {
-    const { t } = useTranslation();
-    const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id, disabled });
-    const suppressClick = useRef(false);
-    if (isDragging) suppressClick.current = true;
-    const start = (event, listener) => {
-        if (!isDragging) suppressClick.current = false;
-        listener?.(event);
-    };
-    const Icon = viewIcons[entry.type];
-    return <div ref={setNodeRef} className={styles.flowViewNavRow} data-collapsed={collapsed} data-dragging={isDragging || undefined}
-        style={{ transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 1 : undefined }}>
-        <button type="button" ref={setActivatorNodeRef} {...attributes}
-            data-marquee-trigger
-            className={`${collapsed ? `${styles.sidebarToggle} ${styles.overviewIconButton}` : styles.contentsNavButton} ${styles.flowViewDragButton}`}
-            onMouseDown={event => start(event, listeners?.onMouseDown)}
-            onTouchStart={event => start(event, listeners?.onTouchStart)}
-            onKeyDown={event => start(event, listeners?.onKeyDown)}
-            onClick={event => {
-                if (suppressClick.current) {
-                    event?.preventDefault();
-                    suppressClick.current = false;
-                    return;
-                }
-                onOpen(entry.id);
-            }} aria-label={entry.name} title={entry.name} aria-pressed={selected}>
-            <Icon size={collapsed ? 18 : 20} aria-hidden="true" />
-            {!collapsed && <TN_MarqueeText className={styles.flowViewNavName} animateOnFocus={false}>{entry.name}</TN_MarqueeText>}
-        </button>
-        {!collapsed && <TN_Menu trigger={<TN_IconButton icon={<EllipsisVertical size={16} aria-hidden="true" />}
-            variant="ghost" subtle size="small" borderRadius="8px" className={styles.flowViewMenuButton}
-            style={{ width: '28px', height: '28px', boxShadow: 'none' }}
-            aria-label={t('story.views.actions', { name: entry.name })} />}
-            items={[
-                { label: t('story.views.rename'), onClick: () => onAction('rename', entry) },
-                { label: t('common.duplicate'), onClick: () => onAction('duplicate', entry) },
-                { label: t('common.delete'), isDanger: true, onClick: () => onAction('delete', entry) },
-            ]} />}
-    </div>;
+function RootDrop({ children, label }) {
+  const { setNodeRef, isOver } = useDroppable({ id: '__root__' })
+  return <div className={styles.treeRoot}>
+    {children}<div ref={setNodeRef} className={styles.rootDrop} data-over={isOver}>{label}</div>
+  </div>
 }
 
-function AddFlowViewButton({ onAdd }) {
-    const { t } = useTranslation();
-    return <TN_Menu trigger={<TN_IconButton icon={<Plus size={16} aria-hidden="true" />} variant="ghost" subtle
-        size="small" borderRadius="8px" style={{ width: '28px', height: '28px', boxShadow: 'none' }}
-        aria-label={t('story.views.add')} title={t('story.views.add')} />}
+export default function TabStoryNav({ story_name, workspace, view, nodes, flowViews, onNavigation, onOverview, onContents,
+  onOpenResource, onAddContent, onAddView, onViewAction, disabled = false }) {
+  const { t } = useTranslation()
+  const [collapsed, setCollapsed] = useState(false)
+  const [expanded, setExpanded] = useState({})
+  const [query, setQuery] = useState('')
+  const [dialog, setDialog] = useState(null)
+  const [emojiTarget, setEmojiTarget] = useState(null)
+  const [activeId, setActiveId] = useState(null)
+  const [overId, setOverId] = useState(null)
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { delay: 220, tolerance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 280, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
+  const normalize = value => value.normalize('NFKC').toLocaleLowerCase()
+  const rows = useMemo(() => query.trim() ? flattenNavigation(nodes).filter(node => normalize(navigationName(node, flowViews)).includes(normalize(query.trim())))
+    : flattenNavigation(nodes, activeId ? { ...expanded, [activeId]: false } : expanded), [nodes, expanded, query, flowViews, activeId])
+  const selectedNode = nodes.find(node => resourceKey(node) === view || `folder:${node.id}` === view)
+  const parentId = selectedNode?.kind === 'folder' ? selectedNode.id : selectedNode?.parentId ?? null
+  const change = next => { if (!disabled) onNavigation(next) }
+  const addFolder = parent => setDialog({ mode: 'create', name: '', parentId: parent, emoji: '' })
+  const open = node => { if (node.kind === 'folder') setExpanded(state => ({ ...state, [node.id]: true })); onOpenResource(node) }
+  const menu = node => [
+    ...(node.kind === 'content' ? [{ label: t('workspaceTree.openInTab'), onClick: () => onOpenResource(node, true) }] : []),
+    { label: t('workspaceTree.icon'), onClick: () => setEmojiTarget(node.id) },
+    { label: t('workspaceTree.move'), onClick: () => setDialog({ mode: 'move', node, parentId: node.parentId }) },
+    ...(node.kind === 'folder' ? [
+      { label: t('workspaceTree.addFolder'), onClick: () => addFolder(node.id) },
+      { label: t('workspaceTree.addContent'), onClick: () => onAddContent(node.id) },
+      { label: t('common.rename'), onClick: () => setDialog({ mode: 'rename', node, name: node.name }) },
+      { label: t('workspaceTree.removeFolder'), onClick: () => setDialog({ mode: 'delete', node }), isDanger: true },
+    ] : node.kind === 'view' ? [
+      { label: t('story.views.rename'), onClick: () => onViewAction('rename', flowViews.find(v => v.id === node.viewId)) },
+      { label: t('common.duplicate'), onClick: () => onViewAction('duplicate', flowViews.find(v => v.id === node.viewId)) },
+      { label: t('common.delete'), onClick: () => onViewAction('delete', flowViews.find(v => v.id === node.viewId)), isDanger: true },
+    ] : []),
+  ]
+  const submit = event => {
+    event.preventDefault()
+    if (dialog.mode === 'delete') change(dissolveFolder(nodes, dialog.node.id))
+    else if (dialog.mode === 'move') change(moveNavigation(nodes, dialog.node.id, dialog.parentId))
+    else if (dialog.name.trim()) {
+      if (dialog.mode === 'create') {
+        const node = { id: `folder-${crypto.randomUUID()}`, kind: 'folder', parentId: dialog.parentId, name: dialog.name.trim(), emoji: dialog.emoji }
+        change([...nodes, node]); setExpanded(state => ({ ...state, [node.parentId]: true })); open(node)
+      } else change(nodes.map(node => node.id === dialog.node.id ? { ...node, name: dialog.name.trim() } : node))
+    } else return
+    setDialog(null)
+  }
+  const moveTargets = dialog?.mode === 'move' ? flattenNavigation(nodes).filter(node => node.kind === 'folder'
+    && moveNavigation(nodes, dialog.node.id, node.id) !== nodes) : []
+  return <nav className={styles.nav} data-collapsed={collapsed} aria-label={t('story.overview.navigation')}>
+    <div className={styles.header}>
+      {!collapsed && <div className={styles.storyPreview}>
+        <TN_BookCard_Preview title={story_name} coverColor={workspace.cover} textColor={workspace.coverTextColor}
+          tooltip={t('story.overview.title')} compact showTitle onClick={onOverview} />
+      </div>}
+      <button type="button" className={styles.tool} aria-label={t(collapsed ? 'story.overview.expandNavigation' : 'story.overview.collapseNavigation')}
+        aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelOpen size={17} /> : <PanelClose size={17} />}</button>
+    </div>
+    {!collapsed && <div className={styles.storyDetails}>
+      <span>{t('story.summary.totalCharacters', { count: workspace.charCnt ?? 0 })}</span>
+      <span>{t('story.summary.lastUpdated', { date: workspace.lastUpdate ? new Date(workspace.lastUpdate * 1000).toLocaleString() : '---' })}</span>
+    </div>}
+    <button type="button" className={styles.allFiles} aria-current={view === 'contents' ? 'page' : undefined} title={t('workspaceTree.allFiles')} onClick={onContents}>
+      <ContentsView size={17} />{!collapsed && t('workspaceTree.allFiles')}
+    </button>
+    {!collapsed && <>
+      <label className={styles.search}><Search size={15} /><input aria-label={t('workspaceTree.search')} placeholder={t('workspaceTree.search')} value={query} onChange={event => setQuery(event.target.value)} /></label>
+      <div className={styles.section}><span className={styles.sectionTitle}><Architecture size={14} aria-hidden="true" />{t('workspaceTree.title')}</span><TN_Menu trigger={<button type="button" className={styles.tool} disabled={disabled} aria-label={t('workspaceTree.add')}><Plus size={16} /></button>}
         items={[
-            { label: t('story.views.addGraph'), onClick: () => onAdd('graph') },
-            { label: t('story.views.addTabular'), onClick: () => onAdd('tabular') },
-        ]} />;
-}
-
-export default function TabStoryNav({ story_name, workspace, view, onOverview, onContents, onAddContent, onFlowView,
-    flowViews = defaultFlowViews, onAddView, onViewAction, onReorderViews }) {
-    const { t } = useTranslation();
-    const [isCollapsed, setIsCollapsed] = useState(false);
-    const [viewsExpanded, setViewsExpanded] = useState(true);
-    const reduceMotion = useReducedMotion();
-    const contentId = useId();
-    const viewsId = useId();
-    const toggleLabel = t(isCollapsed ? 'story.overview.expandNavigation' : 'story.overview.collapseNavigation');
-    return <motion.nav className={styles.sidebar} data-collapsed={isCollapsed} aria-label={t('story.overview.navigation')}
-        initial={false}
-        animate={{ width: isCollapsed ? 48 : 270, paddingLeft: isCollapsed ? 8 : 10, paddingRight: isCollapsed ? 7 : 10 }}
-        transition={{ type: 'tween', duration: reduceMotion ? 0.16 : 0.36, ease: [0.25, 0.1, 0.25, 1] }}>
-        <div className={styles.sidebarHeader}>
-            <button type="button" className={styles.sidebarToggle}
-                onClick={() => setIsCollapsed(collapsed => !collapsed)}
-                aria-label={toggleLabel}
-                aria-expanded={!isCollapsed} aria-controls={contentId}>
-                {isCollapsed ? <PanelOpen size={18} aria-hidden="true" /> : <PanelClose size={18} aria-hidden="true" />}
-            </button>
+          { label: t('workspaceTree.addFolder'), onClick: () => addFolder(parentId) },
+          { label: t('workspaceTree.addContent'), onClick: () => onAddContent(parentId) },
+          { label: t('story.views.addGraph'), onClick: () => onAddView('graph', parentId) },
+          { label: t('story.views.addTabular'), onClick: () => onAddView('tabular', parentId) },
+        ]} /></div>
+      <DndContext sensors={sensors} collisionDetection={args => args.pointerCoordinates ? pointerWithin(args) : closestCenter(args)}
+        onDragStart={({ active }) => { setActiveId(active.id); setOverId(null) }}
+        onDragOver={({ over }) => setOverId(over?.id ?? null)}
+        onDragCancel={() => { setActiveId(null); setOverId(null) }}
+        onDragEnd={({ active, over, delta, activatorEvent }) => {
+          setActiveId(null); setOverId(null)
+          if (!over || active.id === over.id) return
+          const target = nodes.find(node => node.id === over.id)
+          const y = (activatorEvent.clientY ?? active.rect.current.initial?.top ?? 0) + delta.y
+          const inside = target?.kind === 'folder' && delta.x >= -18 && y >= over.rect.top + over.rect.height * .25 && y <= over.rect.top + over.rect.height * .75
+          const parent = over.id === '__root__' ? null : inside ? target.id : target?.parentId ?? null
+          const siblings = nodes.filter(node => node.parentId === parent && node.id !== active.id)
+          const after = y > over.rect.top + over.rect.height / 2
+          const before = !target || inside ? null : after ? siblings[siblings.findIndex(node => node.id === target.id) + 1]?.id ?? null : target.id
+          const next = moveNavigation(nodes, active.id, parent, before)
+          change(next); if (parent) setExpanded(state => ({ ...state, [parent]: true }))
+        }}>
+        <div className={styles.tree} role="tree" aria-label={t('workspaceTree.title')} data-dragging={!!activeId}>
+          <RootDrop label={t('workspaceTree.rootDrop')}>
+            <SortableContext items={rows.map(node => node.id)} strategy={verticalListSortingStrategy}>
+              {rows.map(node => <TreeRow key={node.id} node={node} views={flowViews} selected={selectedNode?.id === node.id}
+                expanded={expanded[node.id] !== false} onToggle={id => setExpanded(state => ({ ...state, [id]: state[id] === false }))}
+                onOpen={open} onMenu={menu} disabled={disabled || !!query.trim()} />)}
+            </SortableContext>
+            {!rows.length && <p className={styles.empty}>{t(query ? 'workspaceTree.noResults' : 'workspaceTree.empty')}</p>}
+          </RootDrop>
         </div>
-        {isCollapsed && <div className={styles.sidebarCollapsedActions}>
-            <button type="button" className={`${styles.sidebarToggle} ${styles.overviewIconButton}`}
-                onClick={onOverview} aria-label={t('story.overview.title')}
-                 aria-pressed={view === 'overview'}>
-                <BookClose_TN size={18} aria-hidden="true" />
-            </button>
-            <button type="button" className={`${styles.sidebarToggle} ${styles.overviewIconButton}`}
-                onClick={() => onFlowView('roadmap')} aria-label="アーキテクチャ" title="アーキテクチャ"
-                aria-pressed={view === 'roadmap'}>
-                <Architecture size={18} aria-hidden="true" />
-            </button>
-            <button type="button" className={`${styles.sidebarToggle} ${styles.overviewIconButton}`}
-                onClick={onContents} aria-label={t('story.overview.contents')}
-                 aria-pressed={view === 'contents'}>
-                <ContentsView size={18} aria-hidden="true" />
-            </button>
-            {flowViews.length > 0 && <>
-            <hr className={styles.sidebarNavDivider} />
-            <FlowViewSortContext views={flowViews} onReorder={onReorderViews}>
-            <div className={styles.flowViewCollapsedList}>
-                {flowViews.map(entry => <FlowViewNavItem key={entry.id} entry={entry} collapsed selected={view === entry.id}
-                    onOpen={onFlowView} onAction={onViewAction} />)}
-            </div>
-            </FlowViewSortContext>
-            </>}
-        </div>}
-        <motion.div id={contentId} className={styles.sidebarBody} hidden={isCollapsed}
-            aria-hidden={isCollapsed} inert={isCollapsed}
-            initial={false}
-            animate={{ opacity: isCollapsed ? 0 : 1, x: isCollapsed && !reduceMotion ? -12 : 0, visibility: 'visible' }}
-            transition={{ type: 'tween', duration: 0.16, ease: [0.25, 0.1, 0.25, 1], delay: isCollapsed || reduceMotion ? 0 : 0.1 }}
-            transitionEnd={{ visibility: isCollapsed ? 'hidden' : 'visible' }}>
-        <div className={styles.sidebarSummary}>
-            <TN_BookCard_Preview title={story_name} coverColor={workspace.cover}
-                tooltip={t('story.overview.title')} compact showTitle
-                textColor={workspace.coverTextColor} onClick={onOverview} />
-        </div>
-        <div className={styles.sidebarContent}>
-            <div className={styles.sidebarDetails}>
-                <span className={styles.metaText}>{t('story.summary.totalCharacters', { count: workspace.charCnt })}</span>
-                <span className={styles.metaText}>{t('story.summary.lastUpdated', { date: workspace.lastUpdate ? new Date(workspace.lastUpdate * 1000).toLocaleString() : '---' })}</span>
-            </div>
-            <TN_Button variant="proceed" borderRadius="10px" className={styles.sidebarAddButton} onClick={onAddContent}>
-                <Plus size={18} aria-hidden="true" />
-                {t('story.files.createTitle')}
-            </TN_Button>
-            <button type="button" className={styles.contentsNavButton} onClick={() => onFlowView('roadmap')} aria-pressed={view === 'roadmap'}>
-                <Architecture size={20} aria-hidden="true" />
-                アーキテクチャ
-            </button>
-            <button type="button" className={styles.contentsNavButton} onClick={onContents} aria-pressed={view === 'contents'}>
-                <ContentsView size={20} aria-hidden="true" />
-                {t('story.overview.contents')}
-            </button>
-            <hr className={styles.sidebarNavDivider} />
-            <div className={styles.flowViewSectionHeader}>
-                <button type="button" className={styles.flowViewSectionToggle} aria-expanded={viewsExpanded}
-                    aria-controls={`${viewsId}-expanded`} onClick={() => setViewsExpanded(expanded => !expanded)}>
-                    <span className={styles.flowViewSectionTriangle} data-expanded={viewsExpanded} aria-hidden="true" />
-                    {t('story.views.section')}
-                </button>
-                <AddFlowViewButton onAdd={onAddView} />
-            </div>
-            <FlowViewSortContext views={flowViews} onReorder={onReorderViews}>
-            <div id={`${viewsId}-expanded`} className={styles.flowViewList} hidden={!viewsExpanded}>
-                {flowViews.map(entry => <FlowViewNavItem key={entry.id} entry={entry} selected={view === entry.id}
-                    disabled={isCollapsed || !viewsExpanded} onOpen={onFlowView} onAction={onViewAction} />)}
-                {!flowViews.length && <p className={styles.flowViewEmpty}>{t('story.views.empty')}</p>}
-            </div>
-            </FlowViewSortContext>
-        </div>
-        </motion.div>
-    </motion.nav>;
+        <span className={styles.dragStatus} role="status">{activeId && overId ? t('workspaceTree.dropTarget', { name: overId === '__root__' ? t('workspaceTree.root') : navigationName(nodes.find(n => n.id === overId) ?? {}, flowViews) }) : ''}</span>
+      </DndContext>
+    </>}
+    {dialog && <TN_Dialog isOpen onClose={() => setDialog(null)} title={t(`workspaceTree.${dialog.mode}Title`)}>
+      <form onSubmit={submit} className={styles.dialog}>
+        {dialog.mode === 'delete' ? <p>{t('workspaceTree.removeHint')}</p> : dialog.mode === 'move'
+          ? <label>{t('workspaceTree.destination')}<select value={dialog.parentId ?? ''} onChange={event => setDialog({ ...dialog, parentId: event.target.value || null })}>
+            <option value="">{t('workspaceTree.root')}</option>
+            {moveTargets.map(node => <option key={node.id} value={node.id}>{'　'.repeat(node.depth)}{node.name}</option>)}
+          </select></label>
+          : <><label htmlFor="workspace-folder-name">{t('workspaceTree.folderName')}</label>
+            <TN_TextField id="workspace-folder-name" autoFocus value={dialog.name} maxLength={100} onChange={event => setDialog({ ...dialog, name: event.target.value })} />
+            {dialog.mode === 'create' && <button type="button" className={styles.chooseEmoji} onClick={() => setEmojiTarget('__new__')}><ResourceIcon node={{ kind: 'folder', emoji: dialog.emoji }} views={flowViews} />{t('workspaceTree.icon')}</button>}</>}
+        <div className={styles.actions}><TN_Button variant="secondary" onClick={() => setDialog(null)}>{t('common.cancel')}</TN_Button>
+          <TN_Button type="submit" variant={dialog.mode === 'delete' ? 'danger' : 'proceed'} disabled={disabled || (['create', 'rename'].includes(dialog.mode) && !dialog.name.trim())}>{t('workspaceTree.confirm')}</TN_Button></div>
+      </form>
+    </TN_Dialog>}
+    {emojiTarget && <Suspense fallback={null}><EmojiPickerDialog value={emojiTarget === '__new__' ? dialog?.emoji : nodes.find(node => node.id === emojiTarget)?.emoji}
+      onClose={() => setEmojiTarget(null)} onSelect={emoji => {
+        if (emojiTarget === '__new__') setDialog(current => ({ ...current, emoji }))
+        else change(nodes.map(node => node.id === emojiTarget ? { ...node, emoji } : node))
+        setEmojiTarget(null)
+      }} /></Suspense>}
+  </nav>
 }

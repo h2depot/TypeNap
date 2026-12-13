@@ -28,7 +28,7 @@ import EmptyState from '../../EmptyState';
 import BackupPreview from '../../JSONBox/BackupPreview';
 import TemplateStackPicker from '../../Templates/TemplateStackPicker';
 
-export default function Tab_StoryContents({ story_name, workspace, isAddDialogOpen, setIsAddDialogOpen, isActive = true }) {
+export default function Tab_StoryContents({ story_name, workspace, isAddDialogOpen, setIsAddDialogOpen, isActive = true, onOpenContent, onCreated }) {
     const { t } = useTranslation();
     const { addTab, renameWorkTabs, removeWorkTabs } = useTabStore();
     const { getStoryInfo, deleteTxt, createTxt } = useFileStore();
@@ -122,7 +122,8 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
             const storyInfo = await getStoryInfo(story_name);
             updateStoryInfo(story_name, storyInfo);
 
-            addTab('work', created.name, { ...created, title: created.name });
+            if (onCreated) onCreated(created);
+            else addTab('work', created.name, { ...created, title: created.name });
         } catch (error) {
             console.error("Content creation failed", error);
             useToastStore.getState().addToast(String(error), "error");
@@ -293,7 +294,7 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
                                 icon={React.createElement({ txt: Page, character: User, world: Map, entity: Entity }[info.content_type], { size: 20 })}
                                 title={info.name}
                                 description={{ txt: "Text", character: "Character", world: "World", entity: "Entity" }[info.content_type]}
-                                onClick={() => addTab('work', info.name, { story_name: info.story_name, name: info.name, access_id: info.access_id, content_type: info.content_type, title: info.name })}
+                                onClick={() => onOpenContent ? onOpenContent(info) : addTab('work', info.name, { story_name: info.story_name, name: info.name, access_id: info.access_id, content_type: info.content_type, title: info.name })}
                                 control={
                                     <TN_Menu
                                         trigger={

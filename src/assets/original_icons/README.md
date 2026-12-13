@@ -38,3 +38,5 @@ SVG を修正した場合は対応する `icons/*.js` の描画データも更�
 `Memo` / `MemoIcon` はプロジェクト直下の `newsvg.txt` から登録したメモ用アイコンです。元図案は `svg/Memo.svg` に保持し、React コンポーネントでは `currentColor` でテーマの文字色を継承します。GraphMap のメモ項目と、それを共有する Tabular の追加メニューで使用しています。
 
 `ListView` / `ListViewIcon` は `newsvg.txt` から登録したリスト表示用アイコンです。元図案は `svg/ListView.svg` に保持し、React コンポーネントでは `currentColor` でテーマの文字色を継承します。既存のアイコンと同様に `size` や `color` を指定できます。
+
+`OpenFolder` / `Folder` は `newsvg.txt` から登録した開閉状態のフォルダアイコンです。絵文字未設定のフォルダに使用し、左Navでは展開状態に合わせて切り換えます。元図案は `svg/` に保持し、React コンポーネントは `currentColor` でテーマの文字色を継承します。

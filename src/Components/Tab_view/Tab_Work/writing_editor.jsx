@@ -10,7 +10,7 @@ import PaperEditor from './TextBox_Paper/textbox';
 import ManuscriptEditor from './TextBox_Manuscript/textbox';
 import { PaperPagination } from './TextBox_Paper/pagination';
 import { ManuscriptLayout, manuscriptLayoutKey } from './TextBox_Manuscript/manuscriptLayout';
-import { useEditor } from '@tiptap/react';
+import { useSessionEditor } from './Shared/useSessionEditor';
 import { PlainStarterKit, PlainParagraph, PlainTextClipboard, PlainTextPlaceholder, textToDocument, documentToText } from './Shared/plainTextEditor';
 import { SearchHighlight, searchHighlightKey } from './Shared/searchHighlight';
 
@@ -36,7 +36,7 @@ export default function WritingEditor({ workspaceId, title, content, onChangeCon
     const bodyContent = content || "";
 
     const [searchMatches, setSearchMatches] = useState([]);
-    const editor = useEditor({
+    const editor = useSessionEditor(workspaceId, {
         extensions: [PaperPagination, ManuscriptLayout, PlainStarterKit, PlainParagraph, PlainTextClipboard,
             PlainTextPlaceholder.configure({ placeholder: () => placeholderRef.current }),
             SearchHighlight.configure({ match: styles.searchMark, active: styles.searchMarkActive })],
@@ -61,7 +61,7 @@ export default function WritingEditor({ workspaceId, title, content, onChangeCon
             setSearchMatches(search.matches);
             setActiveSearchIndex(search.activeIndex);
         },
-    }, [workspaceId]);
+    });
 
     useEffect(() => {
         if (!editor) return;
@@ -251,7 +251,7 @@ export default function WritingEditor({ workspaceId, title, content, onChangeCon
                     )}
                     <button
                         className={`${styles.saveStatus} ${isSaved ? styles.saved : styles.unsaved}`}
-                        onClick={onSaveClick}
+                        onClick={() => { void onSaveClick().catch(error => console.error('Document save failed', error)); }}
                     >
                         <Save size={16} /> {t(isSaved ? "editor.saved" : "editor.unsaved")}
                     </button>

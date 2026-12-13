@@ -40,6 +40,8 @@ export const useTabStore = create((set, get) => ({
     // Dynamic tabs only. Retain these names for editor/search consumers.
     tabsList: [],
     selectedIndex: -1,
+    activeDocumentId: null,
+    setActiveDocument: activeDocumentId => set({ activeDocumentId }),
 
     isReady: false,
     initialize: async () => {
@@ -120,15 +122,15 @@ export const useTabStore = create((set, get) => ({
 
     closeTab: async (indexToClose) => {
         const closingTab = get().tabsList[indexToClose];
-        if (!closingTab) return;
+        if (!closingTab) return false;
         if (closingTab.type === 'story') {
             try { await flushFlowStory(closingTab.props.story_name); }
-            catch (error) { useToastStore.getState().addToast(i18next.t('story.views.persistence.closeFailed'), 'error'); return; }
+            catch (error) { useToastStore.getState().addToast(i18next.t('story.views.persistence.closeFailed'), 'error'); return false; }
             indexToClose = get().tabsList.findIndex(tab => tab.id === closingTab.id);
         }
         const { tabsList, selectedIndex } = get();
 
-        if (!Number.isInteger(indexToClose) || !tabsList[indexToClose]) return;
+        if (!Number.isInteger(indexToClose) || !tabsList[indexToClose]) return false;
         const newTabsList = [...tabsList];
         newTabsList.splice(indexToClose, 1);
 
@@ -142,6 +144,7 @@ export const useTabStore = create((set, get) => ({
         set({ tabsList: newTabsList, selectedIndex: newTabsList.length ? newIndex : -1 });
         updateRecentTabs(newTabsList);
         updateSelectedTab(newTabsList, get().selectedIndex);
+        return true;
     },
 
     reorderTabs: (oldIndex, newIndex) => {

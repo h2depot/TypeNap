@@ -1,18 +1,14 @@
-import { contentId } from './contentsInfo.js';
 import React, { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import TerminateAppDialog from "../Components/Dialog/TerminateAppDialog";
-import { useTabStore } from "./tabStore";
 import { useTxtStore } from "./txtStore";
 import { useStoryStore } from "./storyStore";
 import i18next from "./languageController";
 import { flushAllFlowViews, pendingFlowViews } from '../Components/FlowDesignSystem/flowPersistence.js';
 
 const unsavedWorkFiles = () => {
-    const { tabsList } = useTabStore.getState();
     const { workspaces } = useTxtStore.getState();
-    return tabsList.filter(tab => tab.type === 'work')
-        .map(tab => workspaces[contentId(tab.props)])
+    return Object.values(workspaces)
         .filter(workspace => workspace?.isEdited)
         .map(workspace => `${workspace.story_name} / ${workspace.title}`);
 };
@@ -28,11 +24,19 @@ export default function AppTerminateController() {
 
         appWindow.onCloseRequested(async (event) => {
             if (flushing) { event.preventDefault(); return; }
+            if (Object.values(useTxtStore.getState().workspaces).some(workspace => workspace.isSaving)) {
+                event.preventDefault(); flushing = true;
+                try { await useTxtStore.getState().waitForSaves(); }
+                catch (error) { console.error('Failed to finish document saves', error); }
+                finally { flushing = false; }
+                if (active) await appWindow.close();
+                return;
+            }
             if (pendingFlowViews().length) {
                 event.preventDefault(); flushing = true;
                 try { await flushAllFlowViews(); }
                 catch (error) {
-                    setFiles([...unsavedWorkFiles(), ...pendingFlowViews().map(story => `${story} / GraphMap・Tabular`)]);
+                    setFiles([...unsavedWorkFiles(), ...pendingFlowViews().map(story => `${story} / ${i18next.t('workspaceTree.title')}`)]);
                     setIsOpen(true);
                     return;
                 } finally { flushing = false; }

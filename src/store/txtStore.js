@@ -7,6 +7,7 @@ import { useStatsStore } from "./saving/stats";
 import i18next from "./languageController";
 import { withImageReferenceWrite } from './imageReferenceWrites.js';
 import { normalizeImageContent } from '../utils/imagePaths.js';
+import { destroyWritingEditor } from './writingEditorSessions.js';
 
 const showToast = (message, type = "info") => {
     useToastStore.getState().addToast(message, type);
@@ -50,6 +51,7 @@ const isJson = (info) => info?.content_type && info.content_type !== "txt";
 export const useTxtStore = create((set, get) => ({
 
     workspaces: {},
+    waitForSaves: () => Promise.all([...saveQueues.values()]),
 
     initWorkspace: (value, initialContent = "") => {
         const info = contentsInfo(value);
@@ -115,6 +117,7 @@ export const useTxtStore = create((set, get) => ({
     },
 
     removeWorkspace: (workspaceId) => {
+        destroyWritingEditor(workspaceId);
         set((state) => {
             const newWorkspaces = { ...state.workspaces };
             delete newWorkspaces[workspaceId];
@@ -129,6 +132,7 @@ export const useTxtStore = create((set, get) => ({
 
             for (const [workspaceId, workspace] of Object.entries(state.workspaces)) {
                 if (workspace.story_name === storyName) {
+                    destroyWritingEditor(workspaceId);
                     hasChanges = true;
                     continue;
                 }

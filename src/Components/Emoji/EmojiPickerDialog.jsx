@@ -1,12 +1,12 @@
 import { createElement, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import TN_Dialog from '../../../TNDesignSystem/TN_Dialog.jsx'
-import TN_TextField from '../../../TNDesignSystem/TN_TextField.jsx'
-import { useTNTheme } from '../../../TNDesignSystem/theme.jsx'
+import TN_Dialog from '../TNDesignSystem/TN_Dialog.jsx'
+import TN_TextField from '../TNDesignSystem/TN_TextField.jsx'
+import { useTNTheme } from '../TNDesignSystem/theme.jsx'
 import { Clock3, Smile, UserRound, Leaf, Pizza, Car, Trophy, Lightbulb, Heart, Flag, RotateCcw, LayoutGrid, Check, ChevronDown } from 'lucide-react'
-import { Search } from '../../../../assets/original_icons/index.js'
+import { Search } from '../../assets/original_icons/index.js'
 import { describeEmoji, emojiCatalogue, findEmojis, readRecentEmojis, saveRecentEmojis, withSkinTone } from './documentEmojiData.js'
-import './DocumentEmojiPicker.css'
+import './EmojiPickerDialog.css'
 
 const categories = [
   { id: 'recent', label: '最近使った絵文字', icon: Clock3 },
@@ -24,7 +24,7 @@ const skinTones = ['標準', '薄い肌色', 'やや薄い肌色', '中間の肌
 const skinColors = ['#f8ca4a', '#ffddbd', '#ebbf93', '#bd8a64', '#8e6046', '#553d32']
 const suggested = ['😭', '🤔', '🎉', '⚠️', '⚙️', '🎃', '👾', '💀', '👻', '❤️', '😊', '😂', '🤣', '😍', '🙄', '👌', '😘', '💕', '😁', '👍', '🙌', '🤦', '🐑', '✨']
 
-export default function DocumentEmojiPicker({ value, onSelect, onClose, theme: themeOverride }) {
+export default function EmojiPickerDialog({ value, onSelect, onClose, theme: themeOverride }) {
   const theme = useTNTheme(themeOverride)
   const dialogRef = useRef(null)
   const scrollRef = useRef(null)
@@ -115,7 +115,7 @@ export default function DocumentEmojiPicker({ value, onSelect, onClose, theme: t
       bodyStyle={{ padding: 0, maxHeight: 'none', overflow: 'hidden', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
     <div className="document-emoji-picker" data-theme={theme}>
       <header className="document-emoji-picker__header">
-        <div className="document-emoji-picker__title"><span>ノートに、ひとつの表情を。</span></div>
+        <div className="document-emoji-picker__title"><span>フォルダやページに、ひとつの表情を。</span></div>
         <div className="document-emoji-picker__header-actions">
           <button type="button" className="document-emoji-picker__tool" aria-label="コンパクト表示" aria-pressed={compact} title="表示サイズを切り替え" onClick={() => setCompact(!compact)}><LayoutGrid size={18} /></button>
         </div>
