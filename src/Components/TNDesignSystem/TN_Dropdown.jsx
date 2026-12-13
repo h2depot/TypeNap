@@ -43,8 +43,16 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
 
   const accentColor = 'var(--tn-accent, #E8890D)';
 
+  const handleEscape = (event) => {
+    if (event.key !== 'Escape' || !expanded || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setIsOpen(false);
+    dropdownRef.current?.querySelector('[role="button"]')?.focus({ preventScroll: true });
+  };
+
   return (
-    <div data-tn-ui ref={dropdownRef} style={{ position: 'relative', width, maxWidth: '100%' }}>
+    <div data-tn-ui ref={dropdownRef} onKeyDown={handleEscape} style={{ position: 'relative', width, maxWidth: '100%' }}>
       {/* Main Button */}
       <motion.div
         role="button"
@@ -126,6 +134,7 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
           <TN_FloatingLayer anchorRef={dropdownRef} interactive>
           <motion.div
             ref={popupRef}
+            onKeyDown={handleEscape}
             initial={{ opacity: 0, y: -10, scale: 0.95 }}
             animate={{ opacity: 1, y: 8, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}

@@ -107,13 +107,16 @@ impl ContentDelta {
 
 // Ensures a baseline exists before the source is overwritten.
 pub fn create_backup(app: &tauri::AppHandle, contents_info: &ContentsInfo) -> Result<(), String> {
+    create_backup_at(&file_manager::get_library_path(app)?, &file_manager::get_backup_path(app)?, contents_info)
+}
+
+pub(crate) fn create_backup_at(library_path: &Path, backup_root: &Path, contents_info: &ContentsInfo) -> Result<(), String> {
     let story_name = contents_info.story_name.clone();
     path_gate::validate_name(&story_name)?;
-    let library_path = file_manager::get_library_path(&app)?;
     let file_name = resolve_info_stem(&library_path, &contents_info)?;
     let file_path = super::content_path::resolve(&library_path, &contents_info)?;
     let base_content = fs::read_to_string(file_path).map_err(|e| e.to_string())?;
-    write_initial_backup(&app, &story_name, &file_name, base_content)
+    write_initial_backup_at(backup_root, &story_name, &file_name, base_content)
 }
 
 fn create_backup_from_path(
@@ -182,12 +185,14 @@ pub fn increment_backup(app: tauri::AppHandle, contents_info: ContentsInfo) -> R
 }
 
 pub fn record_current(app: &tauri::AppHandle, contents_info: &ContentsInfo) -> Result<(), String> {
+    record_current_at(&file_manager::get_library_path(app)?, &file_manager::get_backup_path(app)?, contents_info)
+}
+
+pub(crate) fn record_current_at(library_path: &Path, backup_root: &Path, contents_info: &ContentsInfo) -> Result<(), String> {
     let story_name = contents_info.story_name.clone();
     path_gate::validate_name(&story_name)?;
-    let file_name = resolve_info_stem(&file_manager::get_library_path(&app)?, &contents_info)?;
-    let backup_path = file_manager::get_backup_path(&app)?;
-    let backup_path = backup_path_for_stem(&backup_path, &story_name, &file_name)?;
-    let library_path = file_manager::get_library_path(&app)?;
+    let file_name = resolve_info_stem(library_path, contents_info)?;
+    let backup_path = backup_path_for_stem(backup_root, &story_name, &file_name)?;
     let file_path = super::content_path::resolve(&library_path, &contents_info)?;
     let content = fs::read_to_string(file_path).map_err(|e| e.to_string())?;
     record_revision(
@@ -269,11 +274,14 @@ pub fn get_backup_history(
     app: tauri::AppHandle,
     contents_info: ContentsInfo,
 ) -> Result<Vec<BackupGeneration>, String> {
+    get_backup_history_at(&file_manager::get_library_path(&app)?, &file_manager::get_backup_path(&app)?, &contents_info)
+}
+
+pub(crate) fn get_backup_history_at(library: &Path, backup_root: &Path, contents_info: &ContentsInfo) -> Result<Vec<BackupGeneration>, String> {
     let story_name = contents_info.story_name.clone();
     path_gate::validate_name(&story_name)?;
-    let file_name = resolve_info_stem(&file_manager::get_library_path(&app)?, &contents_info)?;
-    let backup_path = file_manager::get_backup_path(&app)?;
-    let backup_path = backup_path_for_stem(&backup_path, &story_name, &file_name)?;
+    let file_name = resolve_info_stem(library, contents_info)?;
+    let backup_path = backup_path_for_stem(backup_root, &story_name, &file_name)?;
 
     if !backup_path.exists() {
         return Ok(Vec::new());
@@ -990,7 +998,7 @@ pub fn rename_backup(
     )
 }
 
-fn rename_backup_files(
+pub(crate) fn rename_backup_files(
     backup_root: &Path,
     contents_info: &ContentsInfo,
     old_file_name: &str,

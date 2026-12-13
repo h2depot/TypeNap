@@ -97,4 +97,6 @@
     .details { grid-template-columns: minmax(0, 1fr); }
 }
 @media (hover: none) { .checkControl { opacity: 0.75; pointer-events: auto; } }
-@media (prefers-reduced-motion: reduce) { .checkControl { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .checkControl { transition: none; }
+}

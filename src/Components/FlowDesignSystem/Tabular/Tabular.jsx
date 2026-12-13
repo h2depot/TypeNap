@@ -6,7 +6,7 @@ import TabularRowMenu from './TabularRowMenu.jsx'
 import TabularRowHeading from './TabularRowHeading.jsx'
 import TabularTextArea from './TabularTextArea.jsx'
 import TabularResizeHandle from './TabularResizeHandle.jsx'
-import { TABULAR_STORAGE_KEY, emptyTabularData, createTabularHistory, loadTabularData, rowFromElement, rowName, saveTabularData, tabularReducer } from './tabularState.js'
+import { rowFromElement, rowName } from './tabularState.js'
 import { getTabularLayout } from './tabularSizing.js'
 import { findCandidateRow, rowFromContent } from './tabularRows.js'
 import { invoke } from '@tauri-apps/api/core'
@@ -15,12 +15,6 @@ import { useTxtStore } from '../../../store/txtStore.js'
 import { useToastStore } from '../../../store/toastStore.js'
 import { useTabStore } from '../../../store/tabStore.js'
 import './Tabular.css'
-
-// Defer accessing localStorage until the guarded read/write operation.
-const storage = {
-  getItem: key => window.localStorage.getItem(key),
-  setItem: (key, value) => window.localStorage.setItem(key, value),
-}
 
 export function PlotCell({ cell, label, onChange, onEndEdit, theme }) {
   const [editing, setEditing] = useState(false)
@@ -75,10 +69,9 @@ function ColumnHeading({ column, index, dispatch, autoFocus, theme, width }) {
   </th>
 }
 
-export default function Tabular({ theme = 'light', elements = [], contents = [], storageKey = TABULAR_STORAGE_KEY, hidden = false, empty = false }) {
-  const [history, setHistory] = useState(() => createTabularHistory(loadTabularData(storage, elements, storageKey,
-    empty ? emptyTabularData : undefined)))
+export default function Tabular({ theme = 'light', elements = [], contents = [], history, onAction, hidden = false, onReady, viewId }) {
   const historyRef = useRef(history)
+  historyRef.current = history
   const [editingRowId, setEditingRowId] = useState(null)
   const [adding, setAdding] = useState(false)
   const addingRef = useRef(false)
@@ -87,6 +80,8 @@ export default function Tabular({ theme = 'light', elements = [], contents = [],
   const data = history.present
   const widths = getTabularLayout(data)
 
+  useEffect(() => { onReady?.(viewId) }, [onReady, viewId])
+
   useEffect(() => {
     mountedRef.current = true
     return () => { mountedRef.current = false }
@@ -94,12 +89,7 @@ export default function Tabular({ theme = 'light', elements = [], contents = [],
 
   function dispatch(action) {
     // One event can finish an edit and perform another action in the same batch.
-    const previous = historyRef.current
-    const next = tabularReducer(previous, action)
-    if (next === previous) return
-    historyRef.current = next
-    setHistory(next)
-    if (next.present !== previous.present) saveTabularData(storage, next.present, storageKey)
+    historyRef.current = onAction(action)
   }
 
   function addColumn() {

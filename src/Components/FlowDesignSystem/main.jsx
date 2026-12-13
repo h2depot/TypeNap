@@ -1,52 +1,42 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback } from 'react'
 import { useTNTheme } from '../TNDesignSystem/theme'
 import GraphMap from './GraphMap/GraphMap.jsx'
-import { createGraphHistory, graphHistoryReducer } from './GraphMap/graphHistory.js'
+import { graphHistoryReducer } from './GraphMap/graphHistory.js'
 import Tabular from './Tabular/Tabular.jsx'
-import { defaultFlowViews, flowViewDataKey, loadGraphView, saveGraphView } from './flowViewState.js'
+import { tabularReducer } from './Tabular/tabularState.js'
+import { graphElements } from './flowSession.js'
 import './main.css'
 import { useStoryStore } from '../../store/storyStore.js'
 
-const storage = {
-  getItem: key => window.localStorage.getItem(key),
-  setItem: (key, value) => window.localStorage.setItem(key, value),
-}
-const readGraph = (story, entry) => loadGraphView(storage, flowViewDataKey(story, entry))
-
-function GraphView({ entry, storyName, onElementsChange, ...props }) {
-  const [history, dispatch] = useReducer(graphHistoryReducer, null, () => createGraphHistory(readGraph(storyName, entry)))
+function GraphView({ entry, history, onViewAction, onViewReady, ...props }) {
+  const dispatch = useCallback(action => onViewAction(entry.id, current => graphHistoryReducer(current, action)), [entry.id, onViewAction])
   const { nodes, edges } = history.present
-  const onNodesChange = useCallback(changes => dispatch({ type: 'nodes', changes }), [])
-  const onEdgesChange = useCallback(changes => dispatch({ type: 'edges', changes }), [])
-  const onConnect = useCallback(connection => dispatch({ type: 'connect', connection }), [])
+  const onNodesChange = useCallback(changes => dispatch({ type: 'nodes', changes }), [dispatch])
+  const onEdgesChange = useCallback(changes => dispatch({ type: 'edges', changes }), [dispatch])
+  const onConnect = useCallback(connection => dispatch({ type: 'connect', connection }), [dispatch])
+  const onReady = useCallback(() => onViewReady?.(entry.id), [entry.id, onViewReady])
   const onBeforeDelete = useCallback(({ nodes, edges }) => {
     // React Flow emits edge and node removals separately; record them as one edit.
     dispatch({ type: 'delete', nodes, edges })
     return false
-  }, [])
-  useEffect(() => { onElementsChange(entry.id, nodes) }, [entry.id, nodes, onElementsChange])
-  useEffect(() => {
-    if (!nodes.some(node => node.dragging)) saveGraphView(storage, flowViewDataKey(storyName, entry), nodes, edges)
-  }, [entry.id, entry.type, storyName, nodes, edges])
-  return <GraphMap {...props} nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
+  }, [dispatch])
+  return <GraphMap {...props} nodes={nodes} edges={edges} onReady={onReady} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
     onConnect={onConnect} onBeforeDelete={onBeforeDelete} canUndo={!!history.past.length} canRedo={!!history.future.length}
     onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
     onEndEdit={() => dispatch({ type: 'endEdit' })} />
 }
 
-export default function FlowDesignSystem({ view, mountedViews, storyName, flowViews = defaultFlowViews, isActive = true, hidden = false }) {
+export default function FlowDesignSystem({ view, mountedViews, storyName, session, onViewAction, isActive = true, hidden = false, onViewReady }) {
   const theme = useTNTheme()
   const contents = useStoryStore(state => state.workspaces[storyName]?.contentsList)
-  const [graphElements, setGraphElements] = useState(() => Object.fromEntries(flowViews
-    .filter(entry => entry.type === 'graph').map(entry => [entry.id, readGraph(storyName, entry).nodes])))
-  const updateElements = useCallback((id, nodes) => setGraphElements(current => current[id] === nodes ? current : { ...current, [id]: nodes }), [])
-  const elements = flowViews.filter(entry => entry.type === 'graph').flatMap(entry => graphElements[entry.id] ?? [])
+  const flowViews = session.views
+  const elements = graphElements(session)
   const currentName = flowViews.find(entry => entry.id === view)?.name
   return <section className="flow-design-system" data-theme={theme} aria-label={currentName} hidden={hidden}>
     {flowViews.filter(entry => mountedViews.includes(entry.id)).map(entry => entry.type === 'graph'
-      ? <GraphView key={entry.id} entry={entry} storyName={storyName} theme={theme} contents={contents} onElementsChange={updateElements}
+      ? <GraphView key={entry.id} entry={entry} history={session.histories[entry.id]} onViewAction={onViewAction} theme={theme} contents={contents} onViewReady={onViewReady}
         active={isActive && view === entry.id} hidden={view !== entry.id} />
-      : <Tabular key={entry.id} theme={theme} elements={elements} contents={contents} empty={entry.id !== 'tabular'}
-        storageKey={flowViewDataKey(storyName, entry)} hidden={view !== entry.id} />)}
+      : <Tabular key={entry.id} theme={theme} elements={elements} contents={contents} history={session.histories[entry.id]}
+        onAction={action => onViewAction(entry.id, current => tabularReducer(current, action))} hidden={view !== entry.id} onReady={onViewReady} viewId={entry.id} />)}
   </section>
 }

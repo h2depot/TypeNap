@@ -3,7 +3,7 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    height: 50px;
+    height: var(--app-header-height);
     color: var(--tn-text);
 }
 

@@ -11,7 +11,7 @@ const snapshot = graph => ({
   edges: graph.edges.map(edge => ({ ...edge, selected: false })),
 })
 
-export const createGraphHistory = graph => ({ past: [], present: graph, future: [], group: null })
+export { createFlowHistory as createGraphHistory } from '../flowHistory.js'
 
 export function graphHistoryReducer(state, action) {
   if (action.type === 'endEdit') return state.group ? { ...state, group: null } : state

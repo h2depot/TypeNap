@@ -1,6 +1,5 @@
 import { clampTabularSize, TABULAR_SIZES, validTabularSize } from './tabularSizing.js'
 
-export const TABULAR_STORAGE_KEY = 'typenap.tabular.v1'
 export const emptyTabularData = { columns: [{ id: 'column-start', title: '新しい項目' }], rows: [], cells: {} }
 export const elementTypes = { character: '人物', world: '世界観', entity: 'アイテム' }
 export const rowName = row => row.kind === 'element' ? row.element.data.name : row.name
@@ -59,37 +58,6 @@ export function validTabularData(data) {
       && typeof cell.text === 'string' && Object.keys(cell).length === 1))
 }
 
-function textOnlyTabularData(data) {
-  if (!record(data) || !record(data.cells)) return data
-  return { ...data, cells: Object.fromEntries(Object.entries(data.cells).map(([rowId, cells]) => [rowId,
-    record(cells) ? Object.fromEntries(Object.entries(cells).map(([columnId, cell]) => [columnId,
-      record(cell) ? { text: cell.text } : cell])) : cells])) }
-}
-
-export function loadTabularData(storage, elements = [], storageKey = TABULAR_STORAGE_KEY, initialData) {
-  try {
-    const saved = JSON.parse(storage.getItem(storageKey))
-    if (saved?.schemaVersion === 2 && validTabularData(saved.data)) return saved.data
-    if (saved?.schemaVersion === 1) {
-      const data = textOnlyTabularData(saved.data)
-      if (validTabularData(data)) {
-        saveTabularData(storage, data, storageKey)
-        return data
-      }
-    }
-  } catch { /* The table remains usable when local storage is unavailable. */ }
-  return initialData ? structuredClone(initialData) : createTabularData(elements)
-}
-
-export function saveTabularData(storage, data, storageKey = TABULAR_STORAGE_KEY) {
-  try {
-    const clean = textOnlyTabularData(data)
-    if (!validTabularData(clean)) return false
-    storage.setItem(storageKey, JSON.stringify({ schemaVersion: 2, data: clean }))
-    return true
-  } catch { return false }
-}
-
 function updateTable(data, action) {
   switch (action.type) {
     case 'resizeColumn': {
@@ -142,9 +110,7 @@ function updateTable(data, action) {
   }
 }
 
-export function createTabularHistory(data) {
-  return { present: data, past: [], future: [], group: null }
-}
+export { createFlowHistory as createTabularHistory } from '../flowHistory.js'
 
 export function tabularReducer(state, action) {
   if (action.type === 'undo') return state.past.length ? {

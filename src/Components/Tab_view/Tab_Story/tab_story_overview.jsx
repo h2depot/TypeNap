@@ -16,7 +16,7 @@ import TN_ColorPalette from '../../TNDesignSystem/TN_ColorPalette';
 import SynopsisEditor from './SynopsisEditor';
 import ImageCollectionPicker from '../../Dialog/ImageCollectionPicker';
 
-export default function TabStoryOverview({ story_name, workspace, isTitleDialogOpen, onCloseTitleDialog }) {
+export default function TabStoryOverview({ story_name, workspace, isTitleDialogOpen, onCloseTitleDialog, isActive = true }) {
     const { t } = useTranslation();
     const { renameStory, storyList = [] } = useFileStore();
     const { updateStoryInfo, renameStoryWorkspace, waitForSynopsisSave } = useStoryStore();
@@ -138,7 +138,7 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
             </TN_Button>
         </form>
         {createPortal(
-            <TN_Dialog isOpen={isTitleDialogOpen} onClose={() => { if (!savingTitle) onCloseTitleDialog(); }}
+            <TN_Dialog isOpen={isActive && isTitleDialogOpen} onClose={() => { if (!savingTitle) onCloseTitleDialog(); }}
                 title={t('library.rename.title')}>
                 <form onSubmit={handleSaveTitle} className={styles.overviewFields}>
                     <label htmlFor="story-title-dialog-input">{t('library.rename.label')}</label>
@@ -155,7 +155,7 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
         )}
         <SynopsisEditor storyName={story_name} />
             <TN_Dialog
-                isOpen={isCoverDialogOpen}
+                isOpen={isActive && isCoverDialogOpen}
                 onClose={() => setIsCoverDialogOpen(false)}
                 title={t("story.cover.changeTitle")}
                 maxWidth="860px"

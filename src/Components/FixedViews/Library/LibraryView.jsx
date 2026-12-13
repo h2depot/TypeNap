@@ -12,6 +12,7 @@ import {
     TN_Dialog,
     TN_Button,
     TN_BookCard,
+    TN_Appear,
     TN_TextField,
     TN_Dropdown,
     TN_IconButton
@@ -161,50 +162,51 @@ export default function LibraryView() {
                 </TN_Button>
             </div>
             <div className={styles.storyGallery}>
-                {visibleStories.map((story) => {
+                {visibleStories.map((story, index) => {
                     const storyName = story.story_name;
                     const key = `story-${storyName}`;
 
                     return (
-                        <TN_BookCard
-                            key={key}
-                            title={storyName}
-                            updated={formatUpdatedDate(story.last_update)}
-                            coverColor={story.cover}
-                            textColor={story.cover_text_color}
-                            OnClick={() => addTab('story', storyName, { story_name: storyName })}
-                            menuItems={[
-                                {
-                                    label: t("library.actions.details"),
-                                    onClick: () => {
-                                        setDetailsTargetStory(story);
-                                        setIsDetailsDialogOpen(true);
-                                    }
-                                },
-                                {
-                                    label: t("common.rename"),
-                                    onClick: () => {
-                                        setRenameTargetStory(storyName);
-                                        setNewStoryName(storyName);
-                                        setIsRenameDialogOpen(true);
-                                    }
-                                },
-                                {
-                                    label: t("common.duplicate"),
-                                    onClick: () => duplicateStory(storyName).catch(error => {
-                                        console.error('Story duplication failed', error);
-                                    })
-                                },
-                                {
-                                    label: t("common.delete"),
-                                    onClick: () => {
-                                        setDeleteTargetStory(storyName);
-                                        setIsDeleteDialogOpen(true);
+                        <TN_Appear key={key} index={index}>
+                            <TN_BookCard
+                                title={storyName}
+                                updated={formatUpdatedDate(story.last_update)}
+                                coverColor={story.cover}
+                                textColor={story.cover_text_color}
+                                OnClick={() => addTab('story', storyName, { story_name: storyName })}
+                                menuItems={[
+                                    {
+                                        label: t("library.actions.details"),
+                                        onClick: () => {
+                                            setDetailsTargetStory(story);
+                                            setIsDetailsDialogOpen(true);
+                                        }
                                     },
-                                    isDanger: true
-                                }
-                            ]}
-                        />
+                                    {
+                                        label: t("common.rename"),
+                                        onClick: () => {
+                                            setRenameTargetStory(storyName);
+                                            setNewStoryName(storyName);
+                                            setIsRenameDialogOpen(true);
+                                        }
+                                    },
+                                    {
+                                        label: t("common.duplicate"),
+                                        onClick: () => duplicateStory(storyName).catch(error => {
+                                            console.error('Story duplication failed', error);
+                                        })
+                                    },
+                                    {
+                                        label: t("common.delete"),
+                                        onClick: () => {
+                                            setDeleteTargetStory(storyName);
+                                            setIsDeleteDialogOpen(true);
+                                        },
+                                        isDanger: true
+                                    }
+                                ]}
+                            />
+                        </TN_Appear>
                     );
                 })}
                 {visibleStories.length === 0 && <EmptyState

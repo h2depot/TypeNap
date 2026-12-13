@@ -5,6 +5,8 @@ import {
   BackgroundVariant,
   Controls,
   MiniMap,
+  useNodesInitialized,
+  useReactFlow,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import './GraphMap.css'
@@ -42,8 +44,17 @@ const emptyEdges = []
 const emptyContents = []
 const onFlowError = (code, message) => recordFlowDiagnostic('react-flow-error', { code, message: String(message).slice(0, 2000) })
 
+function GraphReady({ empty, onReady }) {
+  const nodesInitialized = useNodesInitialized()
+  const { viewportInitialized } = useReactFlow()
+  useEffect(() => {
+    if (viewportInitialized && (empty || nodesInitialized)) onReady?.()
+  }, [empty, nodesInitialized, viewportInitialized, onReady])
+  return null
+}
+
 export default function GraphMap({ theme = 'light', nodes, onNodesChange, contents = emptyContents, active = true, hidden = false,
-  edges = emptyEdges, onEdgesChange, onConnect, onBeforeDelete, canUndo, canRedo, onUndo, onRedo, onEndEdit }) {
+  edges = emptyEdges, onEdgesChange, onConnect, onBeforeDelete, canUndo, canRedo, onUndo, onRedo, onEndEdit, onReady }) {
   const flowId = useId()
   const [instance, setInstance] = useState(null)
   const containerRef = usePinchZoom(instance, viewportOptions)
@@ -179,6 +190,7 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
         fitViewOptions={{ padding: 0.25 }}
         colorMode={theme}
       >
+        <GraphReady empty={displayedNodes.length === 0} onReady={onReady} />
         <Background id={`${flowId}-dots`} variant={BackgroundVariant.Dots} color="var(--flow-border)" gap={24} size={1.5} />
         <Controls />
         <MiniMap pannable zoomable nodeColor="var(--theme-green)" />

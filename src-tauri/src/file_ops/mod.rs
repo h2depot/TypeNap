@@ -11,6 +11,8 @@ pub mod file_manager;
 pub mod initializer;
 pub mod json_backup_manager;
 pub mod json_editor;
+pub(crate) mod json_document;
+pub mod flow_views;
 pub mod txt_backup_manager;
 pub mod txt_editor;
 pub mod template_manager;

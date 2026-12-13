@@ -21,7 +21,7 @@ export default function TabLauncher({ contextAnchor = null, onDismiss }) {
     const inputRef = useRef(null);
     const storyList = useFileStore((state) => state.storyList);
     const fetchStoryList = useFileStore((state) => state.fetchStoryList);
-    const { appMode, tabsList, addTab, setTabLauncherOpen } = useTabStore();
+    const { tabsList, addTab, setTabLauncherOpen } = useTabStore();
 
     useEffect(() => {
         if (contextAnchor) return;
@@ -118,7 +118,6 @@ export default function TabLauncher({ contextAnchor = null, onDismiss }) {
 
     return <>
         {!contextAnchor && <button ref={triggerRef} type="button" className={workspaceStyles.add_btn}
-            style={{ display: appMode === 'workspace' ? undefined : 'none' }}
              aria-label={t('tabLauncher.title')}
             aria-expanded={view === 'picker'} aria-haspopup="dialog"
             aria-controls={view === 'picker' ? 'tab-launcher' : undefined}

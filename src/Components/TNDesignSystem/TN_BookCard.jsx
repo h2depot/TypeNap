@@ -6,7 +6,7 @@ import "./TN_BookCard.css";
 import { motion as Motion } from "framer-motion";
 import { MoreHorizontal } from "lucide-react";
 import TN_Menu from "./TN_Menu";
-import TN_MarqueeText from "./TN_MarqueeText";
+import { TN_MarqueeText } from "./Animation";
 
 function TN_BookCard({ title, updated = '2026-05-26', OnClick, OnMoreClick, onClick = OnClick, onMoreClick = OnMoreClick, menuItems, coverColor, textColor, theme: themeOverride }) {
   const theme = useTNTheme(themeOverride);

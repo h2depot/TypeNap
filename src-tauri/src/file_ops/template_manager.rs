@@ -325,7 +325,14 @@ pub fn initial_stack(
     kind: ContentType,
     ids: &[String],
 ) -> Result<Value, String> {
-    let definitions = list_templates(app.clone())?;
+    initial_stack_at(&root(app)?, kind, ids)
+}
+
+pub(crate) fn initial_stack_at(root: &Path, kind: ContentType, ids: &[String]) -> Result<Value, String> {
+    let definitions = {
+        let _guard = TEMPLATE_LOCK.lock().map_err(|error| error.to_string())?;
+        read_all(root)?
+    };
     let mut stack = vec![];
     for id in ids {
         let definition = definitions

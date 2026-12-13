@@ -173,9 +173,11 @@
       "deleteMessage": "「{{name}}」を削除しますか？",
       "deleteHint": "このビューの配置や表のデータを削除します。本文・キャラクターなどの元コンテンツは削除されません。",
       "empty": "ビューはまだありません。＋から追加できます。",
-      "saveFailed": "ビューの変更を保存できませんでした。もう一度お試しください。",
-      "renderFailed": "ビューを表示できませんでした。保存済みの状態から開き直せます。",
-      "retryView": "ビューを開き直す"
+      "changeFailed": "ビューを変更できませんでした。もう一度お試しください。",
+      "persistence": { "loading": "ビューを読み込み中…", "loadFailed": "ビューを読み込めませんでした。元のデータは保持されています。", "saving": "ビューを保存中…", "saved": "ビューは保存済みです", "unsaved": "ビューに未保存の変更があります", "saveFailed": "ビューを保存できませんでした。編集内容は保持されています。", "retryLoad": "読み込みを再試行", "retrySave": "保存を再試行", "closeFailed": "ビューを保存できなかったため、作品タブを開いたままにしました。" },
+      "renderFailed": "ビューを表示できませんでした。現在の編集状態から開き直せます。",
+      "retryView": "ビューを開き直す",
+      "discardDraft": "未保存のビュー編集を破棄して、保存先の最新の状態を読み直しますか？"
     },
     "create": {
       "nameLabel": "ストーリーの名前",
@@ -240,6 +242,14 @@
   "background": { "title": "背景画像設定", "chooseColor": "単色を選択", "chooseImage": "画像を選択" },
   "scan": { "title": "スキャン結果", "found": "以下の {{count}} 個の不要なファイルが見つかりました:", "deleted": "不要なファイルを削除しました。" },
   "settings": {
+    "editorSettings": {
+      "writingTitle": "執筆エディタ",
+      "structureTitle": "構造エディタ",
+      "type": "エディタの種類",
+      "lineNumbersOn": "行番号あり",
+      "lineNumbersOff": "行番号なし",
+      "previewHint": "設定はすぐに反映されます。プレビューでの試し書きは保存されません。"
+    },
     "generalSound": {
       "title": "サウンド",
       "enabled": "通常効果音",
@@ -287,6 +297,8 @@
       "writing": "執筆",
       "writingDescription": "毎日の書き心地を、自分好みに。",
       "fontSize": "文字サイズ",
+      "volume": "音量",
+      "playSound": "効果音を再生",
       "preview": "プレビュー",
       "sample": "窓の向こうに、まだ名前のない物語が広がっている。",
       "languageSearch": "言語と検索",
@@ -308,7 +320,8 @@
     "searchEngine": { "title": "検索エンジン", "description": "Web検索に使用する検索エンジンを選択します。" },
     "soundEffect": {
       "title": "タイピングSE",
-      "description": "タイピング時に再生する音を選びます。",
+      "sound": "音の種類",
+      "description": "タイピング時の音と音量を変更します。",
       "volume": "タイピングSEの音量",
       "volumeDescription": "タイピング音の音量を調整します。0％で消音になります。",
       "none": "なし",
@@ -317,7 +330,7 @@
       "typeWriter": "TypeWriter"
     },
     "specialEditor": { "pageDirection": "用紙が進む方向", "pageDown": "下へ進む", "pageLeft": "左へ進む", "title": "エディタの使用", "manuscript": "原稿用紙", "none": "デフォルト", "details": "エディタの詳細設定", "pageSize": "1枚の文字数", "pageCharacters": "{{count}}字", "columnCharacters": "一列20文字で固定", "fishTail": "魚尾を表示", "titlePosition": "タイトルの位置", "titleOutside": "枠の外（右）", "titleInside": "枠の中", "previewTitleHint": "タイトルを入力", "previewBodyHint": "ここに本文を入力", "previewEditHint": "タイトルやマスをクリックして試し書きできます。", "lineCount": "ラインのカウント", "paper": "紙のフォーマット", "paperSize": "用紙サイズ", "paperUnderlines": "下線を引く", "paperColor": "用紙の色", "paperColors": { "white": "白", "legalPad": "淡い黄色（LegalPad風）" } },
-    "writingFont": { "title": "執筆フォント", "description": "本文やあらすじのフォントを変更します。", "mincho": "明朝", "gothic": "ゴシック" },
+    "writingFont": { "title": "執筆フォント", "description": "本文やあらすじの書体と文字サイズを変更します。", "family": "書体", "mincho": "明朝", "gothic": "ゴシック" },
     "fontSize": { "title": "執筆文字の大きさ変更(px)", "description": "エディタの文字の大きさを変更します。" },
     "autoSave": {
       "title": "定期保存",

@@ -83,6 +83,8 @@ pub fn run() {
             json_editor::load_json,
             json_editor::save_json_content,
             json_editor::save_json_title,
+            file_ops::flow_views::load_flow_views,
+            file_ops::flow_views::save_flow_views,
             template_manager::list_templates,
             template_manager::save_template,
             template_manager::delete_template,

@@ -173,9 +173,11 @@
       "deleteMessage": "Delete “{{name}}”?",
       "deleteHint": "This removes the view’s layout or table data. Source content such as text and characters will be kept.",
       "empty": "No views yet. Use + to add one.",
-      "saveFailed": "Could not save the view changes. Please try again.",
-      "renderFailed": "Could not display this view. You can reopen it from its saved state.",
-      "retryView": "Reopen view"
+      "changeFailed": "Could not change the view. Please try again.",
+      "persistence": { "loading": "Loading views…", "loadFailed": "Could not load views. The original data is preserved.", "saving": "Saving views…", "saved": "Views saved", "unsaved": "Views have unsaved changes", "saveFailed": "Could not save views. Your edits are preserved.", "retryLoad": "Retry loading", "retrySave": "Retry saving", "closeFailed": "The story tab stayed open because its views could not be saved." },
+      "renderFailed": "Could not display this view. You can reopen it from its current editing state.",
+      "retryView": "Reopen view",
+      "discardDraft": "Discard unsaved view edits and reload the latest saved version?"
     },
     "create": {
       "nameLabel": "Story name",
@@ -240,6 +242,14 @@
   "background": { "title": "Background settings", "chooseColor": "Choose a colour", "chooseImage": "Choose an image" },
   "scan": { "title": "Scan results", "found": "Found {{count}} unwanted files:", "deleted": "Unwanted files deleted." },
   "settings": {
+    "editorSettings": {
+      "writingTitle": "Writing editor",
+      "structureTitle": "Structure editor",
+      "type": "Editor type",
+      "lineNumbersOn": "Line numbers on",
+      "lineNumbersOff": "Line numbers off",
+      "previewHint": "Settings take effect immediately. Text entered in the preview is not saved."
+    },
     "generalSound": {
       "title": "Sound",
       "enabled": "General sound effects",
@@ -287,6 +297,8 @@
       "writing": "Writing",
       "writingDescription": "Fine-tune the feel of your everyday writing.",
       "fontSize": "Text size",
+      "volume": "Volume",
+      "playSound": "Play sound effects",
       "preview": "PREVIEW",
       "sample": "Beyond the window, a story without a name is waiting to unfold.",
       "languageSearch": "Language & search",
@@ -308,7 +320,8 @@
     "searchEngine": { "title": "Search engine", "description": "Choose the search engine for web searches." },
     "soundEffect": {
       "title": "Typing SE",
-      "description": "Choose the sound played while typing.",
+      "sound": "Sound",
+      "description": "Choose the typing sound and adjust its volume.",
       "volume": "Typing SE volume",
       "volumeDescription": "Adjust the typing sound volume. Set to 0% to mute.",
       "none": "None",
@@ -317,7 +330,7 @@
       "typeWriter": "TypeWriter"
     },
     "specialEditor": { "pageDirection": "Page progression", "pageDown": "Downward", "pageLeft": "Leftward", "title": "Use a special editor", "manuscript": "Manuscript paper", "none": "Default", "details": "Editor details", "pageSize": "Characters per sheet", "pageCharacters": "{{count}} characters", "columnCharacters": "Always 20 characters per column", "fishTail": "Show fish-tail marks", "titlePosition": "Title placement", "titleOutside": "Outside the grid (right)", "titleInside": "Inside the grid", "previewTitleHint": "Enter a title", "previewBodyHint": "Type here", "previewEditHint": "Click the title or a cell to try writing.", "lineCount": "Line numbers", "paper": "Paper format", "paperSize": "Paper size", "paperUnderlines": "Show underlines", "paperColor": "Paper color", "paperColors": { "white": "White", "legalPad": "Pale yellow (Legal pad)" } },
-    "writingFont": { "title": "Writing font", "description": "Change the font for body text and synopses.", "mincho": "Mincho (serif)", "gothic": "Gothic (sans-serif)" },
+    "writingFont": { "title": "Writing font", "description": "Change the typeface and text size for body text and synopses.", "family": "Typeface", "mincho": "Mincho (serif)", "gothic": "Gothic (sans-serif)" },
     "fontSize": { "title": "Writing size (px)", "description": "Change the editor text size." },
     "autoSave": {
       "title": "Periodic save",

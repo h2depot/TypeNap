@@ -3,6 +3,7 @@ import { workspaceTabTypes } from "./workspaceTabTypes";
 import React, { useEffect, useState } from "react";
 import styles from "./workspace.module.css";
 import WindowControls from "../WindowControls/WindowControls";
+import Navigation from "../Nav/nav";
 
 import { X, Plus, User, Map, Entity } from '../../assets/IconList';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -16,7 +17,7 @@ import TN_Button from "../TNDesignSystem/TN_Button";
 import { SiteIcon } from "../Tab_view/Tab_Search/SiteIcon";
 import { useTranslation } from "react-i18next";
 import TabLauncher from "./TabLauncher";
-import TN_MarqueeText from "../TNDesignSystem/TN_MarqueeText";
+import { TN_MarqueeText } from "../TNDesignSystem/Animation";
 
 function SortableTab({ id, isActive, children }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -30,6 +31,8 @@ function SortableTab({ id, isActive, children }) {
             style={style}
             {...attributes}
             {...listeners}
+            role="group"
+            tabIndex={-1}
             data-marquee-trigger
             className={`${styles.tab_wrapper} ${isActive ? styles.wrapper_active : ""} ${isDragging ? styles.tab_dragging : ""}`}
         >
@@ -108,40 +111,42 @@ export default function WorkspaceTabs() {
     return (
         <>
             <div className={styles.window_header} data-tauri-drag-region>
-                <span className={styles.modeLabel} data-tauri-drag-region>
-                    {appMode === "template" ? "Template" : t(appMode === "workspace" ? "navigation.workspace" : appMode === "library" ? "library.title" : appMode === "images" ? "navigation.images" : "settings.title")}
-                </span>
-                {appMode === "workspace" ? <>
+                <Navigation />
+                <div className={styles.tabshelf} data-tauri-drag-region>
                 <div className={styles.tabswitch_row} data-tauri-drag-region>
                     <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors}
                         modifiers={[restrictToFirstScrollableAncestor, restrictToHorizontalAxis]}>
                         <SortableContext items={tabsList.map(tab => tab.id)} strategy={horizontalListSortingStrategy}>
                             {tabsList.map((tab, index) => {
-                                const isActive = index === selectedIndex;
+                                const isActive = appMode === "workspace" && index === selectedIndex;
                                 const isLast = index === tabsList.length - 1;
-                                const isNextActive = index + 1 === selectedIndex;
+                                const isNextActive = appMode === "workspace" && index + 1 === selectedIndex;
                                 const showDivider = !isActive && !isLast && !isNextActive;
 
                                 return (
                                     <SortableTab key={tab.id} id={tab.id} isActive={isActive}>
-                                        <div
+                                        <button
+                                            type="button"
                                             className={`${styles.tab} ${isActive ? styles.tab_active : ""}`}
+                                            aria-current={isActive ? "page" : undefined}
                                             onClick={() => { setSelectedIndex(index); setAppMode("workspace"); }}
                                         >
-                                            <div className={styles.tab_header}>
+                                            <span className={styles.tab_header}>
                                                 <span className={styles.tab_icon}>{tab.type === "search"
                                                     ? <SiteIcon size={16} icon={tab.props?.url && tab.props.siteInfoUrl === tab.props.url ? tab.props.siteIcon : "Search"} />
                                                     : React.createElement((tab.type === "work" && { character: User, world: Map, entity: Entity }[tab.props?.content_type]) || workspaceTabTypes[tab.type]?.icon || Plus, { size: 16 })}</span>
                                                 <TN_MarqueeText className={styles.tab_text} animateOnFocus={false}>{tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title}</TN_MarqueeText>
-                                                <button
-                                                    onPointerDown={(event) => event.stopPropagation()}
-                                                    className={styles.close_btn}
-                                                    onClick={(e) => onClose(e, index)}
-                                                >
-                                                    <X size={14} />
-                                                </button>
-                                            </div>
-                                        </div>
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label={`${t('windowControls.close')}: ${tab.title}`}
+                                            onPointerDown={(event) => event.stopPropagation()}
+                                            className={styles.close_btn}
+                                            onClick={(e) => onClose(e, index)}
+                                        >
+                                            <X size={14} />
+                                        </button>
                                         <div className={`${styles.tab_divider} ${showDivider ? "" : styles.divider_hidden}`}></div>
                                     </SortableTab>
                                 );
@@ -149,12 +154,8 @@ export default function WorkspaceTabs() {
                         </SortableContext>
                     </DndContext>
                 </div>
-                </> : <div className={styles.workspaceContext} data-tauri-drag-region>
-                    <span className={styles.workspaceContextLabel} data-tauri-drag-region>{t("navigation.workspace")}</span>
-                    {tabsList[selectedIndex] && <span className={styles.workspaceContextTitle}  data-tauri-drag-region>{tabsList[selectedIndex].title}</span>}
-                    {tabsList.length > 0 && <span className={styles.tabCount}>{t("navigation.openTabs", { count: tabsList.length })}</span>}
-                </div>}
                 <TabLauncher />
+                </div>
                 <div className={styles.window_drag_region} data-tauri-drag-region />
                 <WindowControls />
             </div>

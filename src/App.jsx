@@ -3,7 +3,6 @@ import React, { useState, useEffect } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./App.css";
-import Navigation from "./Components/Nav/nav";
 import WorkspaceTabs from "./Components/Workspace/WorkspaceTabs";
 import Workspace from "./Components/Workspace/Workspace";
 import FixedView from "./Components/FixedView";
@@ -232,9 +231,6 @@ function App() {
             <KeyboardShortcutEvent />
             <KeyboardSoundEffectEvent />
             <Trackpad />
-            <div className="left-sidebar">
-              <Navigation />
-            </div>
             <div className="content-workspace">
               <WorkspaceTabs />
               <Workspace isActive={appMode === "workspace"} />

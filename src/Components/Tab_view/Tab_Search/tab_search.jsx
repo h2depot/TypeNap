@@ -19,7 +19,7 @@ import { bookmarkUrl } from "../../../store/webbrowser/bookmarkUrl";
 import { useToastStore } from "../../../store/toastStore";
 import BookmarkDialog from "./BookmarkDialog";
 import SearchHeading from "./SearchHeading";
-import TN_MarqueeText from "../../TNDesignSystem/TN_MarqueeText";
+import { TN_MarqueeText } from "../../TNDesignSystem/Animation";
 
 const normalizeUrl = (value) => {
     const input = value.trim();

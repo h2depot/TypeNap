@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useStore } from 'zustand';
 import { useTranslation } from 'react-i18next';
 import { useFileStore } from '../../../store/fileStore';
 import { useStoryStore } from '../../../store/storyStore';
@@ -7,19 +8,14 @@ import TabStoryContents from './tab_story_contents';
 import TabStoryOverview from './tab_story_overview';
 import FlowViewDialog from './FlowViewDialog';
 import FlowViewBoundary from './FlowViewBoundary';
+import FlowViewLoading from './FlowViewLoading';
 import Architecture from '../../Architecture/Architecture.jsx';
 import { recordFlowDiagnostic } from '../../../utils/flowDiagnostics.js';
-import { duplicateFlowView } from '../../FlowDesignSystem/flowViewState.js';
-import { addFlowView, flowViewDataKey, flowViewNameError, loadFlowViews, removeFlowView, renameFlowView, reorderFlowViews, saveFlowViews } from '../../FlowDesignSystem/flowViewState.js';
+import { flowViewNameError } from '../../FlowDesignSystem/flowViewState.js';
+import { getFlowStoryStore, attachFlowStore } from '../../FlowDesignSystem/flowPersistence.js';
+import FlowPersistenceStatus from './FlowPersistenceStatus.jsx';
 import { useToastStore } from '../../../store/toastStore';
 import styles from './tab_story.module.css';
-
-const FlowDesignSystem = lazy(() => import('../../FlowDesignSystem/main.jsx'));
-const viewStorage = {
-    getItem: key => window.localStorage.getItem(key),
-    setItem: (key, value) => window.localStorage.setItem(key, value),
-    removeItem: key => window.localStorage.removeItem(key),
-};
 
 export default function Tab_Story({ story_name, isActive = true }) {
     const { t } = useTranslation();
@@ -27,12 +23,23 @@ export default function Tab_Story({ story_name, isActive = true }) {
     const { workspaces, initWorkspace, updateStoryInfo } = useStoryStore();
     const workspace = workspaces[story_name];
     const [view, setView] = useState('contents');
-    const [flowViews, setFlowViews] = useState(() => loadFlowViews(viewStorage, story_name));
+    const [sessionStore] = useState(() => getFlowStoryStore(story_name));
+    const persistence = useStore(sessionStore);
+    const { session, dispatch: dispatchSession } = persistence;
+    useEffect(() => {
+        const detach = attachFlowStore(sessionStore);
+        if (sessionStore.getState().status !== 'ready') void sessionStore.getState().initialize().catch(() => {});
+        return detach;
+    }, [sessionStore]);
+    const flowViews = session.views;
+    const editFlowView = useCallback((id, update) => dispatchSession({ type: 'edit', id, update }).histories[id], [dispatchSession]);
     const [flowDialog, setFlowDialog] = useState(null);
     const [openedFlowViews, setOpenedFlowViews] = useState([]);
     const openFlowView = nextView => {
+        if (nextView !== 'roadmap' && (persistence.status !== 'ready' || persistence.blocked)) return;
         recordFlowDiagnostic('open-view', { viewType: nextView === 'roadmap' ? 'roadmap' : flowViews.find(entry => entry.id === nextView)?.type });
         if (nextView !== 'roadmap') {
+            dispatchSession({ type: 'open', id: nextView });
             setOpenedFlowViews(current => current.includes(nextView) ? current : [...current, nextView]);
         }
         setView(nextView);
@@ -40,15 +47,10 @@ export default function Tab_Story({ story_name, isActive = true }) {
     const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
     const [isTitleDialogOpen, setIsTitleDialogOpen] = useState(false);
     const reorderViews = (activeId, overId) => {
-        const next = reorderFlowViews(flowViews, activeId, overId);
-        if (next === flowViews) return;
-        if (!saveFlowViews(viewStorage, story_name, next)) {
-            useToastStore.getState().addToast(t('story.views.saveFailed'), 'error');
-            return;
-        }
-        setFlowViews(next);
+        dispatchSession({ type: 'reorder', id: activeId, overId });
     };
     const addFlowViewDialog = type => {
+        if (persistence.status !== 'ready' || persistence.blocked) return;
         const base = type === 'graph' ? 'GraphMap' : 'Tabular';
         let name = base;
         let suffix = 2;
@@ -57,27 +59,25 @@ export default function Tab_Story({ story_name, isActive = true }) {
     };
     const confirmFlowView = dialog => {
         const created = dialog.mode === 'create' ? { id: `${dialog.type}-${crypto.randomUUID()}`, type: dialog.type, name: dialog.name } : null;
-        const next = created ? addFlowView(flowViews, created)
-            : dialog.mode === 'rename' ? renameFlowView(flowViews, dialog.id, dialog.name) : removeFlowView(flowViews, dialog.id);
-        if (next === flowViews || !saveFlowViews(viewStorage, story_name, next)) {
-            useToastStore.getState().addToast(t('story.views.saveFailed'), 'error');
+        const previous = sessionStore.getState().session;
+        const next = dispatchSession(created ? { type: 'create', view: created }
+            : { type: dialog.mode === 'rename' ? 'rename' : 'remove', id: dialog.id, name: dialog.name });
+        if (next === previous) {
+            useToastStore.getState().addToast(t('story.views.changeFailed'), 'error');
             return;
         }
-        setFlowViews(next);
         setFlowDialog(null);
         if (created) openFlowView(created.id);
         if (dialog.mode === 'delete') {
             setOpenedFlowViews(current => current.filter(id => id !== dialog.id));
             if (view === dialog.id) setView('contents');
-            try { window.localStorage.removeItem(flowViewDataKey(story_name, dialog)); }
-            catch (error) { console.warn('Failed to remove saved view data', error); }
         }
     };
     useEffect(() => {
-        const add = () => { setView('contents'); setIsAddDialogOpen(true); };
+        const add = () => { if (isActive) { setView('contents'); setIsAddDialogOpen(true); } };
         window.addEventListener('open-add-episode-dialog', add);
         return () => window.removeEventListener('open-add-episode-dialog', add);
-    }, []);
+    }, [isActive]);
     useEffect(() => {
         if (!workspace) {
             initWorkspace(story_name, []);
@@ -112,24 +112,29 @@ export default function Tab_Story({ story_name, isActive = true }) {
             flowViews={flowViews} onAddView={addFlowViewDialog}
             onReorderViews={reorderViews}
             onViewAction={(mode, entry) => {
+                if (persistence.status !== 'ready' || persistence.blocked) return;
                 if (mode !== 'duplicate') { setFlowDialog({ ...entry, mode }); return; }
                 try {
-                    const result = duplicateFlowView(viewStorage, story_name, flowViews, entry.id);
-                    setFlowViews(result.views);
-                    openFlowView(result.copy.id);
+                    const previous = sessionStore.getState().session;
+                    const next = dispatchSession({ type: 'duplicate', id: entry.id });
+                    if (next === previous) throw new Error('View no longer exists');
+                    openFlowView(next.views.at(-1).id);
                 } catch {
-                    useToastStore.getState().addToast(t('story.views.saveFailed'), 'error');
+                    useToastStore.getState().addToast(t('story.views.changeFailed'), 'error');
                 }
             }}
             onAddContent={() => { setView('contents'); setIsAddDialogOpen(true); }}
             onOverview={() => setView('overview')} onContents={() => setView('contents')}
             onFlowView={openFlowView} />
+        <div className={styles.flowPersistenceBody}>
+        <FlowPersistenceStatus state={persistence} isActive={isActive} />
+        <div className={styles.flowPersistenceContent} inert={persistence.blocked || persistence.status !== 'ready'}>
         <div className={styles.contentPane} hidden={view !== 'overview'}>
-            <TabStoryOverview story_name={story_name} workspace={workspace}
+            <TabStoryOverview story_name={story_name} workspace={workspace} isActive={isActive}
                 isTitleDialogOpen={isTitleDialogOpen} onCloseTitleDialog={() => setIsTitleDialogOpen(false)} />
         </div>
         <div className={styles.contentPane} hidden={view !== 'contents'}>
-            <TabStoryContents story_name={story_name} workspace={workspace}
+            <TabStoryContents story_name={story_name} workspace={workspace} isActive={isActive}
                 isAddDialogOpen={isAddDialogOpen} setIsAddDialogOpen={setIsAddDialogOpen} />
         </div>
         <div className={styles.contentPane} hidden={view !== 'roadmap'}>
@@ -137,12 +142,11 @@ export default function Tab_Story({ story_name, isActive = true }) {
                 contents={workspace.contentsList ?? []} />
         </div>
         {openedFlowViews.length > 0 && <FlowViewBoundary key={story_name} hidden={!openedFlowViews.includes(view)}>
-        <Suspense fallback={<div className={styles.contentPane} role="status">{t('common.loading')}</div>}>
-            <FlowDesignSystem key={story_name} view={view} mountedViews={openedFlowViews}
-                storyName={story_name} flowViews={flowViews} isActive={isActive && !flowDialog} hidden={!openedFlowViews.includes(view)} />
-        </Suspense>
+            <FlowViewLoading key={story_name} view={view} mountedViews={openedFlowViews}
+                storyName={story_name} session={session} onViewAction={editFlowView} isActive={isActive && !flowDialog} hidden={!openedFlowViews.includes(view)} />
         </FlowViewBoundary>}
         {flowDialog && isActive && <FlowViewDialog key={`${flowDialog.mode}:${flowDialog.id ?? flowDialog.type}`}
             dialog={flowDialog} views={flowViews} onClose={() => setFlowDialog(null)} onConfirm={confirmFlowView} />}
+        </div></div>
     </div>;
 }

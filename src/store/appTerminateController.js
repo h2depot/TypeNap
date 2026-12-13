@@ -6,6 +6,7 @@ import { useTabStore } from "./tabStore";
 import { useTxtStore } from "./txtStore";
 import { useStoryStore } from "./storyStore";
 import i18next from "./languageController";
+import { flushAllFlowViews, pendingFlowViews } from '../Components/FlowDesignSystem/flowPersistence.js';
 
 const unsavedWorkFiles = () => {
     const { tabsList } = useTabStore.getState();
@@ -27,6 +28,17 @@ export default function AppTerminateController() {
 
         appWindow.onCloseRequested(async (event) => {
             if (flushing) { event.preventDefault(); return; }
+            if (pendingFlowViews().length) {
+                event.preventDefault(); flushing = true;
+                try { await flushAllFlowViews(); }
+                catch (error) {
+                    setFiles([...unsavedWorkFiles(), ...pendingFlowViews().map(story => `${story} / GraphMap・Tabular`)]);
+                    setIsOpen(true);
+                    return;
+                } finally { flushing = false; }
+                if (active) await appWindow.close();
+                return;
+            }
             const pendingSynopsis = Object.values(useStoryStore.getState().workspaces)
                 .some(workspace => workspace.synopsisIsSaving);
             if (pendingSynopsis) {

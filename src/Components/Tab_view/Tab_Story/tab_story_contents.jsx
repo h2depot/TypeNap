@@ -28,7 +28,7 @@ import EmptyState from '../../EmptyState';
 import BackupPreview from '../../JSONBox/BackupPreview';
 import TemplateStackPicker from '../../Templates/TemplateStackPicker';
 
-export default function Tab_StoryContents({ story_name, workspace, isAddDialogOpen, setIsAddDialogOpen }) {
+export default function Tab_StoryContents({ story_name, workspace, isAddDialogOpen, setIsAddDialogOpen, isActive = true }) {
     const { t } = useTranslation();
     const { addTab, renameWorkTabs, removeWorkTabs } = useTabStore();
     const { getStoryInfo, deleteTxt, createTxt } = useFileStore();
@@ -363,7 +363,7 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
             </div>
 
             <TN_Dialog
-                isOpen={isDeleteDialogOpen}
+                isOpen={isActive && isDeleteDialogOpen}
                 onClose={() => {
                     setIsDeleteDialogOpen(false);
                     setDeleteTarget(null);
@@ -393,7 +393,7 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
             </TN_Dialog>
 
             <TN_Dialog
-                isOpen={isAddDialogOpen}
+                isOpen={isActive && isAddDialogOpen}
                 onClose={() => {
                     if (creatingContent) return;
                     setIsAddDialogOpen(false);
@@ -444,7 +444,7 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
             </TN_Dialog>
 
             <TN_Dialog
-                isOpen={isFileRenameDialogOpen}
+                isOpen={isActive && isFileRenameDialogOpen}
                 onClose={() => {
                     setIsFileRenameDialogOpen(false);
                     setRenameTargetFile("");
@@ -506,7 +506,7 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
             </TN_Dialog>
 
             <TN_Dialog
-                isOpen={isRestoreDialogOpen}
+                isOpen={isActive && isRestoreDialogOpen}
                 onClose={() => {
                     setIsRestoreDialogOpen(false);
                     setRestoreTargetFile("");

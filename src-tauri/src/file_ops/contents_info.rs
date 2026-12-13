@@ -7,6 +7,7 @@ pub enum ContentType {
     Character,
     World,
     Entity,
+    FlowViews,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,6 +32,7 @@ impl ContentType {
             Self::Character => "character",
             Self::World => "world",
             Self::Entity => "entity",
+            Self::FlowViews => "flowviews",
         }
     }
 

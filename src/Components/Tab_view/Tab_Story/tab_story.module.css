@@ -368,8 +368,18 @@
 
 .contentPane { flex: 1; min-width: 0; height: 100%; display: flex; }
 .contentPane[hidden] { display: none; }
+.flowPersistenceBody { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.flowPersistenceContent { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.flowPersistenceStatus { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex-shrink: 0; padding: 6px 12px; color: var(--tn-subtext); font-size: 12px; }
+.flowPersistenceStatus[role='alert'] { color: var(--theme-red, #a04940); }
+.flowPersistenceDetail { overflow-wrap: anywhere; }
+.flowPersistenceStatus button { cursor: pointer; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 6px; padding: 3px 8px; }
 .flowViewHost { display: flex; flex: 1; min-width: 0; min-height: 0; height: 100%; }
 .flowViewHost[hidden] { display: none; }
+.flowViewLoadingHost { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.flowViewLoadingHost[hidden] { display: none; }
+.flowViewContent { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.flowViewContent[data-loading='true'] { opacity: 0; }
 .flowViewError { margin: auto; padding: 24px; color: var(--tn-text); }
 
 .hideCoverText[aria-pressed="true"] { outline: 3px solid var(--tn-focus, #E8890D); outline-offset: 3px; }

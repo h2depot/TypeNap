@@ -7,6 +7,7 @@ import i18next from "./languageController";
 import { initializationErrorMessage, normalizeInitializationError } from "./initializerInterface";
 import { withImageReferenceWrite } from './imageReferenceWrites.js';
 import { normalizeImagePath } from '../utils/imagePaths.js';
+import { withFlowStoryMutation } from '../Components/FlowDesignSystem/flowPersistence.js';
 
 const showErrorToast = (message, error) => {
     useToastStore.getState().addToast(i18next.t("common.errorWithDetail", { message, error: String(error) }), "error");
@@ -173,7 +174,7 @@ export const useFileStore = create((set, get) => ({
         }
     },
 
-    deleteStory: async (storyName) => {
+    deleteStory: (storyName) => withFlowStoryMutation(storyName, async () => {
         try {
             await invoke("delete_story", { storyName });
             await useStatsStore.getState().removeRecentFilesByStory(storyName);
@@ -183,9 +184,9 @@ export const useFileStore = create((set, get) => ({
             console.error("Failed to delete story:", error);
             throw error;
         }
-    },
+    }, { remove: true }),
 
-    duplicateStory: (storyName) => withImageReferenceWrite(async () => {
+    duplicateStory: (storyName) => withFlowStoryMutation(storyName, () => withImageReferenceWrite(async () => {
         try {
             const created = normalizeStoryInfo(await invoke('duplicate_story', { storyName }));
             await get().fetchStoryList();
@@ -196,7 +197,7 @@ export const useFileStore = create((set, get) => ({
             showErrorToast(operationFailed('duplicateStory'), error);
             throw error;
         }
-    }),
+    })),
 
     duplicateContent: (value) => withImageReferenceWrite(async () => {
         try {
@@ -212,7 +213,7 @@ export const useFileStore = create((set, get) => ({
         }
     }),
 
-    renameStory: async (oldStoryName, newStoryName) => {
+    renameStory: (oldStoryName, newStoryName) => withFlowStoryMutation(oldStoryName, async () => {
         try {
             await invoke("rename_story", { oldStoryName, newStoryName });
             try { await useStatsStore.getState().renameRecentStory(oldStoryName, newStoryName); }
@@ -224,7 +225,7 @@ export const useFileStore = create((set, get) => ({
             console.error("Failed to rename story:", error);
             throw error;
         }
-    },
+    }, { renameTo: newStoryName }),
 
     createTxt: async (input) => {
         try {

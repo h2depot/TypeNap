@@ -23,6 +23,7 @@ pub fn inspect(story_name: &str, path: &Path) -> Option<ContentsInfo> {
         "character" => ContentType::Character,
         "world" => ContentType::World,
         "entity" => ContentType::Entity,
+        "flowviews" => ContentType::FlowViews,
         _ => return None,
     };
     if path.extension()?.to_str()? != kind.extension() {
@@ -100,7 +101,8 @@ pub fn renamed_path(
     path_gate::validate_name(name)?;
     let old = resolve(root, info)?;
     for item in list(root, &info.story_name)? {
-        if item.name.trim().to_lowercase() == name.trim().to_lowercase()
+        if (item.content_type == ContentType::FlowViews) == (info.content_type == ContentType::FlowViews)
+            && item.name.trim().to_lowercase() == name.trim().to_lowercase()
             && parse_id(&item.access_id)? != parse_id(&info.access_id)?
         {
             return Err("Content already exists".into());

@@ -1,6 +1,6 @@
 .workspace {
     min-width: 0;
-    container-type: inline-size;
+    container: editor-settings / inline-size;
 }
 
 .editorLayout {
@@ -14,10 +14,26 @@
     grid-template-columns: minmax(0, 340px) minmax(180px, 1fr);
 }
 
+.previewOnly { grid-template-columns: minmax(0, 1fr); }
+
+.dialogType {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--tn-border-light);
+}
+
+.dialogFooter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.dialogFooter p { flex: 1 1 240px; margin: 0; color: var(--tn-subtext); font-size: 11px; line-height: 1.7; }
+.dialogFooter > button { flex-shrink: 0; margin-left: auto; }
+
 .detailsPanel {
     box-sizing: border-box;
     min-width: 0;
-    min-height: 308px;
     padding-left: 24px;
     border-left: 1px solid var(--tn-border-light);
 }
@@ -54,7 +70,7 @@
 .optionHint { font-size: 11px; line-height: 1.7; color: var(--tn-subtext); }
 .editorToggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
-@container (max-width: 600px) {
+@container editor-settings (max-width: 600px) {
     .editorLayout { grid-template-columns: minmax(0, 1fr); }
     .detailsPanel {
         min-height: 0;

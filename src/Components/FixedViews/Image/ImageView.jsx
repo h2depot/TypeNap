@@ -6,7 +6,7 @@ import { photoSource } from '../../../assets/photoImages.js';
 import { useImageStore } from '../../../store/imageStore';
 import { useAppSettings } from '../../../store/saving/appSettings';
 import { normalizeImagePath } from '../../../utils/imagePaths.js';
-import { TN_Button, TN_Dropdown, TN_IconButton, TN_TextField } from '../../TNDesignSystem';
+import { TN_Appear, TN_Button, TN_Dropdown, TN_IconButton, TN_TextField } from '../../TNDesignSystem';
 import { IMAGE_GAP, IMAGE_META_HEIGHT, layoutImages, selectImages } from './imageGallery.js';
 import { ImageDeleteDialog, ImagePreview, ImageRenameDialog } from './ImageDialogs.jsx';
 import EmptyState from '../../EmptyState';
@@ -33,6 +33,7 @@ export default function ImageView() {
     const [listError, setListError] = useState('');
     const [importError, setImportError] = useState('');
     const [dimensions, setDimensions] = useState(_cachedDimensions);
+    const [loadedPaths, setLoadedPaths] = useState(() => new Set());
     const [galleryWidth, setGalleryWidth] = useState(_cachedWidth);
     const [previewImage, setPreviewImage] = useState(null);
     const [selectedPaths, setSelectedPaths] = useState(() => new Set());
@@ -185,14 +186,18 @@ export default function ImageView() {
         }
     };
 
-    const recordSize = (path, size) => setDimensions(current => {
-        const previous = current[path];
-        if (previous?.width === size.width && previous?.height === size.height && previous?.failed === size.failed) return current;
-        const next = { ...current, [path]: size };
-        // Persist to module cache so re-mounts can skip re-measuring already-loaded images.
-        _cachedDimensions = next;
-        return next;
-    });
+    const recordSize = (path, size) => {
+        setDimensions(current => {
+            const previous = current[path];
+            if (previous?.width === size.width && previous?.height === size.height && previous?.failed === size.failed) return current;
+            const next = { ...current, [path]: size };
+            // Persist to module cache so re-mounts can skip re-measuring already-loaded images.
+            _cachedDimensions = next;
+            return next;
+        });
+        // Dimensions can be cached across mounts; wait for this mount's image load too.
+        setLoadedPaths(current => current.has(path) ? current : new Set(current).add(path));
+    };
 
     const importImages = async () => {
         if (operation.current) return;
@@ -272,11 +277,14 @@ export default function ImageView() {
         </div>}
         <div ref={gallery} className={`${styles.gallery} ${selectionMode ? styles.selectionMode : ''}`} role="list" aria-label={t('navigation.images')} aria-busy={loading || deleting}
             style={{ height: layout.height, '--image-meta-height': `${IMAGE_META_HEIGHT}px`, '--image-gap': `${IMAGE_GAP}px` }}>
-            {layout.items.map(({ image, x, y, width, height, imageHeight }) => {
+            {layout.items.map(({ image, x, y, width, height, imageHeight }, index) => {
                 const size = dimensions[image.path];
+                const ready = loadedPaths.has(image.path) || Boolean(size?.failed);
                 const selected = selectedPaths.has(image.path);
                 const selectable = image.kind === 'user';
-                return <div key={image.path} role="listitem" className={`${styles.item} ${selected ? styles.selected : ''}`} style={{ width, height, left: x, top: y }}>
+                return <TN_Appear key={image.path} ready={ready} index={index} role="listitem"
+                    className={`${styles.item} ${selected ? styles.selected : ''}`}
+                    style={{ width, height, left: x, top: y }}>
                     <button type="button" className={styles.card} disabled={busy}
                         onClick={() => selectionMode && selectable ? toggleImage(image) : setPreviewImage(image)}
                         aria-label={t(selectionMode && selectable ? (selected ? 'imageLibrary.deselectImage' : 'imageLibrary.selectImage') : 'imageLibrary.openPreview', { name: image.name })}>
@@ -300,7 +308,7 @@ export default function ImageView() {
                             aria-label={t(selected ? 'imageLibrary.deselectImage' : 'imageLibrary.selectImage', { name: image.name })} />
                         <span className={styles.checkMark} aria-hidden="true"><Check size={18} /></span>
                     </label>}
-                </div>;
+                </TN_Appear>;
             })}
         </div>
         {!loading && !listError && visibleImages.length === 0 && <EmptyState

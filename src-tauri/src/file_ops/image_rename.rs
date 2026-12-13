@@ -102,25 +102,12 @@ pub fn normalize_object_references(app_data: &Path, value: &mut Value) -> Result
 }
 
 fn replace_fields(app_data: &Path, value: &mut Value, old: &str, new: &str) -> bool {
-    let mut changed = false;
-    if let Some(cover) = value.get_mut("cover") {
-        if cover
-            .as_str()
-            .is_some_and(|path| refers_to(app_data, path, old))
-        {
-            *cover = Value::String(new.into());
-            changed = true;
-        }
-    }
-    if let Some(images) = value.get_mut("imagePaths").and_then(Value::as_array_mut) {
-        for image in images {
-            if image
-                .as_str()
-                .is_some_and(|path| refers_to(app_data, path, old))
-            {
-                *image = Value::String(new.into());
-                changed = true;
-            }
+    let mut pointers = Vec::new();
+    image_pointers(app_data, value, old, "", &mut pointers);
+    let changed = !pointers.is_empty();
+    for pointer in pointers {
+        if let Some(image) = value.pointer_mut(&pointer) {
+            *image = Value::String(new.into());
         }
     }
     changed
@@ -645,7 +632,7 @@ fn scan_directory(app_data: &Path, directory: &Path, scope: Scope, result: &mut 
                 if json
                     && (name == "story_metadata.json"
                         || matches!(scope, Scope::ActiveBackup | Scope::DeletedBackup)
-                        || ["character_", "world_", "entity_"]
+                        || ["character_", "world_", "entity_", "flowviews_"]
                             .iter()
                             .any(|prefix| name.starts_with(prefix)))
                 {
@@ -722,6 +709,90 @@ fn image_pointers(
     prefix: &str,
     pointers: &mut Vec<String>,
 ) {
+    if let Some(items) = value.as_array() {
+        for (index, item) in items.iter().enumerate() {
+            image_pointers(
+                app_data,
+                item,
+                old_path,
+                &format!("{prefix}/{index}"),
+                pointers,
+            );
+        }
+        return;
+    }
+    if let Some(views) = value.get("views").filter(|_| value["schemaVersion"] == 1) {
+        image_pointers(
+            app_data,
+            views,
+            old_path,
+            &format!("{prefix}/views"),
+            pointers,
+        );
+    }
+    if let Some(document) = value
+        .get("document")
+        .filter(|_| matches!(value["type"].as_str(), Some("graph" | "tabular")))
+    {
+        image_pointers(
+            app_data,
+            document,
+            old_path,
+            &format!("{prefix}/document"),
+            pointers,
+        );
+    }
+    if let Some(nodes) = value.get("nodes").and_then(Value::as_array) {
+        for (i, node) in nodes.iter().enumerate() {
+            image_pointers(
+                app_data,
+                &node["data"],
+                old_path,
+                &format!("{prefix}/nodes/{i}/data"),
+                pointers,
+            );
+        }
+    }
+    if value["schemaVersion"] == 2 {
+        image_pointers(
+            app_data,
+            &value["data"],
+            old_path,
+            &format!("{prefix}/data"),
+            pointers,
+        );
+    }
+    if let Some(rows) = value.get("rows").and_then(Value::as_array) {
+        for (i, row) in rows.iter().enumerate() {
+            if row["kind"] == "element" {
+                image_pointers(
+                    app_data,
+                    &row["element"]["data"],
+                    old_path,
+                    &format!("{prefix}/rows/{i}/element/data"),
+                    pointers,
+                );
+            }
+        }
+    }
+    if value.get("position").is_some() && value.get("type").is_some() {
+        image_pointers(
+            app_data,
+            &value["data"],
+            old_path,
+            &format!("{prefix}/data"),
+            pointers,
+        );
+    }
+    if value["kind"] == "element" {
+        image_pointers(
+            app_data,
+            &value["element"]["data"],
+            old_path,
+            &format!("{prefix}/element/data"),
+            pointers,
+        );
+    }
     if value
         .get("cover")
         .and_then(Value::as_str)
@@ -769,7 +840,7 @@ fn backup_pointers(
         .and_then(Value::as_str)
         .or_else(|| path.file_stem().and_then(|name| name.to_str()))
         .unwrap_or_default();
-    if !["character_", "world_", "entity_"]
+    if !["character_", "world_", "entity_", "flowviews_"]
         .iter()
         .any(|prefix| name.starts_with(prefix))
     {
@@ -801,7 +872,7 @@ fn backup_pointers(
                             .get("file_name")
                             .and_then(Value::as_str)
                             .is_some_and(|name| {
-                                ["character_", "world_", "entity_"]
+                                ["character_", "world_", "entity_", "flowviews_"]
                                     .iter()
                                     .any(|prefix| name.starts_with(prefix))
                             });
@@ -832,6 +903,41 @@ fn backup_pointers(
                 let Some(patch_value) = patch.get("value") else {
                     continue;
                 };
+                if name.starts_with("flowviews_") {
+                    if let Some(target) = patch
+                        .get("path")
+                        .and_then(Value::as_str)
+                        .filter(|path| flow_image_path(path))
+                    {
+                        if target.ends_with("/imagePaths") {
+                            if let Some(images) = patch_value.as_array() {
+                                array_pointers(
+                                    app_data,
+                                    images,
+                                    &result.old_path,
+                                    &location,
+                                    pointers,
+                                );
+                            }
+                        } else if target.contains("/imagePaths/") {
+                            if patch_value
+                                .as_str()
+                                .is_some_and(|value| refers_to(app_data, value, &result.old_path))
+                            {
+                                pointers.push(location);
+                            }
+                        } else {
+                            image_pointers(
+                                app_data,
+                                patch_value,
+                                &result.old_path,
+                                &location,
+                                pointers,
+                            );
+                        }
+                    }
+                    continue;
+                }
                 match patch.get("path").and_then(Value::as_str) {
                     Some("") => {
                         image_pointers(app_data, patch_value, &result.old_path, &location, pointers)
@@ -854,6 +960,49 @@ fn backup_pointers(
             }
         }
     }
+}
+
+// Only schema paths leading to view images, excluding free-form custom properties.
+fn flow_image_path(path: &str) -> bool {
+    if path.is_empty() {
+        return true;
+    }
+    let parts: Vec<_> = path.trim_start_matches('/').split('/').collect();
+    [
+        vec![
+            "views",
+            "#",
+            "document",
+            "nodes",
+            "#",
+            "data",
+            "imagePaths",
+            "#",
+        ],
+        vec![
+            "views",
+            "#",
+            "document",
+            "data",
+            "rows",
+            "#",
+            "element",
+            "data",
+            "imagePaths",
+            "#",
+        ],
+    ]
+    .iter()
+    .any(|shape| {
+        parts.len() <= shape.len()
+            && parts.iter().zip(shape).all(|(part, expected)| {
+                if *expected == "#" {
+                    part.parse::<usize>().is_ok()
+                } else {
+                    part == expected
+                }
+            })
+    })
 }
 
 #[cfg(test)]
@@ -925,6 +1074,51 @@ mod tests {
             .iter()
             .all(|reference| !reference.pointer.contains("notes")
                 && !reference.pointer.contains("synopsis")));
+    }
+
+    #[test]
+    fn flow_view_images_and_nested_backup_patches_follow_image_renames() {
+        let fixture = Fixture::new();
+        let old = fixture.image();
+        fs::create_dir_all(fixture.0.join("TypeNap_Library/Story")).unwrap();
+        let mut views = serde_json::json!([{"id":"graph","type":"graph","name":"GraphMap","document":{"schemaVersion":1,"nodes":[{"id":"n","type":"world","position":{"x":0,"y":0},"data":{"name":"World","imagePaths":[old],"summary":old}}],"edges":[]}}]);
+        let library = fixture.0.join("TypeNap_Library");
+        assert!(super::super::flow_views::save_at(&library, "Story", 0, views.clone()).is_ok());
+        views[0]["document"]["nodes"][0]["data"]["imagePaths"] = serde_json::json!([]);
+        assert!(super::super::flow_views::save_at(&library, "Story", 1, views.clone()).is_ok());
+        views[0]["document"]["nodes"][0]["data"]["imagePaths"] = serde_json::json!([old]);
+        assert!(super::super::flow_views::save_at(&library, "Story", 2, views).is_ok());
+        let result = execute(&fixture.0, "photo.png", "flow-renamed.png", || Ok(())).unwrap();
+        let loaded = super::super::flow_views::load_at(&library, "Story")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            loaded["views"][0]["document"]["nodes"][0]["data"]["imagePaths"][0],
+            result.new_path
+        );
+        assert_eq!(
+            loaded["views"][0]["document"]["nodes"][0]["data"]["summary"],
+            old
+        );
+        let record = super::super::content_path::list(&library, "Story")
+            .unwrap()
+            .into_iter()
+            .find(|i| i.content_type == super::super::contents_info::ContentType::FlowViews)
+            .unwrap();
+        let history = super::super::backup_manager::get_backup_history_at(
+            &library,
+            &fixture.0.join("Backup/Alive"),
+            &record,
+        )
+        .unwrap();
+        assert_eq!(history.len(), 3);
+        for index in [0, 2] {
+            let value: Value = serde_json::from_str(&history[index].content).unwrap();
+            assert_eq!(
+                value["views"][0]["document"]["nodes"][0]["data"]["imagePaths"][0],
+                result.new_path
+            );
+        }
     }
 
     #[test]

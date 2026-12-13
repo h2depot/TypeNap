@@ -201,7 +201,7 @@ pub(crate) fn prepare_duplicate_story_info(
     info.last_update = info.created_at;
     (info.chapters, info.char_cnt) =
         collect_story_chapters(&path_gate::story_dir(staging_library, name)?);
-    info.contents = super::content_path::list(staging_library, name)?;
+    info.contents = super::content_path::list(staging_library, name)?.into_iter().filter(|info| info.content_type != ContentType::FlowViews).collect();
     write_story_info(staging_library, &info)
 }
 
@@ -223,7 +223,7 @@ pub(crate) fn sync_story_info_in_library(
     let (chapters, char_cnt) = collect_story_chapters(&story_path);
     let mut story_info = read_story_info(&library_path, story_name);
 
-    let contents = super::content_path::list(&library_path, story_name)?;
+    let contents = super::content_path::list(&library_path, story_name)?.into_iter().filter(|info| info.content_type != ContentType::FlowViews).collect::<Vec<_>>();
     let changed = story_info.chapters != chapters
         || story_info.char_cnt != char_cnt
         || story_info.contents != contents;
@@ -512,6 +512,7 @@ fn is_expected_scan_file(
 
     if path.starts_with(necropolis_path) {
         return path.extension().and_then(|extension| extension.to_str()) == Some("txt")
+            || super::content_path::inspect("", path).is_some()
             || path
                 .file_name()
                 .and_then(|name| name.to_str())

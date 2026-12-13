@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { Sun, Moon, OS, WallPaper, Languages, Search, Check, PaintPalette, Speaker } from '../../../../assets/IconList';
-import { SettingsListView, SettingsRow, SettingsSelect, SettingsToggle } from "../shared/SettingsListView";
+import { SettingsField, SettingsListView, SettingsRow, SettingsSelect, SettingsToggle } from "../shared/SettingsListView";
 import TN_Slider from '../../../TNDesignSystem/TN_Slider';
 import BackgroundDialog from "./background_dialog";
 import AccentColorDialog from './accent_color_dialog';
@@ -83,15 +83,20 @@ export default function GeneralSettings() {
 
             <SettingsListView title={t('settings.generalSound.title')}>
                 <SettingsRow icon={<Speaker size={20} />} title={t('settings.generalSound.enabled')}
-                    control={<SettingsToggle label={t('settings.generalSound.enabled')} isOn={settings.generalSoundEnabled ?? true}
-                        onToggle={() => updateSetting('generalSoundEnabled', !(settings.generalSoundEnabled ?? true))} />} />
-                <SettingsRow icon={<Speaker size={20} />} title={t('settings.generalSound.volume')}
-                    control={<div className={styles.rangeControl}>
-                        <div className={styles.sliderWrap}><TN_Slider min={0} max={100} value={settings.generalSoundVolume ?? 100}
-                            scale={0.7} aria-label={t('settings.generalSound.volume')}
-                            onChange={value => updateSetting('generalSoundVolume', value)} /></div>
-                        <output>{settings.generalSoundVolume ?? 100}<span>%</span></output>
-                    </div>} />
+                    fields={<>
+                        <SettingsField label={t('settings.design.playSound')}>
+                            <SettingsToggle label={t('settings.generalSound.enabled')} isOn={settings.generalSoundEnabled ?? true}
+                                onToggle={() => updateSetting('generalSoundEnabled', !(settings.generalSoundEnabled ?? true))} />
+                        </SettingsField>
+                        <SettingsField label={t('settings.design.volume')}>
+                            <div className={styles.rangeControl}>
+                                <div className={styles.sliderWrap}><TN_Slider min={0} max={100} value={settings.generalSoundVolume ?? 100}
+                                    scale={0.7} aria-label={t('settings.generalSound.volume')}
+                                    onChange={value => updateSetting('generalSoundVolume', value)} /></div>
+                                <output>{settings.generalSoundVolume ?? 100}<span>%</span></output>
+                            </div>
+                        </SettingsField>
+                    </>} />
             </SettingsListView>
 
             <SettingsListView title={t("settings.design.languageSearch")}>

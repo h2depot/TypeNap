@@ -10,13 +10,12 @@
     padding: 24px clamp(16px, 3vw, 48px);
     overflow-y: auto;
     color: var(--tn-text, #232B69);
-    background: var(--light-base, #E5E5E5);
+    background: transparent;
     font-family: var(--font-family-ui, sans-serif);
 }
 
 .architecture[data-theme='dark'] {
     color: var(--tn-text, #D4CFBF);
-    background: var(--dark-base, #1A1A1A);
 }
 
 .toolbar {

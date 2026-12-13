@@ -6,6 +6,7 @@ import { useToastStore } from "./toastStore";
 import { useStatsStore } from "./saving/stats";
 import { useAppSettings } from "./saving/appSettings";
 import i18next from "./languageController";
+import { flushFlowStory } from '../Components/FlowDesignSystem/flowPersistence.js';
 
 const updateRecentTabs = (tabsList) => {
     if (useAppSettings.getState().settings.SavingTab !== "On") return;
@@ -117,7 +118,14 @@ export const useTabStore = create((set, get) => ({
         }
     },
 
-    closeTab: (indexToClose) => {
+    closeTab: async (indexToClose) => {
+        const closingTab = get().tabsList[indexToClose];
+        if (!closingTab) return;
+        if (closingTab.type === 'story') {
+            try { await flushFlowStory(closingTab.props.story_name); }
+            catch (error) { useToastStore.getState().addToast(i18next.t('story.views.persistence.closeFailed'), 'error'); return; }
+            indexToClose = get().tabsList.findIndex(tab => tab.id === closingTab.id);
+        }
         const { tabsList, selectedIndex } = get();
 
         if (!Number.isInteger(indexToClose) || !tabsList[indexToClose]) return;

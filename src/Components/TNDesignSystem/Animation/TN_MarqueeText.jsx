@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import styles from "./TN_MarqueeText.module.css";
 
-/** Scroll overflowing text on hover. `enabled` accepts a caller's boolean
+/** Scroll overflowing text on hover without moving text that fits. `enabled` accepts a caller's boolean
  * expression; mark a containing element with `data-marquee-trigger` to make
  * hovering/focusing that whole element activate the text as well.
  * `speed` is CSS pixels per second, and `gap` is the space between copies.

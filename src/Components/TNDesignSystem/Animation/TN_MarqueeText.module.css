@@ -1,3 +1,4 @@
+/* Only overflowing, enabled text scrolls on hover or the configured focus trigger. */
 .root {
     position: relative;
     display: block;

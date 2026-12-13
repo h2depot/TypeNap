@@ -7,7 +7,7 @@ use super::{
 };
 use crate::utils::path_gate;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs,
     io::Write,
     path::{Path, PathBuf},
@@ -156,6 +156,9 @@ fn duplicate_content_at(
     backup: &Path,
     input: &ContentsInfo,
 ) -> Result<ContentsInfo, String> {
+    if input.content_type == ContentType::FlowViews {
+        return Err("Duplicate views through the view catalog".into());
+    }
     if !fs::symlink_metadata(path_gate::story_dir(library, &input.story_name)?)
         .map_err(|e| e.to_string())?
         .file_type()
@@ -274,11 +277,16 @@ fn duplicate_story_at(
     copy_tree(&source, &staged_story)?;
     let staged_backup = stage.0.join("Backup");
     fs::create_dir_all(staged_backup.join(&name)).map_err(|e| e.to_string())?;
-    for old in content_path::list(library, original)? {
+    let originals = content_path::list(library, original)?;
+    let ids: HashMap<_, _> = originals
+        .iter()
+        .map(|info| (info.access_id.clone(), Uuid::new_v4().to_string()))
+        .collect();
+    for old in originals {
         let old_path = content_path::resolve(library, &old)?;
         let info = ContentsInfo {
             story_name: name.clone(),
-            access_id: Uuid::new_v4().to_string(),
+            access_id: ids[&old.access_id].clone(),
             ..old
         };
         let old_staged = staged_story.join(old_path.file_name().ok_or("Invalid source filename")?);
@@ -288,6 +296,22 @@ fn duplicate_story_at(
             &info.access_id,
         )?);
         fs::rename(old_staged, &new_staged).map_err(|e| e.to_string())?;
+        if info.content_type == ContentType::FlowViews {
+            use super::json_document::{
+                flow_views::{self, FlowViewsDocument},
+                JsonDocumentSpec,
+            };
+            let mut value =
+                serde_json::from_slice(&fs::read(&new_staged).map_err(|e| e.to_string())?)
+                    .map_err(|e| e.to_string())?;
+            FlowViewsDocument::validate(ContentType::FlowViews, &value)?;
+            flow_views::remap_copy(&mut value, &name, &ids);
+            atomic_file::write_text(
+                &new_staged,
+                &serde_json::to_string_pretty(&value).map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| e.to_string())?;
+        }
         baseline(&staged_backup, &info, &new_staged)?;
     }
     file_manager::prepare_duplicate_story_info(library, original, &stage.0, &name)?;
@@ -312,6 +336,25 @@ fn duplicate_story_at(
 mod tests {
     use super::*;
     use serde_json::{json, Value};
+
+    #[test]
+    fn story_copy_remaps_view_links_and_keeps_the_catalog_out_of_contents() {
+        let f = Fixture::new();
+        let linked = f.content(ContentType::Character);
+        let views = json!([{"id":"graph","type":"graph","name":"GraphMap","document":{"schemaVersion":1,"nodes":[{"id":"n","type":"character","position":{"x":0,"y":0},"data":{"name":"Original","contentsInfo":linked}}],"edges":[]}}]);
+        assert!(super::super::flow_views::save_at(&f.library(), "Story", 0, views).is_ok());
+        let copy = duplicate_story_at(&f.library(), &f.backup(), "Story").unwrap();
+        let metadata = serde_json::to_value(copy).unwrap();
+        let name = metadata["story_name"].as_str().unwrap();
+        assert_eq!(metadata["contents"].as_array().unwrap().len(), 1);
+        let loaded = super::super::flow_views::load_at(&f.library(), name)
+            .unwrap()
+            .unwrap();
+        let source = &loaded["views"][0]["document"]["nodes"][0]["data"]["contentsInfo"];
+        assert_eq!(source["story_name"], name);
+        assert_ne!(source["access_id"], linked.access_id);
+        assert_eq!(source["access_id"], metadata["contents"][0]["access_id"]);
+    }
 
     struct Fixture(PathBuf);
     impl Fixture {
