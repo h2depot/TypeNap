@@ -77,9 +77,7 @@ const TN_URLField = ({
         animate={{
           y: 0,
           scale: 1,
-          boxShadow: isFocused
-            ? '0 0 0 2px var(--tn-focus)'
-            : isHovered
+          boxShadow: isHovered
               ? 'var(--tn-shadow-input-focus)'
               : 'var(--tn-shadow-input)',
         }}
@@ -100,11 +98,11 @@ const TN_URLField = ({
         {/* Solid Border Background */}
         <div style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: borderColor, zIndex: 0, pointerEvents: 'none' }} />
 
-        {/* Accent Border Background (Fully covers the base on hover / focus) */}
+        {/* Accent Border Background (Fully covers the base on hover) */}
         <motion.div
           initial={false}
           animate={{
-            opacity: isFocused || isHovered ? 1 : 0
+            opacity: isHovered ? 1 : 0
           }}
           transition={{ duration: 0.25 }}
           style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: accentColor, zIndex: 0, pointerEvents: 'none' }}

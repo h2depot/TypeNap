@@ -1,54 +1,27 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { invoke } from '@tauri-apps/api/core';
 import { contentId, contentsInfo } from '../../../store/contentsInfo.js';
-import React, { useId, useState } from "react";
-import { EllipsisVertical, Page, User, Map, Entity, PageSearch, ArrowUpWideNarrow, ArrowDownWideNarrow } from '../../../assets/IconList';
-import styles from "./tab_story.module.css";
-import { useTabStore } from "../../../store/tabStore";
-import { useFileStore } from "../../../store/fileStore";
-import { useStoryStore } from "../../../store/storyStore";
-import { useTxtStore } from "../../../store/txtStore";
+import { useTabStore } from '../../../store/tabStore';
+import { useFileStore } from '../../../store/fileStore';
+import { useStoryStore } from '../../../store/storyStore';
+import { useTxtStore } from '../../../store/txtStore';
+import { useToastStore } from '../../../store/toastStore';
 import { duplicateContent } from '../../../store/duplication.js';
-import { useToastStore } from "../../../store/toastStore";
-import { useStatsStore } from "../../../store/saving/stats";
-import { invoke } from "@tauri-apps/api/core";
-import {
-    TN_Dialog,
-    TN_Button,
-    TN_Menu,
-    TN_ListView,
-    TN_ListItem,
-    TN_TextField,
-    TN_Dropdown,
-    TN_IconButton,
-    TN_Slider,
-} from "../../TNDesignSystem";
-import { useTranslation } from "react-i18next";
-import ContentTypeSelector from './ContentTypeSelector';
-import ContentTypeFilter from '../../ContentTypeFilter';
-import EmptyState from '../../EmptyState';
+import { TN_Dialog, TN_Button, TN_TextField, TN_Dropdown, TN_Slider } from '../../TNDesignSystem';
 import BackupPreview from '../../JSONBox/BackupPreview';
-import TemplateStackPicker from '../../Templates/TemplateStackPicker';
+import styles from './tab_story.module.css';
 
-export default function Tab_StoryContents({ story_name, workspace, isAddDialogOpen, setIsAddDialogOpen, isActive = true, onOpenContent, onCreated }) {
+// Both file lists and the navigation use the same operations and confirmations.
+export default function useStoryContentActions({ story_name, workspace, isActive }) {
     const { t } = useTranslation();
-    const { addTab, renameWorkTabs, removeWorkTabs } = useTabStore();
-    const { getStoryInfo, deleteTxt, createTxt } = useFileStore();
+    const { renameWorkTabs, removeWorkTabs } = useTabStore();
+    const { getStoryInfo, deleteTxt } = useFileStore();
     const { updateStoryInfo } = useStoryStore();
-    const { stats, isReady: statsReady, updateInitialTemplateStack } = useStatsStore();
+    const files = workspace?.contentsList ?? [];
 
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
-    const [newFileName, setNewFileName] = useState("");
-    const [newContentType, setNewContentType] = useState('txt');
-    const templateIds = stats.initial_template_stacks?.[newContentType] ?? [];
-    const setTemplateIds = ids => {
-        void updateInitialTemplateStack(newContentType, ids).catch(error => {
-            console.error('Failed to save initial template stack', error);
-            useToastStore.getState().addToast(t('notice.statsSaveFailed'), 'error');
-        });
-    };
-    const [creatingContent, setCreatingContent] = useState(false);
-    const newContentTypeLabel = { txt: 'Text', character: 'Character', world: 'World', entity: 'Entity' }[newContentType];
-
     const [isFileRenameDialogOpen, setIsFileRenameDialogOpen] = useState(false);
     const [renameTargetFile, setRenameTargetFile] = useState("");
     const [editFileName, setEditFileName] = useState("");
@@ -60,31 +33,6 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
     const [restoreGenerationIndex, setRestoreGenerationIndex] = useState(0);
     const [restoreSliderValue, setRestoreSliderValue] = useState(0);
 
-    const [searchQuery, setSearchQuery] = useState("");
-    const [contentTypeFilter, setContentTypeFilter] = useState('all');
-    const [sortBy, setSortBy] = useState("title");
-    const [isAscending, setIsAscending] = useState(true);
-    const sortOptions = [
-        { value: "title", label: t("story.files.sort.title") },
-        { value: "order", label: t("story.files.sort.order") },
-    ];
-    const files = (workspace.contentsList ?? []).filter((info) => ["txt", "character", "world", "entity"].includes(info.content_type));
-    const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
-    const hasActiveFilters = normalizedSearchQuery !== '' || contentTypeFilter !== 'all';
-    const visibleFiles = files
-        .map((info, index) => ({ ...info, title: info.name, index }))
-        .filter(info => contentTypeFilter === 'all' || info.content_type === contentTypeFilter)
-        .filter(({ title }) => title.toLocaleLowerCase().includes(normalizedSearchQuery))
-        .sort((a, b) => {
-            const comparison = sortBy === "order"
-                ? a.index - b.index
-                : a.title.localeCompare(b.title);
-            return isAscending ? comparison : -comparison;
-        });
-    const normalizedNewFileName = newFileName.trim().toLocaleLowerCase();
-    const newFileNameExists = normalizedNewFileName !== "" && files.some((info) => (
-        info.name.trim().toLocaleLowerCase() === normalizedNewFileName
-    ));
     const normalizedRename = editFileName.trim().toLowerCase();
     const renameNameExists = normalizedRename !== '' && files.some(info => (
         contentId(info) !== contentId(renameTargetFile) && info.name.trim().toLowerCase() === normalizedRename
@@ -105,30 +53,6 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
             updateStoryInfo(story_name, storyInfo);
         } catch (error) {
             console.error("Deletion failed", error);
-        }
-    };
-
-    const handleCreateTxt = async (e) => {
-        if (e) e.preventDefault();
-        if (creatingContent || !['txt', 'character', 'world', 'entity'].includes(newContentType) || newFileName.trim() === "" || newFileNameExists) return;
-        setCreatingContent(true);
-        try {
-            const created = newContentType !== 'txt'
-                ? await invoke("create_document_json", { input: { story_name, name: newFileName.trim(), content_type: newContentType }, templateIds })
-                : await createTxt({ story_name, name: newFileName, content_type: "txt" });
-            setIsAddDialogOpen(false);
-            setNewFileName("");
-
-            const storyInfo = await getStoryInfo(story_name);
-            updateStoryInfo(story_name, storyInfo);
-
-            if (onCreated) onCreated(created);
-            else addTab('work', created.name, { ...created, title: created.name });
-        } catch (error) {
-            console.error("Content creation failed", error);
-            useToastStore.getState().addToast(String(error), "error");
-        } finally {
-            setCreatingContent(false);
         }
     };
 
@@ -251,118 +175,34 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
         }
     };
 
-    return (
-        <>
-            <div className={styles.mainContent}>
-                <div className={styles.contentsControls}>
-                    <div className={styles.contentsSearchField}>
-                        <TN_TextField
-                            value={searchQuery}
-                            onChange={(e) => setSearchQuery(e.target.value)}
-                            placeholder={t("story.files.searchPlaceholder")}
-                            aria-label={t("story.files.searchPlaceholder")}
-                            icon={<PageSearch size={18} />}
-                            borderRadius="10px"
-                        />
-                    </div>
-                    <ContentTypeFilter value={contentTypeFilter} onChange={setContentTypeFilter} />
-                    <div className={styles.contentsSortControls}>
-                        <TN_Dropdown
-                            options={sortOptions}
-                            value={sortBy}
-                            onChange={setSortBy}
-                            placeholder={t("library.sort.placeholder")}
-                        />
-                        <TN_IconButton
-                            icon={isAscending ? <ArrowUpWideNarrow size={20} /> : <ArrowDownWideNarrow size={20} />}
-                            onClick={() => setIsAscending((ascending) => !ascending)}
-                            variant="secondary"
-                            aria-label={t(isAscending ? "library.sort.ascending" : "library.sort.descending")}
-                        />
-                    </div>
-                </div>
-                {hasActiveFilters && <div className={styles.contentsResultRow}>
-                    <div className={styles.contentsResultCount} role="status">
-                        {t("story.files.resultCount", { count: visibleFiles.length, total: files.length })}
-                    </div>
-                </div>}
-                <div className={styles.listScrollArea}>
-                    {visibleFiles.length > 0 && <TN_ListView maxWidth="100%">
-                        {visibleFiles.map((info) => (
-                            <TN_ListItem
-                                key={info.access_id}
-                                icon={React.createElement({ txt: Page, character: User, world: Map, entity: Entity }[info.content_type], { size: 20 })}
-                                title={info.name}
-                                description={{ txt: "Text", character: "Character", world: "World", entity: "Entity" }[info.content_type]}
-                                onClick={() => onOpenContent ? onOpenContent(info) : addTab('work', info.name, { story_name: info.story_name, name: info.name, access_id: info.access_id, content_type: info.content_type, title: info.name })}
-                                control={
-                                    <TN_Menu
-                                        trigger={
-                                            <button
-                                                style={{
-                                                    background: 'none',
-                                                    border: 'none',
-                                                    color: 'var(--tn-subtext)',
-                                                    cursor: 'pointer',
-                                                    display: 'flex',
-                                                    alignItems: 'center',
-                                                    justifyContent: 'center',
-                                                    padding: '8px',
-                                                    borderRadius: '50%',
-                                                    transition: 'background-color 0.2s ease',
-                                                }}
-                                                onMouseEnter={(e) => {
-                                                    e.currentTarget.style.backgroundColor = 'var(--tn-hover-bg)';
-                                                }}
-                                                onMouseLeave={(e) => {
-                                                    e.currentTarget.style.backgroundColor = 'transparent';
-                                                }}
-                                            >
-                                                <EllipsisVertical size={18} />
-                                            </button>
-                                        }
-                                        items={[
-                                            {
-                                                label: t("story.actions.restoreBackup"),
-                                                onClick: () => handleOpenRestoreDialog(info)
-                                            },
-                                            {
-                                                label: t("common.rename"),
-                                                onClick: () => {
-                                                    setRenameTargetFile(info);
-                                                    setEditFileName(info.name);
-                                                    setIsFileRenameDialogOpen(true);
-                                                }
-                                            },
-                                            {
-                                                label: t("common.duplicate"),
-                                                onClick: () => duplicateContent(info).catch(error => {
-                                                    console.error('Content duplication failed', error);
-                                                })
-                                            },
-                                            {
-                                                label: t("common.delete"),
-                                                isDanger: true,
-                                                onClick: () => {
-                                                    setDeleteTarget(info);
-                                                    setIsDeleteDialogOpen(true);
-                                                }
-                                            }
-                                        ]}
-                                    />
-                                }
-                            />
-                        ))}
-                    </TN_ListView>}
-
-                    {visibleFiles.length === 0 && <EmptyState
-                        message={t(hasActiveFilters ? 'story.files.noResults' : 'story.files.empty')}
-                        actionLabel={t('story.files.clearFilters')}
-                        onAction={hasActiveFilters ? () => { setSearchQuery(''); setContentTypeFilter('all'); } : undefined}
-                    />}
-                </div>
-            </div>
-
+    return { menu: info => [
+            {
+                label: t("story.actions.restoreBackup"),
+                onClick: () => handleOpenRestoreDialog(info)
+            },
+            {
+                label: t("common.rename"),
+                onClick: () => {
+                    setRenameTargetFile(info);
+                    setEditFileName(info.name);
+                    setIsFileRenameDialogOpen(true);
+                }
+            },
+            {
+                label: t("common.duplicate"),
+                onClick: () => duplicateContent(info).catch(error => {
+                    console.error('Content duplication failed', error);
+                })
+            },
+            {
+                label: t("common.delete"),
+                isDanger: true,
+                onClick: () => {
+                    setDeleteTarget(info);
+                    setIsDeleteDialogOpen(true);
+                }
+            }
+        ], dialogs: <>
             <TN_Dialog
                 isOpen={isActive && isDeleteDialogOpen}
                 onClose={() => {
@@ -391,57 +231,6 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
                         {t("common.delete")}
                     </TN_Button>
                 </div>
-            </TN_Dialog>
-
-            <TN_Dialog
-                isOpen={isActive && isAddDialogOpen}
-                onClose={() => {
-                    if (creatingContent) return;
-                    setIsAddDialogOpen(false);
-                    setNewFileName("");
-                }}
-                title={t("story.files.createTitle")}
-                maxWidth="680px"
-                bodyStyle={{ padding: '24px clamp(20px, 4vw, 32px) 32px' }}
-                footer={<div className={styles.createDialogActions}>
-                    <TN_Button variant="secondary" disabled={creatingContent} onClick={() => {
-                        setIsAddDialogOpen(false);
-                        setNewFileName("");
-                    }}>{t("common.cancel")}</TN_Button>
-                    <TN_Button type="submit" form="new-content-form" variant="proceed"
-                        disabled={creatingContent || !['txt', 'character', 'world', 'entity'].includes(newContentType) || newFileName.trim() === "" || newFileNameExists}>
-                        {t(creatingContent ? "common.loading" : "common.create")}
-                    </TN_Button>
-                </div>}
-            >
-                <form id="new-content-form" onSubmit={handleCreateTxt} className={styles.createDialogForm}>
-                    <ContentTypeSelector value={newContentType} onChange={value => { if (!creatingContent) setNewContentType(value); }} />
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <label htmlFor="new-content-name" style={{
-                            fontSize: '14px',
-                            fontWeight: 'var(--font-weight-ui)',
-                            color: 'var(--tn-text)',
-                            opacity: 0.8
-                        }}>
-                            {t('story.contentTypes.nameLabel', { type: newContentTypeLabel })}
-                        </label>
-                        <TN_TextField
-                            id="new-content-name"
-                            value={newFileName}
-                            onChange={(e) => setNewFileName(e.target.value)}
-                            placeholder={t('story.contentTypes.namePlaceholder', { type: newContentTypeLabel })}
-                            autoFocus
-                        />
-                        {newFileNameExists && (
-                            <div style={{ color: "#d9534f", fontSize: "13px", fontWeight: 'var(--font-weight-ui)' }}>
-                                {t("story.files.duplicateName")}
-                            </div>
-                        )}
-                    </div>
-
-                    {isAddDialogOpen && newContentType !== 'txt' && <TemplateStackPicker contentType={newContentType} selected={templateIds} onChange={setTemplateIds} disabled={creatingContent || !statsReady} />}
-                </form>
             </TN_Dialog>
 
             <TN_Dialog
@@ -608,6 +397,5 @@ export default function Tab_StoryContents({ story_name, workspace, isAddDialogOp
                     </div>
                 )}
             </TN_Dialog>
-        </>
-    );
+    </> };
 }

@@ -21,7 +21,6 @@
 .cell, .padding { width: 100%; max-width: var(--heatmap-cell); height: var(--heatmap-cell); border-radius: 3px; box-sizing: border-box; }
 .cell { display: block; padding: 0; border: none; cursor: pointer; }
 .cell:hover { outline: 1px solid var(--tn-subtext); outline-offset: 1px; }
-.cell:focus-visible, .swatch:focus-visible { outline: 2px solid var(--tn-text, currentColor); outline-offset: 2px; }
 .swatch { display: block; width: var(--heatmap-cell); height: var(--heatmap-cell); border-radius: 3px; }
 .legend { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 12px; font-size: 11px; color: var(--tn-subtext); }
 .legend > span:first-child { margin-right: 4px; }

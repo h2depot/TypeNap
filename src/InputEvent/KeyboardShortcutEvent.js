@@ -5,6 +5,7 @@ import { useTabStore } from "../store/tabStore";
 import { useFileStore } from "../store/fileStore";
 import { useStoryStore } from "../store/storyStore";
 import { shortcuts, isShortcutAvailable } from "./shortcuts";
+import { flushFlowStory } from '../Components/FlowDesignSystem/flowPersistence.js';
 
 const dispatch = (name, detail) => window.dispatchEvent(new CustomEvent(name, { detail }));
 
@@ -35,6 +36,7 @@ export default function KeyboardShortcutEvent() {
             case 'closeTab': dispatch('request-close-tab', { index: state.selectedIndex }); break;
             case 'save':
                 if (!workspaceID && tab.type === 'story') {
+                    void flushFlowStory(tab.props.story_name).catch(error => console.error('Flow shortcut save failed', error));
                     dispatch('save-story-synopsis', { storyName: tab.props.story_name });
                 } else {
                     const { workspaces, saveContent } = useTxtStore.getState();

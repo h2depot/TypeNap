@@ -21,4 +21,3 @@
 .memo-resize--top-right { right: -4px; top: -4px; }
 .memo-resize--bottom-left { left: -4px; bottom: -4px; }
 .memo-resize--bottom-right { right: -4px; bottom: -4px; }
-.memo-resize:focus-visible { outline: 2px solid var(--memo-on); outline-offset: 2px; }

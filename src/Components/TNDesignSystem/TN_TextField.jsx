@@ -22,7 +22,6 @@ const TN_TextField = ({
 }) => {
   const theme = useTNTheme(themeOverride);
   const { t } = useTranslation();
-  const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const inputRef = useRef(null);
   const isSmall = size === 'small';
@@ -34,8 +33,6 @@ const TN_TextField = ({
   const placeholderColor = theme === 'light' ? 'rgba(35, 43, 105, 0.4)' : 'rgba(212, 207, 191, 0.4)';
 
   const accentColor = 'var(--tn-accent, #E8890D)';
-
-  const glowColor = 'color-mix(in srgb, var(--brand-accent) 40%, transparent)';
 
   const handleClear = () => {
     if (onChange) {
@@ -50,10 +47,7 @@ const TN_TextField = ({
     <div data-tn-ui style={{ width: width, position: 'relative' }}>
       <motion.div
         animate={{
-          y: isFocused ? -2 : 0,
-          boxShadow: isFocused
-            ? `0 8px 24px ${glowColor}`
-            : isHovered
+          boxShadow: isHovered
               ? (theme === 'light' ? '0 4px 12px rgba(0,0,0,0.08)' : '0 4px 12px rgba(0,0,0,0.25)')
               : (theme === 'light' ? '0 2px 6px rgba(0,0,0,0.05)' : '0 2px 6px rgba(0,0,0,0.15)'),
         }}
@@ -73,10 +67,11 @@ const TN_TextField = ({
         {/* Solid Border Background */}
         <div style={{ position: 'absolute', inset: 0, background: borderColor, zIndex: 0 }} />
 
-        {/* Accent Border Background (Fades in on hover / full on focus) */}
+        {/* Accent Border Background (Fades in on hover) */}
         <motion.div
+          initial={false}
           animate={{
-            opacity: isFocused ? 1 : isHovered ? 0.5 : 0
+            opacity: isHovered ? 0.5 : 0
           }}
           transition={{ duration: 0.25 }}
           style={{ position: 'absolute', inset: 0, background: accentColor, zIndex: 0 }}
@@ -114,8 +109,8 @@ const TN_TextField = ({
             onChange={onChange}
             placeholder={placeholder ?? t("common.inputPlaceholder")}
             disabled={disabled}
-            onFocus={(event) => { setIsFocused(true); onFocus?.(event); }}
-            onBlur={(event) => { setIsFocused(false); onBlur?.(event); }}
+            onFocus={onFocus}
+            onBlur={onBlur}
             style={{
               flex: 1,
               border: 'none',

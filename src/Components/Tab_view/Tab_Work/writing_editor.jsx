@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from "react";
 import styles from "./writingEditor.module.css";
 import TN_IconButton from "../../TNDesignSystem/TN_IconButton";
 import TN_Tooltip from "../../TNDesignSystem/TN_Tooltip";
-import { Search, Repeat, X, LeftArrow, DownArrow, UpArrow, Save } from '../../../assets/IconList';
+import { Search, Repeat, X, LeftArrow, DownArrow, UpArrow, Save, SaveProblem } from '../../../assets/IconList';
 import { useTranslation } from "react-i18next";
 
 import DefaultEditor from './TextBox_Default/textbox';
@@ -14,8 +14,9 @@ import { useSessionEditor } from './Shared/useSessionEditor';
 import { PlainStarterKit, PlainParagraph, PlainTextClipboard, PlainTextPlaceholder, textToDocument, documentToText } from './Shared/plainTextEditor';
 import { SearchHighlight, searchHighlightKey } from './Shared/searchHighlight';
 
-export default function WritingEditor({ workspaceId, title, content, onChangeContent, isTitleEdible = false, setIsTitleEdible, onRename, isSaved, onSaveClick, charLength, fontSize, settings = {} }) {
+export default function WritingEditor({ workspaceId, title, content, onChangeContent, isTitleEdible = false, setIsTitleEdible, onRename, isSaved, isSaving, saveError, onSaveClick, charLength, fontSize, settings = {} }) {
     const { t } = useTranslation();
+    const SaveIcon = saveError ? SaveProblem : Save;
     const placeholderRef = useRef('');
     placeholderRef.current = t('editor.bodyPlaceholder');
     const [isVertical, setIsVertical] = useState(false);
@@ -251,9 +252,11 @@ export default function WritingEditor({ workspaceId, title, content, onChangeCon
                     )}
                     <button
                         className={`${styles.saveStatus} ${isSaved ? styles.saved : styles.unsaved}`}
+                        disabled={isSaving}
+                        title={`${t('editor.save')} (Ctrl+S)`}
                         onClick={() => { void onSaveClick().catch(error => console.error('Document save failed', error)); }}
                     >
-                        <Save size={16} /> {t(isSaved ? "editor.saved" : "editor.unsaved")}
+                        <SaveIcon size={16} /> {t(isSaving ? 'jsonBox.saving' : saveError ? 'workspaceTree.saveFailed' : isSaved ? "editor.saved" : "editor.unsaved")}
                     </button>
                     {settings.specialEditor !== 'manuscript' && <TN_Tooltip content={t(isVertical ? "editor.writingMode.horizontal" : "editor.writingMode.vertical")} position="left">
                         <TN_IconButton

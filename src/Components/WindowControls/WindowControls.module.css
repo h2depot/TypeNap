@@ -49,7 +49,3 @@
     background: #c42b1c;
     color: white;
 }
-
-.button:focus-visible {
-    outline-offset: -3px !important;
-}

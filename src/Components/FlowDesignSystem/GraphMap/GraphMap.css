@@ -23,11 +23,6 @@
   font-family: inherit; font-size: 15px;
   -webkit-tap-highlight-color: transparent;
 }
-/* Pointer focus must not add a browser outline around the animated cards.
-   Keep :focus-visible available for keyboard navigation. */
-.graph-map .react-flow__node :focus:not(:focus-visible) {
-  outline: none;
-}
 .graph-map .react-flow__node-character,
 .graph-map .react-flow__node-entity,
 .graph-map .react-flow__node-memo,
@@ -54,7 +49,6 @@
 .graph-map .react-flow__node-memo:hover,
 .graph-map .react-flow__node-memo.dragging { z-index: 1002 !important; transition-delay: 0s; }
 .story-node__tip-actions { display: flex; align-items: center; gap: 8px; line-height: normal; }
-.story-node__tip-actions button:focus-visible { outline: 2px solid var(--brand-accent, #E8890D); outline-offset: 3px; }
 .graph-edge-label {
   position: absolute;
   pointer-events: all;
@@ -129,8 +123,5 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.graph-edge-menu button:focus-visible,
-.graph-edge-menu textarea:focus-visible,
-.graph-edge-comment:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
 .graph-map .react-flow__minimap { border: 1px solid var(--flow-border); border-radius: 10px; overflow: hidden; }
 @media (max-width: 600px) { .graph-map .react-flow__minimap { display: none; } }

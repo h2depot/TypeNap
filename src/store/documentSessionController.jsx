@@ -4,12 +4,13 @@ import { useTxtStore } from './txtStore';
 import { useAppSettings } from './saving/appSettings';
 import { useFileStore } from './fileStore';
 import { useStoryStore } from './storyStore';
+import { startDocumentAutosave } from './documentAutosave.js';
+import { flushAllFlowViews } from '../Components/FlowDesignSystem/flowPersistence.js';
 
-export async function saveDocumentSessions(storyName) {
+async function savePendingDocuments() {
     const state = useTxtStore.getState();
-    const dirty = Object.entries(state.workspaces).filter(([, doc]) => doc.isEdited && !doc.isLoading && !doc.loadError
-        && (!storyName || doc.story_name === storyName));
-    const results = await Promise.allSettled(dirty.map(([id]) => state.saveContent(id)));
+    const dirty = Object.entries(state.workspaces).filter(([, doc]) => doc.isEdited && !doc.isLoading && !doc.loadError);
+    const results = await Promise.allSettled(dirty.map(([id]) => state.saveContent(id, { silent: true, automatic: true })));
     const stories = [...new Set(dirty.map(([, doc]) => doc.story_name))];
     await Promise.allSettled(stories.map(async story => {
         const info = await useFileStore.getState().getStoryInfo(story);
@@ -19,15 +20,27 @@ export async function saveDocumentSessions(storyName) {
     if (failure) throw failure.reason;
 }
 
-// One autosave clock and battery listener for every document, regardless of host.
+// Shared sessions keep saving even when another tab or editor is visible.
 export default function DocumentSessionController() {
     useEffect(() => {
-        const save = () => { void saveDocumentSessions().catch(error => console.error('Autosave failed', error)); };
-        const interval = setInterval(() => { if (useAppSettings.getState().settings.autoSave !== false) save(); }, 5 * 60 * 1000);
+        const stopAutosave = startDocumentAutosave({ documents: useTxtStore, settings: useAppSettings,
+            save: async id => {
+                const doc = useTxtStore.getState().workspaces[id];
+                await useTxtStore.getState().saveContent(id, { silent: true, automatic: true });
+                if (doc) {
+                    const info = await useFileStore.getState().getStoryInfo(doc.story_name);
+                    useStoryStore.getState().updateStoryInfo(doc.story_name, info);
+                }
+            } });
+        const save = () => { void Promise.all([savePendingDocuments(), flushAllFlowViews({ automatic: true })])
+            .catch(error => console.error('Battery save failed', error)); };
         let active = true, unlisten;
-        listen('battery-low', () => { if (active && useAppSettings.getState().settings.batterySave !== false) save(); })
+        listen('battery-low', () => {
+            const { settings } = useAppSettings.getState();
+            if (active && settings.autoSave !== false && settings.batterySave !== false) save();
+        })
             .then(stop => { if (active) unlisten = stop; else stop(); }).catch(error => console.error('Battery listener failed', error));
-        return () => { active = false; clearInterval(interval); unlisten?.(); };
+        return () => { active = false; stopAutosave(); unlisten?.(); };
     }, []);
     return null;
 }

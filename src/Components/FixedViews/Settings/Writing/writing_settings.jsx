@@ -66,7 +66,7 @@ export default function WritingSettings() {
                         updateSetting("batterySave", nextValue);
                         addToast(t(nextValue ? "settings.batterySave.enabled" : "settings.batterySave.disabled"), "info");
                     }} />} />
-                <SettingsRow icon={<Timer size={20} />} title={t("settings.autoSave.title")} description={t("settings.autoSave.description")}
+                <SettingsRow icon={<Timer size={20} />} title={t("settings.autoSave.title")} description={t(settings.autoSave === false ? "settings.autoSave.manualDescription" : "settings.autoSave.description")}
                     control={<SettingsToggle label={t("settings.autoSave.title")} isOn={settings.autoSave ?? true} onToggle={() => {
                         const nextValue = !(settings.autoSave ?? true);
                         updateSetting("autoSave", nextValue);

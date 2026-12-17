@@ -58,7 +58,7 @@ export default function Architecture({ active = true, contents = [] }) {
     return <section className={styles.architecture} data-theme={theme} aria-label="アーキテクチャ">
         <header className={styles.toolbar}>
             <div className={styles.addMenu}>
-                <TN_DropdownMenu theme={theme}
+                <TN_DropdownMenu size="medium" theme={theme}
                     trigger={<TN_Button theme={theme} variant="proceed" size="small" borderRadius="10px"
                         disabled={!active || !!renaming} style={{ height: '36px', whiteSpace: 'nowrap' }}>
                         <Plus size={16} aria-hidden="true" />ノードを追加

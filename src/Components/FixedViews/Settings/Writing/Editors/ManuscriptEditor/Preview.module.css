@@ -58,8 +58,6 @@
     text-orientation: upright;
     caret-color: #35312b;
 }
-
-.outsideTitle:focus-visible { outline: 1px solid rgb(173 115 92 / 35%); outline-offset: 2px; }
 .outsideTitle::placeholder { color: rgb(53 49 43 / 55%); opacity: 1; }
 .outsideTitle::-webkit-scrollbar { display: none; }
 
@@ -78,11 +76,6 @@
         linear-gradient(110deg, #eadfc426, transparent 30%, #eadfc41a);
     box-shadow: 0 1px 3px rgb(0 0 0 / 8%), 0 4px 10px rgb(0 0 0 / 6%);
     transition: box-shadow 400ms ease;
-}
-
-.paper:focus-within {
-    z-index: 1;
-    box-shadow: 0 6px 14px rgb(0 0 0 / 26%), 0 22px 42px rgb(0 0 0 / 34%);
 }
 
 /* Always twenty square rows; fit the selected column count within the paper. */

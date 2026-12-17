@@ -240,11 +240,9 @@ html {
   box-sizing: border-box;
 }
 
-/* Keep control focus visible without drawing a ring around the writing surface. */
-button:focus-visible,
-[tabindex]:not([data-typenap-editor]):focus-visible {
-  outline: 2px solid var(--tn-focus) !important;
-  outline-offset: 3px;
+/* Focus changes interaction state without adding a browser-drawn frame. */
+:where(:focus) {
+  outline: none;
 }
 
 button,

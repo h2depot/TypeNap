@@ -7,6 +7,7 @@ import TN_IconButton from '../../TNDesignSystem/TN_IconButton.jsx'
 import { TN_ListView, TN_ListItem } from '../../TNDesignSystem/TN_ListView.jsx'
 import './GraphMapToolbar.css'
 import { contentTypeForNode, findContentNode } from './graphContent.js'
+import FlowSaveStatus from '../FlowSaveStatus.jsx'
 
 export const graphNodeOptions = [
   { type: 'character', label: 'キャラクター', Icon: User, width: 200 },
@@ -19,7 +20,7 @@ export const graphNodeOptions = [
 const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase()
 
 export default function GraphMapToolbar({ nodes, contents = [], onLocate, onAdd, ready, theme,
-  canUndo, canRedo, onUndo, onRedo }) {
+  canUndo, canRedo, onUndo, onRedo, persistence }) {
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const searchRef = useRef(null)
@@ -118,6 +119,7 @@ export default function GraphMapToolbar({ nodes, contents = [], onLocate, onAdd,
     </div>
     <div className="graph-toolbar__add">
       <TN_DropdownMenu
+        size="medium"
         theme={theme}
         trigger={<TN_Button theme={theme} variant="proceed" size="small" borderRadius="10px" disabled={!ready}
           style={{ height: '36px', whiteSpace: 'nowrap' }}><Plus size={16} aria-hidden="true" />Nodeを追加</TN_Button>}
@@ -149,5 +151,6 @@ export default function GraphMapToolbar({ nodes, contents = [], onLocate, onAdd,
         aria-label="やり直す" title="やり直す"
         disabled={!ready || !canRedo} onClick={onRedo} />
     </div>
+    <FlowSaveStatus state={persistence} theme={theme} />
   </div>
 }

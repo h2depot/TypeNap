@@ -4,7 +4,8 @@ import TerminateAppDialog from "../Components/Dialog/TerminateAppDialog";
 import { useTxtStore } from "./txtStore";
 import { useStoryStore } from "./storyStore";
 import i18next from "./languageController";
-import { flushAllFlowViews, pendingFlowViews } from '../Components/FlowDesignSystem/flowPersistence.js';
+import { flushAllFlowViews, pendingFlowViews, waitForFlowSaves } from '../Components/FlowDesignSystem/flowPersistence.js';
+import { useAppSettings } from './saving/appSettings';
 
 const unsavedWorkFiles = () => {
     const { workspaces } = useTxtStore.getState();
@@ -32,7 +33,15 @@ export default function AppTerminateController() {
                 if (active) await appWindow.close();
                 return;
             }
-            if (pendingFlowViews().length) {
+            if (pendingFlowViews({ savingOnly: true }).length) {
+                event.preventDefault(); flushing = true;
+                try { await waitForFlowSaves(); }
+                catch (error) { console.error('Failed to finish flow saves', error); }
+                finally { flushing = false; }
+                if (active) await appWindow.close();
+                return;
+            }
+            if (useAppSettings.getState().settings.autoSave !== false && pendingFlowViews().length) {
                 event.preventDefault(); flushing = true;
                 try { await flushAllFlowViews(); }
                 catch (error) {
@@ -59,7 +68,8 @@ export default function AppTerminateController() {
             const synopses = Object.entries(useStoryStore.getState().workspaces)
                 .filter(([, workspace]) => workspace.synopsisIsEdited)
                 .map(([name]) => `${name} / ${i18next.t('story.summary.synopsis')}`);
-            const unsavedFiles = [...unsavedWorkFiles(), ...synopses];
+            const unsavedFiles = [...unsavedWorkFiles(), ...synopses,
+                ...pendingFlowViews().map(story => `${story} / ${i18next.t('workspaceTree.title')}`)];
             if (unsavedFiles.length) {
                 event.preventDefault();
                 setFiles(unsavedFiles);

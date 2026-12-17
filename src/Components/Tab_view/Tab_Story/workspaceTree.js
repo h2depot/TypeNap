@@ -1,4 +1,7 @@
 // Navigation owns placement only. Document UUIDs and view IDs own the data.
+export const navigationName = (node, views) => node.kind === 'folder' ? node.name
+  : node.kind === 'content' ? node.contentsInfo.name : views.find(view => view.id === node.viewId)?.name ?? node.viewId
+
 export const resourceKey = node => node.kind === 'content' ? `content:${node.contentsInfo.access_id}`
   : node.kind === 'view' ? `view:${node.viewId}` : null
 

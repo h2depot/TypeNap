@@ -89,6 +89,8 @@ export default function DocumentEditorHost({ story_name, title, access_id, conte
             setIsTitleEdible={setIsTitleEdible}
             onRename={handleRename}
             isSaved={!workspace.isEdited}
+            isSaving={workspace.isSaving}
+            saveError={workspace.saveError}
             onSaveClick={handleSaveClick}
             charLength={charLength}
             fontSize={settings.fontSize}

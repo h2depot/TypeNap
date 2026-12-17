@@ -21,7 +21,6 @@
 .tabular[hidden] { display: none; }
 .tabular button, .tabular input, .tabular textarea { font-family: inherit; }
 .tabular button:disabled { cursor: default; }
-.tabular button:focus-visible, .tabular__scroll:focus-visible, .tabular__resize-handle:focus-visible { outline: 2px solid var(--tabular-focus) !important; outline-offset: -2px; }
 .tabular__toolbar { display: flex; flex-shrink: 0; align-items: center; flex-wrap: wrap; gap: 12px 20px; min-height: 76px; padding: 16px 20px; background: transparent; }
 .tabular__summary { display: inline-flex; align-items: center; gap: 8px; color: var(--tabular-muted); font-size: 12px; white-space: nowrap; }
 .tabular__toolbar-actions, .tabular__history { display: flex; align-items: center; gap: 10px; }
@@ -90,9 +89,11 @@
 .tabular__cell-editor { position: absolute; inset: 1px; display: flex; flex-direction: column; padding: 0; }
 .tabular-textarea { display: block; box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--tabular-line); border-radius: 10px; background: var(--tabular-paper); color: var(--tabular-ink); font-family: inherit; font-size: 13px; font-weight: 400; line-height: 24px; resize: none; overflow: auto; overscroll-behavior: auto; scrollbar-gutter: stable; }
 .tabular-textarea::placeholder { color: var(--tabular-muted); }
-.tabular-textarea:focus { border-color: var(--tabular-focus); outline: none; }
-.tabular__cell-editor > .tabular-textarea { flex: 1; min-height: 0; padding: 9px 11px 32px; border: 0; border-radius: 0; background: inherit; }
-.tabular__cell-body, .tabular__cell-editor > .tabular-textarea { font-family: var(--font-family-content); }
+.tabular__cell-editor-content { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.tabular__cell-input { box-sizing: border-box; height: 100%; overflow: auto; overscroll-behavior: auto; scrollbar-gutter: stable; padding: 9px 11px 32px; outline: none; color: inherit; font-size: 13px; font-weight: 400; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tabular__cell-input p { margin: 0; }
+.tabular__cell-input [data-placeholder]::before { content: attr(data-placeholder); float: left; height: 0; color: var(--tabular-muted); pointer-events: none; }
+.tabular__cell-body, .tabular__cell-input { font-family: var(--font-family-content); }
 .tabular__cell-tools { position: absolute; right: 4px; bottom: 4px; display: flex; }
 /* Blend the table's ending rules into its opaque paper color. Border images
    retain the real 1px borders; no masks, transparent fills or offset overlays. */

@@ -28,12 +28,6 @@
     --TN_hover-bg: rgba(35, 43, 105, 0.06);
 }
 
-.TN_book-cover-button:focus-visible {
-    outline: 2px solid var(--TN_hover-highlight);
-    outline-offset: 5px;
-    border-radius: 12px 18px 18px 12px;
-}
-
 .TN_book-item {
     display: inline-block;
     vertical-align: top;
@@ -54,10 +48,6 @@
     width: 96px;
     height: 136px;
     box-sizing: border-box;
-    border-radius: 6px 9px 9px 6px;
-}
-
-.TN_book-preview-compact .TN_book-cover-button:focus-visible {
     border-radius: 6px 9px 9px 6px;
 }
 
@@ -104,13 +94,11 @@
     color: var(--TN_accent);
 }
 
-.TN_book-preview-with-title .TN_book-cover-button:is(:hover, :focus-visible) .TN_book-cover {
+.TN_book-preview-with-title .TN_book-cover-button:hover .TN_book-cover {
     outline-color: var(--TN_accent);
 }
 
 .TN_book-preview-with-title .TN_book-cover { flex-shrink: 0; }
-
-.TN_book-preview-with-title .TN_book-cover-button:focus-visible { border-radius: 8px; }
 
 .TN_book-preview-title {
     flex: 1;

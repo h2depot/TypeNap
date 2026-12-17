@@ -133,10 +133,6 @@
     color: var(--tb-placeholder, #aaa);
 }
 
-.searchUi:focus-within {
-    border-color: var(--tn-focus);
-}
-
 .searchResultText {
     font-size: 12px;
     color: var(--tb-text, #aaa);
@@ -291,11 +287,6 @@
     min-height: 0;
     min-width: 0;
     display: flex;
-}
-
-.contentWrapper:focus-within {
-    background: var(--tn-border);
-    border-color: transparent;
 }
 
 .editorContainer {

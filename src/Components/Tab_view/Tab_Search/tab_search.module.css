@@ -60,11 +60,6 @@
     cursor: not-allowed;
 }
 
-.toolbarButton:focus-visible {
-    outline: 2px solid var(--tn-focus);
-    outline-offset: -2px;
-}
-
 .urlBarWrapper {
     flex: 1;
     min-width: 0;
@@ -176,11 +171,6 @@
     width: 72px;
     color: var(--tn-text);
     text-decoration: none;
-}
-
-.shortcutButton:focus-visible {
-    outline: 2px solid var(--tn-focus) !important;
-    outline-offset: 3px;
 }
 
 .shortcutLabel {
@@ -383,13 +373,6 @@
 .bookmarkActions {
     display: flex;
     flex-shrink: 0;
-}
-
-.bookmarkManager button:focus-visible,
-.bookmarkRow:focus-visible,
-.browserMenuItem:focus-visible {
-    outline: 2px solid var(--tn-focus);
-    outline-offset: 2px;
 }
 
 @media (max-width: 480px) {

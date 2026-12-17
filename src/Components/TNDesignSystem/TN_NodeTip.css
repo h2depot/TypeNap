@@ -1,5 +1,4 @@
 .TN-node-tip-anchor { display: inline-flex; max-width: 100%; flex-shrink: 0; vertical-align: top; }
-.TN-node-tip-anchor:focus-visible { outline: 2px solid #e8890d; outline-offset: 5px; border-radius: 6px; }
 .TN-node-tip-layer {
   position: fixed;
   z-index: 10000;

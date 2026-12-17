@@ -3,9 +3,11 @@ import TN_FloatingLayer from './TN_FloatingLayer';
 import { useTNTheme } from './theme';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getMenuSizing } from './menuSizing';
 
-const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto' }) => {
+const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto', size = 'medium' }) => {
   const theme = useTNTheme(themeOverride);
+  const sizing = getMenuSizing(size);
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
   const popupRef = useRef(null);
@@ -36,7 +38,7 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
       ref={menuRef} 
       style={{ 
         position: 'relative', 
-        display: 'inline-block',
+        display: 'inline-flex',
         zIndex: isOpen ? 50 : undefined
       }}
     >
@@ -59,12 +61,14 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
           <TN_FloatingLayer anchorRef={menuRef} interactive placement={placement}>
           <motion.div
             data-tn-popup-panel
+            data-tn-menu-size={sizing.name}
             ref={popupRef}
             initial={{ opacity: 0, y: -10, scale: 0.95 }}
             animate={{ opacity: 1, y: 8, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
             style={{
+              ...sizing.style,
               WebkitUserSelect: 'none',
               userSelect: 'none',
               position: 'absolute',
@@ -75,12 +79,13 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
               pointerEvents: 'auto',
               right: 0, // align menu with right edge of the trigger button
               width: 'max-content',
-              minWidth: '150px',
+              minWidth: 'var(--tn-menu-minWidth)',
+              maxWidth: 'calc(100vw - 24px)',
               background: bgColor,
-              borderRadius: '16px',
-              border: `4px solid ${borderColor}`,
+              borderRadius: 'var(--tn-menu-radius)',
+              border: `max(2px, var(--tn-menu-border)) solid ${borderColor}`,
               boxShadow: theme === 'light' ? '0 10px 25px rgba(0,0,0,0.1)' : '0 10px 25px rgba(0,0,0,0.4)',
-              padding: '6px',
+              padding: 'var(--tn-menu-padding)',
               zIndex: 100,
               overflowY: 'auto',
               overscrollBehavior: 'contain'
@@ -105,10 +110,13 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
                     setIsOpen(false);
                   }}
                   style={{
-                    padding: '8px 12px',
-                    borderRadius: '8px',
+                    padding: 'var(--tn-menu-rowPadding)',
+                    minHeight: 'var(--tn-menu-row)',
+                    boxSizing: 'border-box',
+                    borderRadius: 'var(--tn-menu-itemRadius)',
                     cursor: 'pointer',
-                    fontSize: '13px',
+                    fontSize: 'var(--tn-menu-font)',
+                    lineHeight: 'var(--tn-menu-line)',
                     whiteSpace: 'nowrap',
                     color: itemTextColor,
                     fontWeight: 'var(--font-weight-ui, 800)',

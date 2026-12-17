@@ -28,32 +28,6 @@
     transform-origin: top left;
 }
 
-/* Cross-fade the real focus border: gradient-to-solid backgrounds cannot interpolate. */
-.editor::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    background: var(--tn-border);
-    opacity: 0;
-    transition: opacity .5s ease;
-}
-
-.editor:focus-within {
-    background: var(--tb-wrapper-bg);
-}
-
-.editor:focus-within::before {
-    opacity: 1;
-}
-
-/* Keep the animated border layer underneath the actual writing surface. */
-.editor > div {
-    position: relative;
-    z-index: 1;
-}
-
 .editor .input {
     resize: none;
     border-radius: 0;

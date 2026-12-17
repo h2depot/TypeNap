@@ -8,6 +8,7 @@ import i18next from "./languageController";
 import { withImageReferenceWrite } from './imageReferenceWrites.js';
 import { normalizeImageContent } from '../utils/imagePaths.js';
 import { destroyWritingEditor } from './writingEditorSessions.js';
+import { useAppSettings } from './saving/appSettings.js';
 
 const showToast = (message, type = "info") => {
     useToastStore.getState().addToast(message, type);
@@ -68,6 +69,7 @@ export const useTxtStore = create((set, get) => ({
                         contentsInfo: info,
                         isLoading: true,
                         loadError: null,
+                        saveError: null,
                         content: initialContent,
                         savedContentLength: initialContent.length,
                         isEdited: false,
@@ -109,6 +111,7 @@ export const useTxtStore = create((set, get) => ({
                     [workspaceId]: {
                         ...workspace,
                         savedContentLength: savedLength,
+                        saveError: null,
                         isEdited: savedContent === undefined ? false : workspace.content !== savedContent
                     }
                 }
@@ -177,7 +180,7 @@ export const useTxtStore = create((set, get) => ({
         return get().renameContent(workspace.contentsInfo, newTitle);
     },
 
-    saveContent: async (workspaceId) => {
+    saveContent: async (workspaceId, { silent = false, automatic = false } = {}) => {
         if (!get().workspaces[workspaceId]) return;
 
         set((state) => ({
@@ -194,6 +197,7 @@ export const useTxtStore = create((set, get) => ({
         const saveTask = previousSave.catch(() => undefined).then(() => withImageReferenceWrite(async () => {
             const workspace = get().workspaces[workspaceId];
             if (!workspace?.isEdited || workspace.isLoading) return;
+            if (automatic && useAppSettings.getState().settings.autoSave === false) return;
             const contentToSave = workspace.content;
 
             const markContentSaved = async () => {
@@ -212,7 +216,7 @@ export const useTxtStore = create((set, get) => ({
                 });
 
                 await markContentSaved();
-                showToast(i18next.t("notice.saved", { title: workspace.title }), "success");
+                if (!silent) showToast(i18next.t("notice.saved", { title: workspace.title }), "success");
                 console.log("saved content!");
             } catch (err) {
                 const saveError = normalizeSaveError(err);
@@ -224,6 +228,10 @@ export const useTxtStore = create((set, get) => ({
                     console.error("Partially failed to save content:", err);
                     return;
                 }
+
+                set(state => state.workspaces[workspaceId] ? { workspaces: { ...state.workspaces,
+                    [workspaceId]: { ...state.workspaces[workspaceId], saveError: String(err) },
+                } } : state);
 
                 if (saveError.kind === "atomicWrite") {
                     showToast(atomicWriteErrorMessage(saveError.stage), "error");
@@ -274,7 +282,7 @@ export const useTxtStore = create((set, get) => ({
                 const changed = current.content !== before.content || current.isEdited !== before.isEdited;
                 return { workspaces: { ...state.workspaces, [workspaceId]: {
                     ...current, isLoading: false, loadError: null,
-                    ...(changed ? {} : { content, savedContentLength: content.length, isEdited: false }),
+                    ...(changed ? {} : { content, savedContentLength: content.length, isEdited: false, saveError: null }),
                 } } };
             });
         } catch (err) {

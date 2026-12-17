@@ -58,6 +58,7 @@ function TN_BookCard({ title, updated = '2026-05-26', OnClick, OnMoreClick, onCl
                     <div className="TN_book-meta-sub">{updated}</div>
                 </div>
                 <TN_Menu
+                    size="small"
                     theme={theme}
                     placement="bottom"
                     items={items}

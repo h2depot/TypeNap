@@ -54,7 +54,7 @@ function GraphReady({ empty, onReady }) {
 }
 
 export default function GraphMap({ theme = 'light', nodes, onNodesChange, contents = emptyContents, active = true, hidden = false,
-  edges = emptyEdges, onEdgesChange, onConnect, onBeforeDelete, canUndo, canRedo, onUndo, onRedo, onEndEdit, onReady }) {
+  edges = emptyEdges, onEdgesChange, onConnect, onBeforeDelete, canUndo, canRedo, onUndo, onRedo, onEndEdit, onReady, persistence }) {
   const flowId = useId()
   const [instance, setInstance] = useState(null)
   const containerRef = usePinchZoom(instance, viewportOptions)
@@ -168,7 +168,7 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
       }}>
       {active && !hidden && <GraphMapToolbar theme={theme} nodes={displayedNodes} contents={contents}
         onLocate={locateNode} onAdd={addNode} ready={!!instance && !adding}
-        canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} />}
+        canUndo={canUndo} canRedo={canRedo} onUndo={onUndo} onRedo={onRedo} persistence={persistence} />}
       <DuplicateGraphNodeContext.Provider value={duplicateNode}>
       <ReactFlow
         {...viewportOptions}

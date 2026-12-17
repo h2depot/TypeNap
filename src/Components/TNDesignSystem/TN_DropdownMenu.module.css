@@ -11,14 +11,14 @@
   z-index: 100;
   display: flex;
   flex-direction: column;
-  width: 220px;
+  width: var(--tn-menu-width);
   max-width: calc(100vw - 24px);
   max-height: var(--tn-popup-max-height);
   box-sizing: border-box;
-  padding: 8px;
+  padding: var(--tn-menu-padding);
   overflow: hidden;
-  border: 1px solid var(--dropdown-border);
-  border-radius: 16px;
+  border: var(--tn-menu-border) solid var(--dropdown-border);
+  border-radius: var(--tn-menu-radius);
   background: var(--dropdown-bg);
   color: var(--dropdown-text);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
@@ -41,33 +41,32 @@
 .action {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--tn-menu-gap);
   width: 100%;
-  min-height: 42px;
+  min-height: var(--tn-menu-row);
   box-sizing: border-box;
-  padding: 9px 10px;
+  padding: var(--tn-menu-rowPadding);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--tn-menu-itemRadius);
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--tn-menu-font);
+  line-height: var(--tn-menu-line);
   text-align: left;
   cursor: pointer;
 }
-.action > svg { flex-shrink: 0; }
+.action > svg { flex-shrink: 0; width: var(--tn-menu-icon); height: var(--tn-menu-icon); }
 .action:hover, .action[data-active='true'] { background: var(--dropdown-hover); }
 .action:disabled { opacity: .5; cursor: default; }
 .action[data-danger='true'] { color: var(--theme-red, #A04940); }
-.action:focus-visible, .searchField:focus-within { outline: 2px solid var(--dropdown-text); outline-offset: -2px; }
 .label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arrow { color: var(--dropdown-muted); }
 .badge { flex-shrink: 0; padding: 3px 6px; border-radius: 5px; background: var(--dropdown-hover); color: var(--dropdown-muted); font-size: 10px; }
-/* Match the new-tab launcher: 16px icon, 13px text, 10px padding. */
-.searchField { flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin: 10px 4px; padding: 10px; border-radius: 9px; background: var(--dropdown-hover); }
+/* Keep search controls at the same density as their menu rows. */
+.searchField { flex-shrink: 0; display: flex; align-items: center; gap: var(--tn-menu-gap); margin: var(--tn-menu-padding) 2px; padding: var(--tn-menu-searchPadding); border-radius: var(--tn-menu-itemRadius); background: var(--dropdown-hover); }
 .searchField > svg { flex-shrink: 0; }
-.searchField input { min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; line-height: 18px; }
+.searchField input { min-width: 0; width: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: var(--tn-menu-font); line-height: var(--tn-menu-line); }
 .searchField input::placeholder { color: var(--dropdown-muted) !important; }
 .caption { flex-shrink: 0; display: flex; justify-content: space-between; gap: 8px; padding: 4px 10px 6px; font-size: 11px; line-height: 18px; color: var(--dropdown-muted); }
 .empty { padding: 8px 10px; font-size: 12px; line-height: 1.7; color: var(--dropdown-muted); }

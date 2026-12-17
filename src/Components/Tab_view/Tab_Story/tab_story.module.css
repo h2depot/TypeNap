@@ -67,11 +67,6 @@
     color: var(--tn-text);
 }
 
-.sidebarToggle:focus-visible {
-    outline: 2px solid var(--tn-focus, #E8890D);
-    outline-offset: 2px;
-}
-
 .sidebarBody {
     display: flex;
     flex-direction: column;
@@ -206,8 +201,6 @@
     background: var(--tn-accent);
 }
 
-.contentsNavButton:focus-visible { outline: 2px solid var(--tn-focus, #E8890D); outline-offset: 2px; }
-
 @media (prefers-reduced-motion: reduce) {
     .contentsNavButton, .overviewIconButton { transition: none; }
 }
@@ -304,11 +297,6 @@
     box-sizing: border-box;
 }
 
-.memoWrapper:focus-within {
-    border-color: var(--tn-border, #c084fc);
-    box-shadow: 0 0 8px rgba(192, 132, 252, 0.2);
-}
-
 .memoContainer {
     width: 100%;
     height: 120px;
@@ -383,7 +371,6 @@
 .flowViewError { margin: auto; padding: 24px; color: var(--tn-text); }
 
 .hideCoverText[aria-pressed="true"] { outline: 3px solid var(--tn-focus, #E8890D); outline-offset: 3px; }
-.hideCoverText:focus-visible { outline: 3px solid var(--tn-text); outline-offset: 3px; }
 
 .restoreLayout {
     display: flex;
@@ -400,7 +387,6 @@
 .flowViewSectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; padding: 0 6px 0 14px; box-sizing: border-box; color: var(--tn-subtext); font-size: 11px; }
 .flowViewSectionToggle { display: inline-flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 8px; min-height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .flowViewSectionToggle:hover { color: #E8890D; }
-.flowViewSectionToggle:focus-visible { outline: 2px solid var(--tn-focus); outline-offset: 3px; }
 .flowViewSectionTriangle { flex-shrink: 0; width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid currentColor; transform: rotate(0deg); transition: transform 150ms ease; }
 .flowViewSectionTriangle[data-expanded='true'] { transform: rotate(90deg); }
 .flowViewList, .flowViewCollapsedList { display: flex; flex-direction: column; gap: 12px; width: 100%; }
@@ -413,7 +399,6 @@
 .flowViewNavRow > .contentsNavButton { flex: 1; min-width: 0; width: auto; }
 .flowViewNavName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .flowViewNavRow[data-collapsed='true'] { justify-content: center; width: 32px; }
-.flowViewMenuButton:focus-visible { outline: 2px solid var(--tn-focus); outline-offset: 2px; }
 .flowViewEmpty { margin: 0; padding: 0 14px; color: var(--tn-subtext); font-size: 12px; line-height: 1.7; }
 .flowViewDialogBody { display: grid; gap: 18px; }
 .flowViewDialogBody p { margin: 0; overflow-wrap: anywhere; }

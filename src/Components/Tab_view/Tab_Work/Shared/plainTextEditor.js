@@ -59,18 +59,18 @@ export const PlainTextPlaceholder = Extension.create({
 
 export const PlainTextClipboard = Extension.create({
     name: 'plainTextClipboard',
-    onCreate() {
-        this.editor.setOptions({
-            editorProps: {
-                ...this.editor.options.editorProps,
+    addProseMirrorPlugins() {
+        const editor = this.editor;
+        return [new Plugin({
+            props: {
                 clipboardTextSerializer: (slice) => slice.content.textBetween(0, slice.content.size, '\n'),
                 handlePaste: (_view, event) => {
                     if (!event.clipboardData) return false;
                     event.preventDefault();
-                    this.editor.commands.insertContent(textToDocument(event.clipboardData.getData('text/plain')).content);
+                    editor.commands.insertContent(textToDocument(event.clipboardData.getData('text/plain')).content);
                     return true;
                 },
             },
-        });
+        })];
     },
 });

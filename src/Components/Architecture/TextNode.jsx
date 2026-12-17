@@ -25,7 +25,7 @@ export default function TextNode({
             <span className={styles.number}>{number}</span>
             <TN_MarqueeText className={styles.name} animateOnFocus={false}>{name}</TN_MarqueeText>
         </div>
-        <TN_Menu theme={theme} items={menuItems} trigger={
+        <TN_Menu size="small" theme={theme} items={menuItems} trigger={
             <TN_IconButton theme={theme} icon={<EllipsisVertical size={18} aria-hidden="true" />}
                 data-architecture-menu
                 variant="ghost" subtle size="small" borderRadius="8px" className={styles.menuButton}

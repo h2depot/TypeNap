@@ -65,7 +65,7 @@ export function TemplateSection({ entry, menuItems, onChange, deletionLocked }) 
     const duplicate = definition.fields.some(field => field.label === trimmed);
     const changeFields = fields => onChange(editEntry(entry, { ...definition, fields }));
     return <PropertySection title={definition.name} count={definition.fields.length} expanded={expanded} onToggle={() => setExpanded(open => !open)}
-        actions={menuItems.length > 0 && <TN_Menu trigger={<button type="button" className={styles['quiet-action']} aria-label={t('templates.actions', { name: definition.name })}><EllipsisVertical size={16} /></button>} items={menuItems} />}>
+        actions={menuItems.length > 0 && <TN_Menu size="small" trigger={<button type="button" className={styles['quiet-action']} aria-label={t('templates.actions', { name: definition.name })}><EllipsisVertical size={16} /></button>} items={menuItems} />}>
         {definition.fields.map(field => <div className={styles.property} key={field.id}>
             <div className={styles['property-label']}><PrivateFieldName field={field} fields={definition.fields} onRename={label => changeFields(definition.fields.map(item => item.id === field.id ? { ...item, label } : item))} /></div>
             <div className={styles['property-value']}><TemplateFieldInput field={field} value={entry.values[field.id]} deletionLocked={deletionLocked}

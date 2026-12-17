@@ -92,8 +92,8 @@
 .tab_divider {
     width: 1px;
     height: 18px;
-    background-color: var(--tn-border-light);
-    opacity: 0.65;
+    background-color: color-mix(in srgb, var(--tn-border) 40%, transparent);
+    opacity: 1;
     align-self: center;
     margin-left: 4px;
     margin-right: 4px;
@@ -193,12 +193,6 @@
 .tab_wrapper:hover .close_btn,
 .tab_wrapper:focus-within .close_btn {
     opacity: 1;
-}
-
-.tab:focus-visible,
-.close_btn:focus-visible,
-.add_btn:focus-visible {
-    outline-offset: -2px !important;
 }
 
 .close_btn:hover {

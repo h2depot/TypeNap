@@ -101,6 +101,7 @@ export default function TemplateView() {
                     }
                 }}
                 control={<TN_Menu
+                    size="small"
                     trigger={<button type="button" className={styles.rowMenuButton} disabled={busy} aria-label={t('templates.actions', { name: definition.name })}><EllipsisVertical size={20} /></button>}
                     items={[
                         { label: t('templates.edit'), onClick: () => setEditing(definition) },

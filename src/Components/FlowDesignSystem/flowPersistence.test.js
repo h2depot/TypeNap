@@ -1,8 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createPersistentFlowStore, attachFlowStore, flushFlowStory, withFlowStoryMutation } from './flowPersistence.js'
+import { createPersistentFlowStore, attachFlowStore, flushFlowStory, withFlowStoryMutation, discardFlowStory, pendingFlowViews } from './flowPersistence.js'
 import { serializeFlowSession } from './flowSession.js'
 import { tabularReducer } from './Tabular/tabularState.js'
+import { useToastStore } from '../../store/toastStore.js'
+import i18next from 'i18next'
+import { readFileSync } from 'node:fs'
+import { withImageReferenceWrite } from '../../store/imageReferenceWrites.js'
+
+await i18next.init({ lng: 'ja', resources: { ja: { translation: JSON.parse(readFileSync(new URL('../../Constants/Language/ja.json', import.meta.url), 'utf8')) } } })
 
 const deferred = () => { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
@@ -74,11 +80,82 @@ test('failed saves keep drafts, block reload without consent, and retry successf
     return disk.transport(command,args)
   } })
   await store.getState().initialize(); tableEdit(store, 'Keep me')
-  await assert.rejects(store.getState().flush(), /disk locked/)
+  const existingToasts = new Set(useToastStore.getState().toasts.map(toast => toast.id))
+  const firstSave = store.getState().flush()
+  const concurrentSave = store.getState().flush()
+  assert.equal(firstSave, concurrentSave)
+  await assert.rejects(firstSave, /disk locked/)
+  const errors = useToastStore.getState().toasts.filter(toast => !existingToasts.has(toast.id))
+  assert.equal(errors.length, 1)
+  assert.equal(errors[0].type, 'error')
+  assert.match(errors[0].message, /A.*保存.*編集内容は保持/)
   assert.equal(store.getState().dirty, true)
   await assert.rejects(store.getState().initialize(), /Unsaved/)
   assert.equal(serializeFlowSession(store.getState().session)[1].document.data.cells.plot.beginning.text, 'Keep me')
   fail = false; await store.getState().flush(); assert.equal(store.getState().dirty, false)
+  assert.equal(useToastStore.getState().toasts.filter(toast => !existingToasts.has(toast.id)).length, 1)
+})
+
+test('manual mode cancels queued autosaves and enabling it saves the current draft', async () => {
+  const disk = backend(), store = createPersistentFlowStore('Manual', { delay: 5, autoSave: false, transport: disk.transport })
+  await store.getState().initialize(); tableEdit(store, 'Manual draft')
+  await new Promise(resolve => setTimeout(resolve, 30)); assert.equal(disk.writes.length, 0)
+  await store.getState().flush(); assert.equal(disk.writes.length, 1)
+  tableEdit(store, 'Queued draft'); store.getState().setAutoSave(true); store.getState().setAutoSave(false)
+  await new Promise(resolve => setTimeout(resolve, 30)); assert.equal(disk.writes.length, 1)
+  store.getState().setAutoSave(true)
+  await new Promise(resolve => setTimeout(resolve, 30)); assert.equal(disk.writes.length, 2)
+  assert.equal(store.getState().dirty, false)
+})
+
+test('switching to manual mode during autosave finishes its snapshot and keeps later edits unsaved', async () => {
+  const disk = backend(), gate = deferred(), started = deferred()
+  const store = createPersistentFlowStore('Switch', { delay: 5, transport: async (command, args) => {
+    if (command === 'save_flow_views') { started.resolve(); await gate.promise }
+    return disk.transport(command, args)
+  } })
+  await store.getState().initialize(); tableEdit(store, 'Snapshot'); await started.promise
+  store.getState().setAutoSave(false); tableEdit(store, 'New manual draft'); gate.resolve()
+  await store.getState().waitForSave()
+  assert.equal(disk.writes.length, 1); assert.equal(store.getState().dirty, true)
+  await store.getState().flush()
+  assert.equal(disk.writes.length, 2); assert.equal(store.getState().dirty, false)
+})
+
+test('detaching and renaming manual flows never saves implicitly; explicit discard does not write', async () => {
+  const disk = backend(), store = createPersistentFlowStore('Detach', { autoSave: false, transport: disk.transport })
+  const detach = attachFlowStore(store)
+  await store.getState().initialize(); tableEdit(store, 'Keep draft'); detach(); await tick()
+  assert.equal(disk.writes.length, 0); assert.ok(pendingFlowViews().includes('Detach'))
+  await withFlowStoryMutation('Detach', async () => {}, { renameTo: 'Renamed manual' })
+  assert.equal(disk.writes.length, 0); assert.equal(store.getState().dirty, true)
+  await discardFlowStory('Renamed manual')
+  assert.equal(disk.writes.length, 0); assert.ok(!pendingFlowViews().includes('Renamed manual'))
+})
+
+test('an explicit save during an automatic write also saves newer manual edits', async () => {
+  const disk = backend(), gate = deferred(), started = deferred()
+  const store = createPersistentFlowStore('Explicit', { delay: 5, transport: async (command, args) => {
+    if (command === 'save_flow_views') { started.resolve(); await gate.promise }
+    return disk.transport(command, args)
+  } })
+  await store.getState().initialize(); tableEdit(store, 'Snapshot'); await started.promise
+  store.getState().setAutoSave(false); tableEdit(store, 'Requested manual save')
+  const saving = store.getState().flush(); gate.resolve(); await saving
+  assert.equal(disk.writes.length, 2); assert.equal(store.getState().dirty, false)
+  assert.equal(disk.read().views[1].document.data.cells.plot.beginning.text, 'Requested manual save')
+})
+
+test('disabling autosave also cancels a flow write still waiting in the shared write queue', async () => {
+  const disk = backend(), gate = deferred()
+  const store = createPersistentFlowStore('Queued', { delay: 5, transport: disk.transport })
+  await store.getState().initialize()
+  const blocker = withImageReferenceWrite(() => gate.promise)
+  tableEdit(store, 'Queued draft'); await new Promise(resolve => setTimeout(resolve, 30))
+  assert.equal(store.getState().saving, true)
+  store.getState().setAutoSave(false); gate.resolve(); await blocker; await store.getState().waitForSave()
+  assert.equal(disk.writes.length, 0); assert.equal(store.getState().dirty, true)
+  await store.getState().flush(); assert.equal(disk.writes.length, 1)
 })
 
 test('corrupt or unreadable records fail closed without creating defaults on disk', async () => {

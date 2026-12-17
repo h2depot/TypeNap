@@ -3,7 +3,6 @@
     --architecture-muted: #62667D;
     --architecture-hover: rgba(35, 43, 105, 0.06);
     --architecture-pressed: rgba(35, 43, 105, 0.12);
-    --architecture-focus: var(--tn-accent, #E8890D);
     --architecture-guide: rgba(35, 43, 105, 0.25);
     --architecture-row-center: 26px;
     position: relative;
@@ -96,10 +95,6 @@ button.main { cursor: pointer; }
 .main:active {
     transform: translate(2px, 1px) scale(0.99);
     transition-duration: 80ms;
-}
-.main:focus-visible, .menuButton:focus-visible {
-    outline: 2px solid var(--architecture-focus);
-    outline-offset: 2px;
 }
 
 .triangle {

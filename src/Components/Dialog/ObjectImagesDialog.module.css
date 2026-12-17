@@ -15,7 +15,6 @@
 .collectionHeading > span { color: var(--tn-subtext); font-size: 12px; font-variant-numeric: tabular-nums; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--tn-border-light); }
 .error { margin: 0; color: var(--theme-red); overflow-wrap: anywhere; }
-.content button:focus-visible { outline: 2px solid var(--tn-focus); outline-offset: 3px; }
 
 .selectionScreen { display: flex; flex-direction: column; gap: 24px; flex: 1; min-height: 0; }
 .addActions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }

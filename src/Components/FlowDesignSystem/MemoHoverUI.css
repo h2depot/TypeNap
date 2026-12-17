@@ -33,7 +33,6 @@
 .memo-hover-ui__move:hover { color: var(--memo-on); }
 .memo-hover-ui__move:active { cursor: grabbing; }
 .memo-hover-ui__actions { display: flex; align-items: center; gap: 6px; }
-.memo-hover-ui__actions button:focus-visible { outline: 2px solid var(--memo-on) !important; outline-offset: 2px; }
 .memo-node:hover > .memo-hover-ui,
 .memo-node:focus-within > .memo-hover-ui,
 .roadmap-memo-node:hover > .memo-hover-ui,

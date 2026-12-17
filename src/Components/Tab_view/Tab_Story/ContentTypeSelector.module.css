@@ -18,7 +18,6 @@
 }
 .option:hover { transform: translateY(-2px); border-color: var(--tn-subtext); }
 .option:active { transform: translateY(0) scale(0.98); }
-.option:focus-visible { outline: 2px solid var(--tn-focus, #E8890D); outline-offset: 3px; }
 .selected {
     border-color: #E8890D;
     background: rgba(232, 137, 13, 0.09);

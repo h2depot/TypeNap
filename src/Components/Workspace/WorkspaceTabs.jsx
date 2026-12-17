@@ -18,6 +18,8 @@ import { SiteIcon } from "../Tab_view/Tab_Search/SiteIcon";
 import { useTranslation } from "react-i18next";
 import TabLauncher from "./TabLauncher";
 import { TN_MarqueeText } from "../TNDesignSystem/Animation";
+import { useAppSettings } from '../../store/saving/appSettings';
+import { pendingFlowViews } from '../FlowDesignSystem/flowPersistence.js';
 
 function SortableTab({ id, isActive, children }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -73,19 +75,23 @@ export default function WorkspaceTabs() {
         const tab = tabsList[index];
         if (tab) {
             const dirty = exclusiveDocuments(tab, tabsList, useTxtStore.getState().workspaces).filter(([, doc]) => doc.isEdited);
-            if (dirty.length) {
-                setTargetTabInfo({ story_name: tab.props.story_name, file_name: dirty.map(([, doc]) => doc.title).join(' / ') });
+            const dirtyFlow = tab.type === 'story' && useAppSettings.getState().settings.autoSave === false
+                && pendingFlowViews().includes(tab.props.story_name);
+            if (dirty.length || dirtyFlow) {
+                setTargetTabInfo({ story_name: tab.props.story_name, file_name: [
+                    ...dirty.map(([, doc]) => doc.title), ...(dirtyFlow ? [t('workspaceTree.title')] : [])
+                ].join(' / ') });
                 setCloseConfirmId(tab.id);
                 return;
             }
         }
         void finishClose(tab);
     };
-    const finishClose = async tab => {
+    const finishClose = async (tab, discard = false) => {
         if (!tab) return;
         await useTxtStore.getState().waitForSaves().catch(error => console.error('Pending save failed while closing', error));
         const state = useTabStore.getState();
-        const closed = await state.closeTab(state.tabsList.findIndex(other => other.id === tab.id));
+        const closed = await state.closeTab(state.tabsList.findIndex(other => other.id === tab.id), { discard });
         if (closed) exclusiveDocuments(tab, useTabStore.getState().tabsList, useTxtStore.getState().workspaces)
             .forEach(([id]) => useTxtStore.getState().removeWorkspace(id));
     };
@@ -106,7 +112,7 @@ export default function WorkspaceTabs() {
 
     const handleConfirmClose = () => {
         if (closeConfirmId !== null) {
-            void finishClose(tabsList.find(tab => tab.id === closeConfirmId));
+            void finishClose(tabsList.find(tab => tab.id === closeConfirmId), true);
             setCloseConfirmId(null);
         }
     };

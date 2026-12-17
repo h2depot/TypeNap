@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, LeftArrow, Plus, RightArrow, Trash2 } from '../../../assets/IconList.js'
+import { LeftArrow, Plus, RightArrow, Trash2 } from '../../../assets/IconList.js'
 import TN_IconButton from '../../TNDesignSystem/TN_IconButton.jsx'
 import TabularActionButton from './TabularActionButton.jsx'
 import TabularRowMenu from './TabularRowMenu.jsx'
 import TabularRowHeading from './TabularRowHeading.jsx'
-import TabularTextArea from './TabularTextArea.jsx'
+import TabularCellEditor from './TabularCellEditor.jsx'
 import TabularResizeHandle from './TabularResizeHandle.jsx'
 import { rowFromElement, rowName } from './tabularState.js'
 import { getTabularLayout } from './tabularSizing.js'
@@ -15,6 +15,7 @@ import { useTxtStore } from '../../../store/txtStore.js'
 import { useToastStore } from '../../../store/toastStore.js'
 import { useTabStore } from '../../../store/tabStore.js'
 import './Tabular.css'
+import FlowSaveStatus from '../FlowSaveStatus.jsx'
 
 export function PlotCell({ cell, label, onChange, onEndEdit, theme }) {
   const [editing, setEditing] = useState(false)
@@ -22,33 +23,15 @@ export function PlotCell({ cell, label, onChange, onEndEdit, theme }) {
   const buttonRef = useRef(null)
   const value = cell ?? { text: '' }
 
-  function finish() {
+  function finish(restoreFocus = false) {
     setEditing(false)
     onEndEdit()
-  }
-
-  function keyboard(event) {
-    if (event.nativeEvent.isComposing) return
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      onChange(original.current)
-      finish()
-      requestAnimationFrame(() => buttonRef.current?.focus())
-    } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      finish()
-      requestAnimationFrame(() => buttonRef.current?.focus())
-    }
+    if (restoreFocus) requestAnimationFrame(() => buttonRef.current?.focus())
   }
 
   return <td className="tabular__cell" data-editing={editing}>
-    {editing ? <div className="tabular__cell-editor" onKeyDown={keyboard} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) finish() }}>
-      <TabularTextArea autoFocus
-        aria-label={`${label}の本文`} placeholder="入力…" value={value.text} onChange={event => onChange({ text: event.target.value })} />
-      <div className="tabular__cell-tools">
-        <TN_IconButton theme={theme} subtle variant="ghost" size="small" borderRadius="4px" style={{ width: 24, height: 24 }} aria-label="マスの編集を完了" title="編集を完了（Ctrl・⌘ + Enter）" onClick={finish} icon={<Check size={14} />} />
-      </div>
-    </div> : <div className="tabular__cell-body">
+    {editing ? <TabularCellEditor value={value.text} label={label} theme={theme} onChange={onChange}
+      onFinish={finish} onCancel={() => { onChange(original.current); finish(true) }} /> : <div className="tabular__cell-body">
       {value.text && <span>{value.text}</span>}
       <button ref={buttonRef} className="tabular__cell-content" type="button" aria-label={`${label}を編集`} onClick={() => { original.current = { text: value.text }; setEditing(true) }} />
     </div>}
@@ -69,7 +52,7 @@ function ColumnHeading({ column, index, dispatch, autoFocus, theme, width }) {
   </th>
 }
 
-export default function Tabular({ theme = 'light', elements = [], contents = [], history, onAction, hidden = false, onReady, viewId }) {
+export default function Tabular({ theme = 'light', elements = [], contents = [], history, onAction, hidden = false, onReady, viewId, persistence, active = true }) {
   const historyRef = useRef(history)
   historyRef.current = history
   const [editingRowId, setEditingRowId] = useState(null)
@@ -147,6 +130,7 @@ export default function Tabular({ theme = 'light', elements = [], contents = [],
         <TN_IconButton theme={theme} size="small" borderRadius="10px" aria-label="元に戻す" title="元に戻す" disabled={!history.past.length} onClick={() => dispatch({ type: 'undo' })} icon={<LeftArrow size={16} aria-hidden="true" />} />
         <TN_IconButton theme={theme} size="small" borderRadius="10px" aria-label="やり直す" title="やり直す" disabled={!history.future.length} onClick={() => dispatch({ type: 'redo' })} icon={<RightArrow size={16} aria-hidden="true" />} />
       </div>
+      <FlowSaveStatus state={persistence} theme={theme} active={active && !hidden} />
     </div>
     <div className="tabular__viewport">
     <div className="tabular__scroll" tabIndex={0} role="region" aria-label="プロット表（縦・横にスクロールできます）">

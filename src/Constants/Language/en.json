@@ -1,7 +1,12 @@
 {
   "workspaceTree": {
-    "title": "Architecture", "allFiles": "All files", "search": "Find a page…", "add": "Add",
+    "architectureOrder": "Architecture order", "addHere": "Add here",
+    "resizeNavigation": "Resize navigation", "resizeNavigationHint": "Drag to resize. Arrow keys resize; Enter collapses or expands.",
+    "navigationWidthValue": "{{width}} px", "navigationCollapsed": "Collapsed",
+    "title": "Architecture", "search": "Find a page…", "add": "Add",
     "addFolder": "New folder", "addContent": "New file", "folderName": "Folder name",
+    "folder": "Folder", "changeIcon": "Change icon for {{name}}",
+    "columnName": "Name", "columnType": "Type", "columnItems": "Items", "itemCount_one": "{{count}} item", "itemCount_other": "{{count}} items", "emptyInline": "This folder is empty.",
     "createTitle": "New folder", "renameTitle": "Rename folder", "deleteTitle": "Remove folder",
     "moveTitle": "Move to…", "destination": "Destination", "root": "Story root", "rootDrop": "Drop here to move to the story root",
     "dropTarget": "Move to: {{name}}", "confirm": "Confirm", "icon": "Choose emoji icon", "move": "Move…",
@@ -166,7 +171,7 @@
       "entity": "Collect the items, organizations, and elements of your story.",
       "comingSoon": "{{type}} creation is coming soon."
     },
-    "overview": {"title": "Overview", "navigation": "Story navigation", "collapseNavigation": "Collapse navigation", "expandNavigation": "Expand navigation", "contents": "Chapters", "textColor": "Cover text color", "hideCoverText": "Hide cover text"},
+    "overview": {"title": "Overview", "navigation": "Story navigation", "contents": "Chapters", "textColor": "Cover text color", "hideCoverText": "Hide cover text"},
     "views": {
       "section": "Views",
       "add": "Add view",
@@ -189,6 +194,7 @@
       "empty": "No views yet. Use + to add one.",
       "changeFailed": "Could not change the view. Please try again.",
       "persistence": { "loading": "Loading pages and views…", "loadFailed": "Could not load the structure. The original data is preserved.", "saving": "Saving structure…", "saved": "Structure saved", "unsaved": "The structure has unsaved changes", "saveFailed": "Could not save the structure. Your edits are preserved.", "retryLoad": "Retry loading", "retrySave": "Retry saving", "closeFailed": "The story tab stayed open because its structure could not be saved." },
+      "autosave": { "loading": "Preparing autosave", "loadFailed": "Could not load the structure", "saving": "Saving automatically…", "saved": "Saved automatically", "waiting": "Waiting to autosave", "saveFailed": "Autosave failed", "warning": "Saved with a warning", "failureToast": "Could not save ‘{{name}}’. Your edits are preserved." },
       "renderFailed": "Could not display this view. You can reopen it from its current editing state.",
       "retryView": "Reopen view",
       "discardDraft": "Discard unsaved view edits and reload the latest saved version?"
@@ -347,10 +353,11 @@
     "writingFont": { "title": "Writing font", "description": "Change the typeface and text size for body text and synopses.", "family": "Typeface", "mincho": "Mincho (serif)", "gothic": "Gothic (sans-serif)" },
     "fontSize": { "title": "Writing size (px)", "description": "Change the editor text size." },
     "autoSave": {
-      "title": "Periodic save",
-      "description": "Automatically save edited content every 5 minutes.",
-      "enabled": "Periodic save enabled.",
-      "disabled": "Periodic save disabled."
+      "title": "Autosave",
+      "description": "Automatically save changes to text, JSONEditor, GraphMap and Tabular after editing.",
+      "manualDescription": "Manual saving is active. Use the save button or Ctrl+S in text, JSONEditor, GraphMap and Tabular.",
+      "enabled": "Switched to automatic saving.",
+      "disabled": "Switched to manual saving."
     },
     "accentColor": {
       "title": "Change accent color",
@@ -361,7 +368,7 @@
     "fileSaving": { "title": "File saving" },
     "batterySave": {
       "title": "Save on low battery",
-      "description": "Automatically save edited content when the battery is low.",
+      "description": "Save pending changes immediately when the battery is low, while autosave is enabled.",
       "enabled": "Low-battery save enabled.",
       "disabled": "Low-battery save disabled."
     },
@@ -404,7 +411,7 @@
       "nextTab": "Go to the next tab",
       "previousTab": "Go to the previous tab",
       "closeTab": "Close this tab (confirm unsaved manuscript changes)",
-      "save": "Save this manuscript or story synopsis",
+      "save": "Save the current text, JSON, GraphMap, Tabular or synopsis",
       "search": "Open manuscript search",
       "replace": "Open manuscript replacement",
       "create": "Create a story in Library, or a text file in a story tab",

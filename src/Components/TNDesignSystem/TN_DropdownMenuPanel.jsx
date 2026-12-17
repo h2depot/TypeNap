@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import { RightArrow, Search } from '../../assets/IconList';
 import TN_FloatingLayer from './TN_FloatingLayer';
 import styles from './TN_DropdownMenu.module.css';
+import { getMenuSizing } from './menuSizing';
 
-// Compact searchable menus, using TabLauncher's search and row dimensions.
-export default function TN_DropdownMenuPanel({ items, search, title, emptyLabel, theme, owner, onSelect, onBack, panelRef, side = false }) {
+// Searchable menus with shared sizing across the entire submenu chain.
+export default function TN_DropdownMenuPanel({ items, search, title, emptyLabel, theme, owner, onSelect, onBack, panelRef, side = false, size = 'medium' }) {
+  const sizing = getMenuSizing(size);
   const [activeIndex, setActiveIndex] = useState(null);
   const anchorRef = useRef(null);
   const submenuRef = useRef(null);
@@ -22,6 +24,7 @@ export default function TN_DropdownMenuPanel({ items, search, title, emptyLabel,
 
   return <>
     <motion.div data-tn-ui data-tn-dropdown-owner={owner} data-tn-popup-panel data-theme={theme} ref={panelRef}
+      data-tn-menu-size={sizing.name} style={sizing.style}
       className={`${styles.panel} ${side ? styles.submenu : ''}`}
       initial={{ opacity: 0, y: side ? 0 : -4 }}
       animate={{ opacity: 1, y: side ? 0 : 8 }}
@@ -93,9 +96,9 @@ export default function TN_DropdownMenuPanel({ items, search, title, emptyLabel,
       </div>
       {!items.length && <div role="status" className={styles.empty}>{emptyLabel ?? '候補がありません。'}</div>}
     </motion.div>
-    {activeItem?.submenu && !activeItem.disabled && <TN_FloatingLayer anchorRef={anchorRef} interactive placement="right" popupWidth={340}>
+    {activeItem?.submenu && !activeItem.disabled && <TN_FloatingLayer anchorRef={anchorRef} interactive placement="right" popupWidth={sizing.submenuWidth}>
       <div id={submenuId}>
-        <TN_DropdownMenuPanel {...activeItem.submenu} panelRef={submenuRef} theme={theme} owner={owner} onSelect={onSelect} side
+        <TN_DropdownMenuPanel {...activeItem.submenu} size={size} panelRef={submenuRef} theme={theme} owner={owner} onSelect={onSelect} side
           onBack={() => { anchorRef.current?.focus(); setActiveIndex(null); }} />
       </div>
     </TN_FloatingLayer>}

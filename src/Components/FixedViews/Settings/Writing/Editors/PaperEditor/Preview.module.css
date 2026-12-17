@@ -67,7 +67,7 @@
     border-block-end: 1px solid color-mix(in srgb, var(--tn-accent) 50%, transparent);
     transition: border-color .2s ease;
 }
-.paper .title:is(:hover, :focus) {
+.paper .title:hover {
     border-block-end-color: var(--tn-accent);
 }
 .body { flex: 1; min-height: 0; resize: none; line-height: var(--body-line-height); overflow: auto; }

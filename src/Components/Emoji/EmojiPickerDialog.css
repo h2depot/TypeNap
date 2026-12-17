@@ -25,7 +25,6 @@
 }
 .document-emoji-picker *, .document-emoji-picker *::before, .document-emoji-picker *::after { box-sizing: border-box; }
 .document-emoji-picker button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.document-emoji-picker button:focus-visible { outline: 2px solid var(--emoji-accent); outline-offset: -2px; }
 .document-emoji-picker__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px 12px; flex-shrink: 0; }
 .document-emoji-picker__title > span { color: var(--emoji-muted); font-size: 11px; }
 .document-emoji-picker__header-actions { display: flex; gap: 8px; }

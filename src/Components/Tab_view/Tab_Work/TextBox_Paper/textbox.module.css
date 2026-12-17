@@ -47,7 +47,7 @@
     box-shadow: none;
     transition: border-color .2s ease;
 }
-.paper > input[type="text"]:is(:hover, :focus) {
+.paper > input[type="text"]:hover {
     border-block-end-color: var(--tn-accent);
 }
 .body > :global(.tiptap):is(:focus, :focus-visible) {

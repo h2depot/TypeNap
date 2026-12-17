@@ -14,7 +14,6 @@
 [data-theme='dark'] .memo-node {
   --memo-on: var(--brand-neutral, #D4CFBF);
 }
-.memo-node:focus-within,
 .memo-node[data-selected='true'] {
   border-color: var(--memo-on);
   background-color: var(--memo-on);

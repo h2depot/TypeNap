@@ -29,7 +29,6 @@
     cursor: pointer;
 }
 .pickerAddButton:hover:not(:disabled) { background: var(--tn-hover-bg); color: var(--tn-text); }
-.pickerAddButton:focus-visible, .stackRow:focus-visible { outline: 2px solid var(--tn-accent, #E8890D); outline-offset: 2px; }
 .pickerAddButton:disabled { opacity: 0.4; cursor: default; }
 .stackRow { cursor: grab; user-select: none; }
 .stackRow[data-dragging] { cursor: grabbing; }
@@ -50,7 +49,6 @@
     cursor: pointer;
 }
 .stackRemoveButton:hover:not(:disabled) { color: var(--tn-text); }
-.stackRemoveButton:focus-visible { outline: 2px solid var(--tn-accent, #E8890D); outline-offset: 2px; }
 .stackRemoveButton:disabled { opacity: 0.4; cursor: default; }
 .pickerAdd { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
 .pickerSelect { flex: 1; min-width: 0; }

@@ -11,7 +11,7 @@ const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCa
 
 export default function TabularRowMenu({ contents = [], elements = [], rows, theme, onAdd, ready = true, prominent = false }) {
   const [query, setQuery] = useState('')
-  return <TN_DropdownMenu theme={theme}
+  return <TN_DropdownMenu size={prominent ? 'medium' : 'small'} theme={theme}
     trigger={prominent ? <TabularActionButton theme={theme} disabled={!ready} variant="secondary"
       icon={<Plus size={18} aria-hidden="true" />}>
       {ready ? '行を追加' : '読み込み中…'}

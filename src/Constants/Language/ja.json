@@ -1,7 +1,12 @@
 {
   "workspaceTree": {
-    "title": "アーキテクチャ", "allFiles": "すべてのファイル", "search": "ページを検索…", "add": "追加",
+    "architectureOrder": "アーキテクチャ順", "addHere": "ここに追加",
+    "resizeNavigation": "ナビゲーションの幅を変更", "resizeNavigationHint": "ドラッグで幅を変更。左右キーで調整、Enterで収納・展開。",
+    "navigationWidthValue": "{{width}} px", "navigationCollapsed": "収納中",
+    "title": "アーキテクチャ", "search": "ページを検索…", "add": "追加",
     "addFolder": "フォルダを作成", "addContent": "ファイルを作成", "folderName": "フォルダ名",
+    "folder": "フォルダ", "changeIcon": "{{name}}のアイコンを変更",
+    "columnName": "名前", "columnType": "種類", "columnItems": "項目数", "itemCount": "{{count}} 項目", "emptyInline": "このフォルダは空です。",
     "createTitle": "フォルダを作成", "renameTitle": "フォルダ名を変更", "deleteTitle": "フォルダを取り除く",
     "moveTitle": "移動先を選択", "destination": "移動先", "root": "作品の直下", "rootDrop": "ここに置いて作品の直下へ",
     "dropTarget": "移動先：{{name}}", "confirm": "決定", "icon": "絵文字アイコンを選ぶ", "move": "移動…",
@@ -166,7 +171,7 @@
       "entity": "アイテムや組織など、物語の要素をまとめます。",
       "comingSoon": "{{type}} の作成機能は準備中です。"
     },
-    "overview": {"title": "作品概要", "navigation": "作品ナビゲーション", "collapseNavigation": "ナビゲーションを収納", "expandNavigation": "ナビゲーションを展開", "contents": "コンテンツビュー", "textColor": "表紙の文字色", "hideCoverText": "表紙の文字を非表示"},
+    "overview": {"title": "作品概要", "navigation": "作品ナビゲーション", "contents": "コンテンツビュー", "textColor": "表紙の文字色", "hideCoverText": "表紙の文字を非表示"},
     "views": {
       "section": "ビュー",
       "add": "ビューを追加",
@@ -189,6 +194,7 @@
       "empty": "ビューはまだありません。＋から追加できます。",
       "changeFailed": "ビューを変更できませんでした。もう一度お試しください。",
       "persistence": { "loading": "ページとビューの構成を読み込み中…", "loadFailed": "構成を読み込めませんでした。元のデータは保持されています。", "saving": "構成を保存中…", "saved": "構成は保存済みです", "unsaved": "構成に未保存の変更があります", "saveFailed": "構成を保存できませんでした。編集内容は保持されています。", "retryLoad": "読み込みを再試行", "retrySave": "保存を再試行", "closeFailed": "構成を保存できなかったため、作品タブを開いたままにしました。" },
+      "autosave": { "loading": "自動保存の準備中", "loadFailed": "構成を読み込めませんでした", "saving": "自動保存中…", "saved": "自動保存済み", "waiting": "自動保存を待機中", "saveFailed": "自動保存に失敗しました", "warning": "保存時の注意事項があります", "failureToast": "「{{name}}」の保存に失敗しました。編集内容は保持されています。" },
       "renderFailed": "ビューを表示できませんでした。現在の編集状態から開き直せます。",
       "retryView": "ビューを開き直す",
       "discardDraft": "未保存のビュー編集を破棄して、保存先の最新の状態を読み直しますか？"
@@ -347,10 +353,11 @@
     "writingFont": { "title": "執筆フォント", "description": "本文やあらすじの書体と文字サイズを変更します。", "family": "書体", "mincho": "明朝", "gothic": "ゴシック" },
     "fontSize": { "title": "執筆文字の大きさ変更(px)", "description": "エディタの文字の大きさを変更します。" },
     "autoSave": {
-      "title": "定期保存",
-      "description": "編集中の内容を5分ごとに自動保存します。",
-      "enabled": "定期保存を有効にしました",
-      "disabled": "定期保存を無効にしました"
+      "title": "自動保存",
+      "description": "本文・JSONEditor・GraphMap・Tabularの変更を、編集後に自動で保存します。",
+      "manualDescription": "手動保存中です。本文・JSONEditor・GraphMap・Tabularは、保存ボタンかCtrl+Sで保存します。",
+      "enabled": "自動保存に切り替えました",
+      "disabled": "手動保存に切り替えました"
     },
     "accentColor": {
       "title": "アクセントカラーの変更",
@@ -361,7 +368,7 @@
     "fileSaving": { "title": "ファイルの保存" },
     "batterySave": {
       "title": "バッテリー低下時の保存",
-      "description": "バッテリー残量が少なくなったときに、編集中の内容を自動保存します。",
+      "description": "自動保存中にバッテリー残量が少なくなったとき、未保存の変更をすぐに保存します。",
       "enabled": "バッテリー低下時の保存を有効にしました",
       "disabled": "バッテリー低下時の保存を無効にしました"
     },
@@ -404,7 +411,7 @@
       "nextTab": "次のタブに移動",
       "previousTab": "前のタブに移動",
       "closeTab": "現在のタブを閉じる（未保存の原稿は確認）",
-      "save": "現在の原稿、またはストーリーのあらすじを保存",
+      "save": "現在の本文・JSON・GraphMap・Tabular、またはあらすじを保存",
       "search": "原稿内の検索欄を開く",
       "replace": "原稿内の置換欄を開く",
       "create": "Library ではストーリー、ストーリータブではテキストファイルを作成",

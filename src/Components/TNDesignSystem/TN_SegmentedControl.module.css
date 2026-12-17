@@ -52,7 +52,6 @@
 .option:not([aria-checked='true']):hover { background: var(--tn-hover-bg); color: var(--tn-text); }
 .option[aria-checked='true'] { color: var(--light-base); }
 :global([data-theme='dark']) .option[aria-checked='true'] { color: var(--dark-base); }
-.option:focus-visible { outline: 2px solid var(--tn-focus, #E8890D); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
     .indicator, .option { transition: none; }

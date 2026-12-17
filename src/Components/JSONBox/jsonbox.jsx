@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useId, useRef } from 'react';
-import { Save, User, Map as MapIcon, Entity, PanelOpen, PanelClose } from '../../assets/IconList';
+import { Save, SaveProblem, User, Map as MapIcon, Entity, PanelOpen, PanelClose } from '../../assets/IconList';
 import TN_Toggle from '../TNDesignSystem/TN_Toggle';
 import { validProperties } from './propertyTypes.js';
 import TemplateStackEditor from '../Templates/TemplateStackEditor';
@@ -24,15 +24,17 @@ export function readPage(value) {
     if ((structured && !validProperties(value.properties)) || (value.summary !== undefined && typeof value.summary !== 'string') || (value.imagePaths !== undefined && !validImagePaths(value.imagePaths)) || (value.templateStack !== undefined && !validStack(value.templateStack))) return null;
     return { structured, properties: structured ? value.properties : Object.fromEntries(Object.entries(value).filter(([key, item]) => !['name', 'notes', 'summary', 'imagePaths', 'templateStack', 'originalAttributesIndex'].includes(key) && validProperties({ value: item }))), summary: value.summary || '', imagePaths: photoPaths(value.imagePaths), templateStack: value.templateStack ?? [] };
 }
-export default function JSONBox({ workspaceId, title, content, contentType, onChangeContent, onRename, isSaved, onSaveClick }) {
+export default function JSONBox({ workspaceId, title, content, contentType, onChangeContent, onRename, isSaved, isSaving, saveError, onSaveClick }) {
     const { t } = useTranslation();
+    const SaveIcon = saveError ? SaveProblem : Save;
     const ContentIcon = { character: User, world: MapIcon, entity: Entity }[contentType];
     const Photo = { character: CharacterPhoto, world: WorldPhoto, entity: EntityPhoto }[contentType];
     const photoAspectRatio = PHOTO_ASPECT_RATIOS[contentType] ?? 1;
     const photoWidth = Math.sqrt(PHOTO_AREA * photoAspectRatio);
     const photoHeight = photoWidth / photoAspectRatio;
     const [error, setError] = useState('');
-    const [busy, setBusy] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const busy = saving || isSaving;
     const [renamingTitle, setRenamingTitle] = useState(false);
     const titlePending = useRef(false);
     const confirmedTitle = useRef(title);
@@ -84,13 +86,13 @@ export default function JSONBox({ workspaceId, title, content, contentType, onCh
     };
     const save = async () => {
         if (!page || busy) return;
-        setBusy(true); setError('');
+        setSaving(true); setError('');
         try { if (needsMigration) update({}); await onSaveClick(); } catch (e) { setError(String(e)); }
-        finally { setBusy(false); }
+        finally { setSaving(false); }
     };
     return <div className={`${base.container} ${styles.workspace}`} onKeyDown={e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); e.stopPropagation(); void save(); }
-    }}><div className={base.toolbar}><button type="button" className={styles.menuToggle} aria-label={menuOpen ? 'メニューを閉じる' : 'メニューを開く'} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <PanelClose size={18} aria-hidden="true" /> : <PanelOpen size={18} aria-hidden="true" />}</button><div className={base.toolbarRight}><button type="button" className={`${base.saveStatus} ${isSaved ? base.saved : base.unsaved}`} disabled={!page || busy} onClick={save}><Save size={16} />{t(busy ? 'jsonBox.saving' : isSaved ? 'editor.saved' : 'editor.unsaved')}</button></div></div>
+    }}><div className={base.toolbar}><button type="button" className={styles.menuToggle} aria-label={menuOpen ? 'メニューを閉じる' : 'メニューを開く'} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <PanelClose size={18} aria-hidden="true" /> : <PanelOpen size={18} aria-hidden="true" />}</button><div className={base.toolbarRight}><button type="button" className={`${base.saveStatus} ${isSaved ? base.saved : base.unsaved}`} disabled={!page || busy} onClick={save}><SaveIcon size={16} />{t(busy ? 'jsonBox.saving' : saveError ? 'workspaceTree.saveFailed' : isSaved ? 'editor.saved' : 'editor.unsaved')}</button></div></div>
     <div className={styles.editorLayout} data-menu-open={menuOpen}>
     <div className={styles.menuShell} inert={!menuOpen} aria-hidden={!menuOpen}>
     <nav id={menuId} className={styles.sideMenu} aria-label="設定資料メニュー">
@@ -104,7 +106,7 @@ export default function JSONBox({ workspaceId, title, content, contentType, onCh
         <div className={styles.menuDivider} />
         <div className={styles.lockControl}><span className={styles.lockLabel}>削除ロック</span><TN_Toggle isOn={deletionLocked} onToggle={() => setLockState({ workspaceId, locked: !deletionLocked })} aria-label="属性とリスト項目の削除をロック" scale={0.55} /><small>{deletionLocked ? '削除を防いでいます' : '削除できます'}</small></div>
         <div className={styles.menuDivider} />
-        <button type="button" className={styles.menuItem} disabled={!page || busy} onClick={save}><Save size={15} aria-hidden="true" />{t(busy ? 'jsonBox.saving' : 'editor.save', { defaultValue: '保存' })}</button>
+        <button type="button" className={styles.menuItem} disabled={!page || busy} onClick={save}><SaveIcon size={15} aria-hidden="true" />{t(busy ? 'jsonBox.saving' : 'editor.save', { defaultValue: '保存' })}</button>
     </nav></div>
     <div ref={bodyRef} className={styles.body}><div className={`${base.contentWrapper} ${styles.documentFrame}`} data-locked={deletionLocked}><article className={styles.document}>
     <div className={styles.overviewRow}>

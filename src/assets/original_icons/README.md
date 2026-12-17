@@ -40,3 +40,7 @@ SVG を修正した場合は対応する `icons/*.js` の描画データも更�
 `ListView` / `ListViewIcon` は `newsvg.txt` から登録したリスト表示用アイコンです。元図案は `svg/ListView.svg` に保持し、React コンポーネントでは `currentColor` でテーマの文字色を継承します。既存のアイコンと同様に `size` や `color` を指定できます。
 
 `OpenFolder` / `Folder` は `newsvg.txt` から登録した開閉状態のフォルダアイコンです。絵文字未設定のフォルダに使用し、左Navでは展開状態に合わせて切り換えます。元図案は `svg/` に保持し、React コンポーネントは `currentColor` でテーマの文字色を継承します。
+
+`Unsaved` / `SaveCheck` は `newsvg.txt` の順序で登録した未保存・保存済みアイコンです。元図案は `svg/` に保持しています。React コンポーネントは図形の色を `currentColor` にし、穴抜き用マスクの白・黒とクリップを保持しています。GraphMap・Tabularの常駐する自動保存表示で使用します。
+
+`SaveProblem` / `SaveProblemIcon` は `newsvg.txt`（見出しは `SavedProblem`）から登録した保存失敗用アイコンです。元図案を `svg/SaveProblem.svg` に保持し、マスクの白・黒、クリップ、線幅を維持しています。本文・JSON・あらすじ・GraphMap・Tabularの保存失敗時に表示し、GraphMap・Tabularでは読み込み失敗時にも表示します。保存済みデータのバックアップなどの警告は保存失敗と区別します。

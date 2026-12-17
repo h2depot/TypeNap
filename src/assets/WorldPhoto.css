@@ -40,8 +40,6 @@
 }
 
 .world-photo__controls button:hover:not(:disabled) { background: #8882; }
-.world-photo__controls button:focus-visible { outline: 4px solid #e8890d; outline-offset: 6px; }
 .world-photo__controls button:disabled { opacity: 0.25; cursor: default; }
 
 .world-photo__open { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: transparent; text-align: left; color: inherit; cursor: pointer; }
-.world-photo__open:focus-visible { outline: 2px solid var(--tn-focus, #e8890d); outline-offset: 5px; }

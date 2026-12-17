@@ -5,6 +5,7 @@ import { useToastStore } from "../toastStore";
 import i18next from "../languageController";
 import { normalizeImagePath } from '../../utils/imagePaths.js';
 import { withImageReferenceWrite } from '../imageReferenceWrites.js';
+import { configureFlowAutoSave } from '../../Components/FlowDesignSystem/flowPersistence.js';
 import { DEFAULT_ACCENT_COLOR } from '../../Constants/accentColors.js';
 
 const showErrorToast = (message, error) => {
@@ -41,7 +42,7 @@ const defaultSettings = {
   manuscriptPageDirection: "left", // "down", "left"
   manuscriptTitlePosition: "outside", // "outside", "inside"
   SavingTab: "On", // "On", "Off"
-  autoSave: true, // Save edited workspaces every five minutes
+  autoSave: true, // Save document, JSON, GraphMap and Tabular edits automatically
   batterySave: true, // Save edited workspaces when the battery is low
   SearchingEngine: "Google", // "Google", "Bing", "DuckDuckGo", "Yahoo"
 };
@@ -97,30 +98,40 @@ export const useAppSettings = create((set, get) => ({
     }
   },
 
-  updateSetting: (key, value) => withImageReferenceWrite(async () => {
-    if (key === 'bgimage' && value?.path) value = { ...value, path: normalizeImagePath(value.path) };
-    let stateChanged = false;
-    set((state) => {
-      if (state.settings[key] === value) {
-        return state;
+  updateSetting: (key, value) => {
+    // Apply the mode immediately, even while a document write holds the IPC queue.
+    const modeChanged = key === 'autoSave' && get().settings.autoSave !== value;
+    if (modeChanged) set(state => ({ settings: { ...state.settings, autoSave: value } }));
+    return withImageReferenceWrite(async () => {
+      if (key === 'bgimage' && value?.path) value = { ...value, path: normalizeImagePath(value.path) };
+      let stateChanged = modeChanged;
+      if (key !== 'autoSave') set((state) => {
+        if (state.settings[key] === value) {
+          return state;
+        }
+        stateChanged = true;
+        return {
+          settings: {
+            ...state.settings,
+            [key]: value,
+          },
+        };
+      });
+
+      if (!stateChanged) return;
+
+      try {
+        await store.set(key, value);
+        await store.save();
+      } catch (error) {
+        showErrorToast(i18next.t("notice.settingsSaveFailed"), error);
+        console.error(`Failed to save setting [${key}]:`, error);
       }
-      stateChanged = true;
-      return {
-        settings: {
-          ...state.settings,
-          [key]: value,
-        },
-      };
     });
-
-    if (!stateChanged) return;
-
-    try {
-      await store.set(key, value);
-      await store.save();
-    } catch (error) {
-      showErrorToast(i18next.t("notice.settingsSaveFailed"), error);
-      console.error(`Failed to save setting [${key}]:`, error);
-    }
-  }),
+  },
 }));
+
+useAppSettings.subscribe((state, previous) => {
+  if (state.settings.autoSave !== previous.settings.autoSave)
+    configureFlowAutoSave(state.settings.autoSave !== false);
+});
