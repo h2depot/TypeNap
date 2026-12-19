@@ -125,7 +125,7 @@ export default function TabLauncher({ contextAnchor = null, onDismiss }) {
             <Plus size={18} />
         </button>}
         {view === 'picker' && createPortal(
-            <div ref={panelRef} id="tab-launcher" role="dialog" aria-label={t('tabLauncher.title')}
+            <div data-browser-overlay ref={panelRef} id="tab-launcher" role="dialog" aria-label={t('tabLauncher.title')}
                 className={`${styles.panel} ${contextAnchor ? styles.contextPanel : ''}`} onKeyDown={(event) => {
                     if (event.nativeEvent.isComposing || !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
                     const elements = [...panelRef.current.querySelectorAll('button, input')];

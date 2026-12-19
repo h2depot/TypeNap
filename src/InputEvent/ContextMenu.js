@@ -216,8 +216,11 @@ document.addEventListener("pointerdown", (e) => {
     const contextMenu = useContextMenuStore.getState();
     if (!contextMenu.isOpen) return;
     const menuEl = document.getElementById("nomal-context-menu");
-    if (menuEl && menuEl.contains(e.target)) {
+    if ((menuEl && menuEl.contains(e.target)) || document.getElementById("tab-launcher")?.contains(e.target)) {
         return;
     }
     contextMenu.closeMenu();
 }, { capture: true });
+
+window.addEventListener('blur', () => useContextMenuStore.getState().closeOnBlur());
+window.addEventListener('resize', () => useContextMenuStore.getState().closeMenu());

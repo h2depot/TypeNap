@@ -12,6 +12,7 @@ export default function TN_FloatingLayer({ anchorRef, children, interactive = fa
       const anchor = anchorRef.current;
       const layer = layerRef.current;
       if (anchor && layer) {
+        layer.querySelectorAll('[data-tn-popup-panel]').forEach(panel => { panel.dataset.browserOverlay = ''; });
         const rect = anchor.getBoundingClientRect();
         if (placement === 'right') {
           const width = Math.min(popupWidth, window.innerWidth - 24);

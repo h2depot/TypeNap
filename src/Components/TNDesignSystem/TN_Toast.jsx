@@ -92,7 +92,7 @@ export const TN_Toast = ({ id, message, type = 'info', onClose, theme: themeOver
   }
 
   return (
-    <motion.div data-tn-ui
+    <motion.div data-tn-ui data-browser-overlay
       layout
       initial={{ opacity: 0, y: 40, scale: 0.9, x: 20 }}
       animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}

@@ -1,3 +1,5 @@
+import { useNativeBrowser } from '../../Browser/useNativeBrowser';
+import { usesNativeBrowser } from '../../Browser/platform';
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Webview } from '@tauri-apps/api/webview';
@@ -31,7 +33,7 @@ const normalizeUrl = (value) => {
     return target.href;
 };
 
-export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true }) {
+export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true, isVisible = isActive }) {
     const tabLauncherOpen = useTabStore((state) => state.tabLauncherOpen);
     const { t } = useTranslation();
     const shortcuts = useStatsStore((state) => state.stats.bookmarks);
@@ -297,9 +299,16 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true 
         }
     };
 
+    useNativeBrowser({ elementRef: viewportRef, tabId, url: page?.url,
+        enabled: hasBeenActive, visible: isVisible && !showHome, interactive: isActive,
+        onReady: label => registerWebview(tabId, label),
+        onClosed: label => { if (label) unregisterWebview(tabId, label); },
+        onError: setError,
+    });
+
     useEffect(() => {
         // Restored background tabs load on first selection, then keep their Webview alive.
-        if (!page || !hasBeenActive || !isTauri()) return;
+        if (usesNativeBrowser() || !page || !hasBeenActive || !isTauri()) return;
         const viewport = viewportRef.current;
         const bounds = viewport.getBoundingClientRect();
         let disposed = false;
@@ -444,7 +453,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true 
                     >
                         <MoreVertical size={16} aria-hidden="true" />
                     </button>
-                    {menuOpen && <div id={menuId} role="menu" aria-label={t("search.more")} className={styles.browserMenu}>
+                    {menuOpen && <div data-browser-overlay id={menuId} role="menu" aria-label={t("search.more")} className={styles.browserMenu}>
                         <button ref={menuItemRef} type="button" role="menuitem" className={styles.browserMenuItem}
                             onClick={() => { setMenuOpen(false); setBookmarkDialogOpen(true); }}>
                             <Bookmark size={17} />

@@ -43,3 +43,8 @@ tauri-plugin-window-state = "2"
 
 [patch.crates-io]
 wry = { path = "../vendor/wry" }
+
+[target.'cfg(windows)'.dependencies]
+wry = { version = "=0.55.1", default-features = false }
+webview2-com = "0.38"
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse"] }

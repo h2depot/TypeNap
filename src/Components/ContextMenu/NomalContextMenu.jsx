@@ -4,12 +4,22 @@ import { useContextMenuStore } from "../../store/contextMenuStore";
 import TabLauncher from "../Workspace/TabLauncher";
 import { RightArrow } from "../../assets/IconList";
 
-const NomalContextMenu = () => {
-    const { isOpen, x, y, options, closeMenu } = useContextMenuStore();
+const NomalContextMenu = ({ renderSubmenu = props => <TabLauncher {...props} /> }) => {
+    const { isOpen, x, y, options, closeMenu, onReady } = useContextMenuStore();
     const menuRef = useRef(null);
     const [coords, setCoords] = useState({ x: 0, y: 0 });
     const [isMeasured, setIsMeasured] = useState(false);
     const [submenuAnchor, setSubmenuAnchor] = useState(null);
+    const [isReady, setIsReady] = useState(false);
+    useLayoutEffect(() => {
+        if (!isOpen || !isMeasured) { setIsReady(false); return; }
+        let cancelled = false;
+        setIsReady(false);
+        Promise.resolve().then(() => onReady?.(menuRef.current)).then(() => {
+            if (!cancelled) setIsReady(true);
+        }).catch(error => { if (!cancelled) { console.error(error); closeMenu(); } });
+        return () => { cancelled = true; };
+    }, [isOpen, isMeasured, x, y, options, onReady, closeMenu]);
 
     useLayoutEffect(() => {
         if (!isOpen) {
@@ -55,19 +65,37 @@ const NomalContextMenu = () => {
                 <div
                     ref={menuRef}
                     id="nomal-context-menu"
+                    role="menu"
+                    aria-label="Context menu"
+                    onContextMenu={event => { event.preventDefault(); event.stopPropagation(); }}
+                    onKeyDown={event => {
+                        if (event.target.closest?.("#tab-launcher")) return;
+                        const buttons = [...menuRef.current.querySelectorAll('button:not(:disabled)')];
+                        const index = buttons.indexOf(document.activeElement);
+                        let next;
+                        if (event.key === 'ArrowDown') next = (index + 1) % buttons.length;
+                        if (event.key === 'ArrowUp') next = (index - 1 + buttons.length) % buttons.length;
+                        if (event.key === 'Home') next = 0;
+                        if (event.key === 'End') next = buttons.length - 1;
+                        if (next !== undefined) { event.preventDefault(); buttons[next]?.focus(); }
+                        if (event.key === 'Escape' || event.key === 'Tab') { event.preventDefault(); closeMenu(); }
+                    }}
                     onMouseLeave={() => setSubmenuAnchor(null)}
                     style={{
                         position: "fixed",
                         left: isMeasured ? coords.x : x,
                         top: isMeasured ? coords.y : y,
-                        opacity: isMeasured ? 1 : 0,
+                        opacity: isReady ? 1 : 0,
                         zIndex: 99999,
-                        pointerEvents: isMeasured ? "auto" : "none",
+                        pointerEvents: isReady ? "auto" : "none",
                     }}
                 >
                     <div
+                        data-browser-overlay
                         style={{
                             minWidth: "180px",
+                            maxHeight: "calc(100vh - 24px)",
+                            overflowY: "auto",
                             backgroundColor: "var(--tn-dialog-bg)",
                             backdropFilter: "blur(12px)",
                             border: "2px solid var(--tn-border)",
@@ -101,6 +129,8 @@ const NomalContextMenu = () => {
                                     key={`item-${idx}`}
                                     className={styles.item}
                                     disabled={item.disabled}
+                                    role={item.checked ? "menuitemcheckbox" : "menuitem"}
+                                    aria-checked={item.checked ? true : undefined}
                                     aria-haspopup={item.submenu ? "dialog" : undefined}
                                     aria-expanded={item.submenu ? Boolean(submenuAnchor) : undefined}
                                     onMouseEnter={(e) => setSubmenuAnchor(item.submenu && !item.disabled ? e.currentTarget : null)}
@@ -131,13 +161,14 @@ const NomalContextMenu = () => {
                                     }}
                                 >
                                     {Icon && <Icon size={16} style={{ flexShrink: 0 }} aria-hidden="true" />}
-                                    {item.label}
+                                    {item.checked && <span aria-hidden="true">✓</span>}{item.label}
+                                    {item.shortcut && <span style={{ marginLeft: "auto", opacity: 0.65 }}>{item.shortcut}</span>}
                                     {item.submenu && <RightArrow size={16} style={{ marginLeft: "auto" }} aria-hidden="true" />}
                                 </button>
                             );
                         })}
                     </div>
-                    {submenuAnchor && <TabLauncher contextAnchor={submenuAnchor} onDismiss={closeMenu} />}
+                    {submenuAnchor && renderSubmenu({ contextAnchor: submenuAnchor, onDismiss: closeMenu })}
                 </div>
             )}
         </>

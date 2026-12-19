@@ -156,6 +156,8 @@ const TN_Tooltip = ({
             }}
           >
             <div
+              data-browser-overlay
+              role="tooltip"
               style={{
                 position: 'relative',
                 background: bgColor,
@@ -176,6 +178,7 @@ const TN_Tooltip = ({
               </span>
 
               <div
+                data-browser-overlay="diamond"
                 aria-hidden="true"
                 style={{
                   position: 'absolute',

@@ -22,6 +22,7 @@
     "core:window:allow-close",
     "core:window:allow-start-dragging",
     "core:menu:default",
-    "os:allow-locale"
+    "os:allow-locale",
+    "core:webview:allow-set-webview-focus"
   ]
 }
