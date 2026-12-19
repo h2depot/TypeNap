@@ -1,4 +1,3 @@
-import './TN_Selection.css';
 import { useTNTheme } from './theme';
 import { motion } from 'framer-motion';
 
@@ -7,7 +6,7 @@ const TN_Card = ({ children, title, theme: themeOverride, style = {} }) => {
   const accentColor = '#E8890D';
 
   return (
-    <motion.div data-tn-ui
+    <motion.div
       initial="initial"
       animate="animate"
       whileHover="hover"

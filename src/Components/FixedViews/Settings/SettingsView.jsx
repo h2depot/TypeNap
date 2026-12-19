@@ -49,6 +49,7 @@ export default function SettingsView() {
                             type="button"
                             role="tab"
                             aria-label={t(label)}
+                            title={t(label)}
                             id={`${instanceId}-tab-${id}`}
                             aria-controls={`${instanceId}-panel-${id}`}
                             aria-selected={selectedTab === id}
@@ -78,7 +79,9 @@ export default function SettingsView() {
                     {selectedTab === id && (
                         <div className={styles.contentInner}>
                             <header className={styles.pageHeader}>
+                                <p className={styles.eyebrow}>PREFERENCES / {String(sections.findIndex((section) => section.id === id) + 1).padStart(2, "0")}</p>
                                 <h1 className={styles.heading}>{t(label)}</h1>
+                                <p className={styles.pageDescription}>{t(`settings.design.description.${id}`)}</p>
                             </header>
                             <Content />
                         </div>

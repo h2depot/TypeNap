@@ -27,7 +27,6 @@ export { default as WallPaper, default as WallPaperIcon } from './icons/WallPape
 export { default as Bot, default as BotIcon } from './icons/Bot.js';
 export { default as Library, default as LibraryIcon } from './icons/Library.js';
 export { default as Workspace, default as WorkspaceIcon } from './icons/Workspace.js';
-export { default as GoBack, default as GoBackIcon } from './icons/GoBack.js';
 export { default as TriangleAlert, default as TriangleAlertIcon } from './icons/TriangleAlert.js';
 export { default as Bell, default as BellIcon } from './icons/Bell.js';
 export { default as Info, default as InfoIcon } from './icons/Info.js';
@@ -38,7 +37,6 @@ export { default as BookClose_TN, default as BookClose_TNIcon } from './icons/Bo
 export { default as BookSearch_TN, default as BookSearch_TNIcon } from './icons/BookSearch_TN.js';
 export { default as Statistics, default as StatisticsIcon } from './icons/Statistics.js';
 export { default as Page, default as PageIcon } from './icons/Page.js';
-export { default as Memo, default as MemoIcon } from './icons/Memo.js';
 export { default as PageSearch, default as PageSearchIcon } from './icons/PageSearch.js';
 export { default as Stack, default as StackIcon } from './icons/Stack.js';
 export { default as Save, default as SaveIcon } from './icons/Save.js';
@@ -51,11 +49,3 @@ export { default as UpArrow, default as UpArrowIcon } from './icons/UpArrow.js';
 export { default as DownArrow, default as DownArrowIcon } from './icons/DownArrow.js';
 export { default as Reload, default as ReloadIcon } from './icons/Reload.js';
 export { default as Globe, default as GlobeIcon } from './icons/Globe.js';
-export { default as NodeGraph, default as NodeGraphIcon } from './icons/NodeGraph.js';
-export { default as RoadMap, default as RoadMapIcon } from './icons/RoadMap.js';
-export { default as Tabular, default as TabularIcon } from './icons/Tabular.js';
-export { default as ContentsView, default as ContentsViewIcon } from './icons/ContentsView.js';
-export { default as PanelClose, default as PanelCloseIcon } from './icons/PanelClose.js';
-export { default as PanelOpen, default as PanelOpenIcon } from './icons/PanelOpen.js';
-export { default as BluePrint, default as BluePrintIcon } from './icons/BluePrint.js';
-export { default as ListView, default as ListViewIcon } from './icons/ListView.js';

@@ -3,11 +3,9 @@ import { useTabStore } from "../../../store/tabStore";
 import { useFileStore } from "../../../store/fileStore";
 import { useStoryStore } from "../../../store/storyStore";
 import { useTxtStore } from "../../../store/txtStore";
-import { duplicateStory } from '../../../store/duplication.js';
 import { BookSearch_TN, ArrowUpWideNarrow, ArrowDownWideNarrow, Plus } from "../../../assets/IconList";
 import styles from "./LibraryView.module.css";
 import AddTabContent from "../../Dialog/AddTabContent";
-import EmptyState from '../../EmptyState';
 import {
     TN_Dialog,
     TN_Button,
@@ -32,10 +30,6 @@ export default function LibraryView() {
     const [isRenameDialogOpen, setIsRenameDialogOpen] = useState(false);
     const [renameTargetStory, setRenameTargetStory] = useState("");
     const [newStoryName, setNewStoryName] = useState("");
-    const normalizedRename = newStoryName.trim().toLowerCase();
-    const renameNameExists = normalizedRename !== '' && storyList.some(story => (
-        story.story_name !== renameTargetStory && story.story_name.trim().toLowerCase() === normalizedRename
-    ));
 
     const [isDetailsDialogOpen, setIsDetailsDialogOpen] = useState(false);
     const [detailsTargetStory, setDetailsTargetStory] = useState(null);
@@ -105,7 +99,6 @@ export default function LibraryView() {
 
     const handleRenameStory = async (e) => {
         if (e) e.preventDefault();
-        if (renameNameExists) return;
 
         const nextStoryName = newStoryName.trim();
         if (!nextStoryName || nextStoryName === renameTargetStory) {
@@ -127,6 +120,15 @@ export default function LibraryView() {
 
     return (
         <div className={styles.container}>
+            <header className={styles.pageHeader}>
+                <div>
+                    <h1 className={styles.sectionTitle}>{t("library.title")}</h1>
+                    <p className={styles.description}>{t("library.description")}</p>
+                </div>
+                <TN_Button variant="proceed" onClick={() => setIsAddDialogOpen(true)} borderRadius="10px">
+                    <Plus size={18} />{t("library.addStory")}
+                </TN_Button>
+            </header>
             <div className={styles.controlsContainer}>
                 <div className={styles.searchTextField}>
                     <TN_TextField
@@ -148,17 +150,13 @@ export default function LibraryView() {
                         icon={isAscending ? <ArrowUpWideNarrow size={20} /> : <ArrowDownWideNarrow size={20} />}
                         onClick={() => setIsAscending(!isAscending)}
                         variant="secondary"
+                        title={t(isAscending ? "library.sort.ascending" : "library.sort.descending")}
                     />
+
                 </div>
             </div>
-            <div className={styles.resultRow}>
-                <div className={styles.resultCount} role="status">
-                    {searchQuery.trim() && t("library.resultCount", { count: visibleStories.length, total: storyList.length })}
-                </div>
-                <TN_Button variant="proceed" borderRadius="10px" onClick={() => setIsAddDialogOpen(true)}>
-                    <Plus size={18} aria-hidden="true" />
-                    {t("library.addStory")}
-                </TN_Button>
+            <div className={styles.resultCount} role="status">
+                {t("library.resultCount", { count: visibleStories.length, total: storyList.length })}
             </div>
             <div className={styles.storyGallery}>
                 {visibleStories.map((story) => {
@@ -190,12 +188,6 @@ export default function LibraryView() {
                                     }
                                 },
                                 {
-                                    label: t("common.duplicate"),
-                                    onClick: () => duplicateStory(storyName).catch(error => {
-                                        console.error('Story duplication failed', error);
-                                    })
-                                },
-                                {
                                     label: t("common.delete"),
                                     onClick: () => {
                                         setDeleteTargetStory(storyName);
@@ -207,13 +199,13 @@ export default function LibraryView() {
                         />
                     );
                 })}
-                {visibleStories.length === 0 && <EmptyState
-                    className={styles.emptyState}
-                    icon={<BookSearch_TN size={32} aria-hidden="true" />}
-                    message={t(searchQuery ? 'library.noResults' : 'library.empty')}
-                    actionLabel={t('common.clearInput')}
-                    onAction={searchQuery ? () => setSearchQuery('') : undefined}
-                />}
+                {visibleStories.length === 0 && (
+                    <div className={styles.emptyState}>
+                        <BookSearch_TN size={32} aria-hidden="true" />
+                        <p>{t(searchQuery ? "library.noResults" : "library.empty")}</p>
+                        {searchQuery && <TN_Button variant="secondary" onClick={() => setSearchQuery("")}>{t("common.clearInput")}</TN_Button>}
+                    </div>
+                )}
             </div>
 
             <TN_Dialog
@@ -233,7 +225,7 @@ export default function LibraryView() {
                         {t("common.cancel")}
                     </TN_Button>
                     <TN_Button
-                        variant="danger"
+                        variant="proceed"
                         onClick={handleDeleteStory}
                     >
                         {t("common.delete")}
@@ -259,7 +251,7 @@ export default function LibraryView() {
             >
                 {detailsTargetStory && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', color: 'var(--tn-text)', maxHeight: '400px', overflowY: 'auto', padding: '8px' }}>
-                        {Object.entries(detailsTargetStory).filter(([key]) => key !== 'contents').map(([key, value]) => {
+                        {Object.entries(detailsTargetStory).map(([key, value]) => {
                             let displayValue = typeof value === 'object' ? JSON.stringify(value) : String(value);
 
                             if (typeof value === 'number' && (key === 'created_at' || key === 'last_update' || key.includes('time') || key.includes('date'))) {
@@ -329,13 +321,8 @@ export default function LibraryView() {
                             value={newStoryName}
                             onChange={(e) => setNewStoryName(e.target.value)}
                             placeholder={t("library.rename.placeholder")}
-                            aria-invalid={renameNameExists}
-                            aria-describedby={renameNameExists ? 'library-rename-error' : undefined}
                             autoFocus
                         />
-                        {renameNameExists && <div id="library-rename-error" role="alert" style={{ color: '#d9534f', fontSize: '13px' }}>
-                            {t('story.create.duplicateName')}
-                        </div>}
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '8px' }}>
@@ -352,7 +339,7 @@ export default function LibraryView() {
                         <TN_Button
                             type="submit"
                             variant="proceed"
-                            disabled={newStoryName.trim() === "" || renameNameExists}
+                            disabled={newStoryName.trim() === ""}
                         >
                             {t("common.change")}
                         </TN_Button>

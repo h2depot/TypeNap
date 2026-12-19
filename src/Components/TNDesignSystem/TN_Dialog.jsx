@@ -1,27 +1,21 @@
-import './TN_Selection.css';
 import { useTranslation } from 'react-i18next';
 import { useTNTheme } from './theme';
 import { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-let openDialogCount = 0;
-let previousBodyOverflow = '';
-
-const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverride, maxWidth = '500px', bodyStyle }) => {
+const TN_Dialog = ({ isOpen, onClose, title, children, theme: themeOverride, maxWidth = '500px' }) => {
   const theme = useTNTheme(themeOverride);
   const { t } = useTranslation();
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!isOpen) return;
-    if (openDialogCount === 0) previousBodyOverflow = document.body.style.overflow;
-    openDialogCount++;
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const close = () => onCloseRef.current?.();
     window.addEventListener('close-dialogs', close);
     return () => {
-      openDialogCount--;
-      if (openDialogCount === 0) document.body.style.overflow = previousBodyOverflow;
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener('close-dialogs', close);
     };
   }, [isOpen]);
@@ -32,7 +26,7 @@ const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverr
   return (
     <AnimatePresence>
       {isOpen && (
-        <div data-tn-ui role="dialog" aria-modal="true" aria-label={title} style={{
+        <div role="dialog" aria-modal="true" aria-label={title} style={{
           position: 'fixed',
           inset: 0,
           zIndex: 1000,
@@ -87,9 +81,6 @@ const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverr
             }}>
               {/* Header */}
               <div style={{
-                position: 'relative',
-                zIndex: 1,
-                flexShrink: 0,
                 padding: '20px 24px',
                 display: 'flex',
                 justifyContent: 'space-between',
@@ -125,15 +116,6 @@ const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverr
                 >
                   &times;
                 </motion.button>
-                <div aria-hidden="true" style={{
-                  position: 'absolute',
-                  top: '100%',
-                  left: 0,
-                  right: 0,
-                  height: '24px',
-                  pointerEvents: 'none',
-                  background: `linear-gradient(to bottom, ${bgColor}, transparent)`,
-                }} />
               </div>
 
               {/* Body */}
@@ -144,15 +126,9 @@ const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverr
                 lineHeight: 1.5,
                 maxHeight: '70vh',
                 overflowY: 'auto',
-                ...bodyStyle,
               }}>
                 {children}
               </div>
-              {footer && <div style={{
-                flexShrink: 0,
-                padding: '20px clamp(20px, 4vw, 32px)',
-                borderTop: '1px solid var(--tn-border-light, rgba(128, 128, 128, 0.15))',
-              }}>{footer}</div>}
             </div>
           </motion.div>
         </div>

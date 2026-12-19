@@ -1,12 +1,9 @@
-import { contentsInfo, sameContent } from './contentsInfo.js';
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { useToastStore } from "../store/toastStore";
 import { useStatsStore } from "./saving/stats";
 import i18next from "./languageController";
 import { initializationErrorMessage, normalizeInitializationError } from "./initializerInterface";
-import { withImageReferenceWrite } from './imageReferenceWrites.js';
-import { normalizeImagePath } from '../utils/imagePaths.js';
 
 const showErrorToast = (message, error) => {
     useToastStore.getState().addToast(i18next.t("common.errorWithDetail", { message, error: String(error) }), "error");
@@ -36,7 +33,6 @@ const normalizeStoryInfo = (storyInfo) => {
 
     return {
         ...storyInfo,
-        cover: normalizeImagePath(storyInfo.cover),
         created_at: createdAt,
         last_update: lastUpdate,
     };
@@ -82,23 +78,9 @@ export const useFileStore = create((set, get) => ({
         }
     },
 
-    // Old saved tabs contain only display names. Resolve them once at the UI
-    // boundary; every backend read/write receives the UUID-bearing descriptor.
-    resolveContentsInfo: async (value) => {
-        if (value.access_id) return contentsInfo(value);
-        // Only legacy persisted entries may be resolved by name, once at startup.
-        const story = await get().getStoryInfo(value.story_name ?? value.storyName);
-        const matches = (story.contents ?? []).filter(item =>
-            item.content_type === (value.content_type ?? 'txt') && item.name === (value.name ?? value.title ?? value.txtName));
-        if (matches.length !== 1) throw new Error('Content not found or ambiguous');
-        return contentsInfo(matches[0]);
-    },
-
-    getTxtContent: async (value) => {
+    getTxtContent: async (txtInfo) => {
         try {
-            const info = contentsInfo(value);
-            if (info.content_type !== 'txt') throw new Error('Expected txt content');
-            const txtContent = await invoke("get_txt_content", { contentsInfo: info });
+            const txtContent = await invoke("get_txt_content", { txtInfo });
             return txtContent;
         } catch (error) {
             showErrorToast(operationFailed("loadText"), error);
@@ -142,7 +124,7 @@ export const useFileStore = create((set, get) => ({
 
     updateStoryCover: async (storyName, cover, touchLastUpdate = true, coverTextColor) => {
         try {
-            const storyInfo = await withImageReferenceWrite(() => invoke("update_story_cover", { storyName, cover: normalizeImagePath(cover), touchLastUpdate, coverTextColor }));
+            const storyInfo = await invoke("update_story_cover", { storyName, cover, touchLastUpdate, coverTextColor });
             const normalized = normalizeStoryInfo(storyInfo);
             set((state) => {
                 const index = state.storyList.findIndex((story) => story.story_name === storyName);
@@ -185,38 +167,9 @@ export const useFileStore = create((set, get) => ({
         }
     },
 
-    duplicateStory: (storyName) => withImageReferenceWrite(async () => {
-        try {
-            const created = normalizeStoryInfo(await invoke('duplicate_story', { storyName }));
-            await get().fetchStoryList();
-            await get().fetchWholeTxtList();
-            showSuccessToast(i18next.t('notice.duplicated', { name: created.story_name }));
-            return created;
-        } catch (error) {
-            showErrorToast(operationFailed('duplicateStory'), error);
-            throw error;
-        }
-    }),
-
-    duplicateContent: (value) => withImageReferenceWrite(async () => {
-        try {
-            const info = contentsInfo(value);
-            const created = contentsInfo(await invoke('duplicate_content', { contentsInfo: info }));
-            await get().fetchStoryList();
-            await get().fetchWholeTxtList();
-            showSuccessToast(i18next.t('notice.duplicated', { name: created.name }));
-            return created;
-        } catch (error) {
-            showErrorToast(operationFailed('duplicateContent'), error);
-            throw error;
-        }
-    }),
-
     renameStory: async (oldStoryName, newStoryName) => {
         try {
             await invoke("rename_story", { oldStoryName, newStoryName });
-            try { await useStatsStore.getState().renameRecentStory(oldStoryName, newStoryName); }
-            catch (error) { showErrorToast(i18next.t('notice.recentFilesSaveFailed'), error); }
             await get().fetchStoryList();
             await get().fetchWholeTxtList();
         } catch (error) {
@@ -226,12 +179,11 @@ export const useFileStore = create((set, get) => ({
         }
     },
 
-    createTxt: async (input) => {
+    createTxt: async (txtInfo) => {
         try {
-            const created = await invoke("create_document_txt", { input });
+            await invoke("create_document_txt", { txtInfo });
             await get().fetchStoryList();
             await get().fetchWholeTxtList();
-            return created;
         } catch (error) {
             showErrorToast(operationFailed("createText"), error);
             console.error("Failed to create txt:", error);
@@ -239,11 +191,10 @@ export const useFileStore = create((set, get) => ({
         }
     },
 
-    deleteTxt: async (value) => {
+    deleteTxt: async (txtInfo) => {
         try {
-            const info = contentsInfo(value);
-            await invoke("delete_txt", { contentsInfo: info });
-            await useStatsStore.getState().removeRecentFile(info);
+            await invoke("delete_txt", { txtInfo });
+            await useStatsStore.getState().removeRecentFile(txtInfo.story_name, txtInfo.title);
             await get().fetchStoryList();
             await get().fetchWholeTxtList();
         } catch (error) {
@@ -253,25 +204,17 @@ export const useFileStore = create((set, get) => ({
         }
     },
 
-    updateTxtName: (value, newTitle) => withImageReferenceWrite(async () => {
+    updateTxtName: async (txtInfo, newTitle) => {
         try {
-            const info = contentsInfo(value);
-            await invoke(info.content_type === 'txt' ? 'save_document_title' : 'save_json_title', { contentsInfo: info, newTitle });
-            const renamed = { ...info, name: newTitle };
-            set(state => ({ wholeTxtList: state.wholeTxtList.map(item => sameContent(item, info) ? renamed : item) }));
-            try { await useStatsStore.getState().updateRecentContent(renamed); }
-            catch (error) { showErrorToast(i18next.t('notice.recentFilesSaveFailed'), error); }
-            return renamed;
+            await invoke("save_document_title", { txtInfo, newTitle });
+            await get().fetchStoryList();
+            await get().fetchWholeTxtList();
         } catch (error) {
-            if ((error instanceof Error ? error.message : String(error)) === 'Content already exists') {
-                const message = i18next.t('work.duplicateName');
-                useToastStore.getState().addToast(message, 'error');
-                throw new Error(message);
-            }
-            showErrorToast(operationFailed('renameText'), error);
+            showErrorToast(operationFailed("renameText"), error);
+            console.error("Failed to update txt name:", error);
             throw error;
         }
-    }),
+    },
 
     scan: async () => {
         try {

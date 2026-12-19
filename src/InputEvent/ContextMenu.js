@@ -208,14 +208,11 @@ document.addEventListener("contextmenu", async (e) => {
     }
 });
 
-// Capture before graph panning/selection handlers stop event propagation.
-// Do not consume the event: the same press must still reach the graph.
-document.addEventListener("pointerdown", (e) => {
-    const contextMenu = useContextMenuStore.getState();
-    if (!contextMenu.isOpen) return;
+// Close context menu on any click outside
+document.addEventListener("mousedown", (e) => {
     const menuEl = document.getElementById("nomal-context-menu");
     if (menuEl && menuEl.contains(e.target)) {
         return;
     }
-    contextMenu.closeMenu();
-}, { capture: true });
+    useContextMenuStore.getState().closeMenu();
+});

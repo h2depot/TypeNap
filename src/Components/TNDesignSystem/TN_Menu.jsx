@@ -1,4 +1,3 @@
-import './TN_Selection.css';
 import TN_FloatingLayer from './TN_FloatingLayer';
 import { useTNTheme } from './theme';
 import { useState, useRef, useEffect } from 'react';
@@ -20,9 +19,9 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
       if (event.key === 'Escape') setIsOpen(false);
     };
     document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('pointerdown', handleClickOutside, true);
+    document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener('pointerdown', handleClickOutside, true);
+      document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -32,7 +31,7 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
   const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
 
   return (
-    <div data-tn-ui 
+    <div 
       ref={menuRef} 
       style={{ 
         position: 'relative', 
@@ -58,7 +57,6 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
         {isOpen && (
           <TN_FloatingLayer anchorRef={menuRef} interactive placement={placement}>
           <motion.div
-            data-tn-popup-panel
             ref={popupRef}
             initial={{ opacity: 0, y: -10, scale: 0.95 }}
             animate={{ opacity: 1, y: 8, scale: 1 }}
@@ -91,7 +89,7 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
               const itemTextColor = isDanger ? 'var(--theme-red)' : textColor;
               
               return (
-                <motion.div data-tn-ui
+                <motion.div
                   key={index}
                   whileHover={{
                     x: 4,

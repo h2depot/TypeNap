@@ -291,11 +291,6 @@
     transition: all 0.3s ease;
 }
 
-/* Override the global [tabindex] focus ring on the body editor. */
-.textbox:focus-visible {
-    outline: none !important;
-}
-
 .textbox p {
     margin: 0;
 }
@@ -348,7 +343,7 @@
     height: 1px;
     margin: 0 40px;
     /* プレミアム感を出すグラデーション線 */
-    background: transparent;
+    background: var(--tb-divider);
 }
 
 /* Vertical Mode */
@@ -380,7 +375,7 @@
     width: 1px;
     height: calc(100% - 80px);
     margin: 40px 0;
-    background: transparent;
+    background: var(--tb-divider-vert);
 }
 
 .titlebox {
