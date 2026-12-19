@@ -1,3 +1,4 @@
+import './TN_Selection.css';
 import { useTNTheme } from './theme';
 import React from 'react';
 import './TN_ListView.css';
@@ -17,8 +18,9 @@ export const TN_ListView = ({ children, theme: themeOverride, width = '100%', ma
   });
 
   return (
-    <div
+    <div data-tn-ui
       data-tn-list-view
+      data-theme={theme}
       style={{
         width: width,
         maxWidth: maxWidth,
@@ -36,19 +38,21 @@ export const TN_ListView = ({ children, theme: themeOverride, width = '100%', ma
 };
 
 /**
- * TN_ListItem - Flat settings row.
+ * TN_ListItem - Flat settings row. `interactive` enables shared feedback for
+ * sortable rows without adding a navigation action or chevron.
  */
-export const TN_ListItem = ({ icon, title, description, control, onClick, disabled = false, theme: themeOverride, ...props }) => {
+export const TN_ListItem = ({ icon, title, description, control, onClick, interactive = false, disabled = false, theme: themeOverride, ...props }) => {
   const theme = useTNTheme(themeOverride);
   const isClickable = !!onClick && !disabled;
 
-  const textColor = theme === 'light' ? '#303030' : '#F5F5F5';
-  const subTextColor = theme === 'light' ? 'rgba(48, 48, 48, 0.65)' : 'rgba(245, 245, 245, 0.65)';
+  const textColor = theme === 'light' ? '#232B69' : '#D4CFBF';
+  const subTextColor = theme === 'light' ? 'rgba(35, 43, 105, 0.65)' : 'rgba(212, 207, 191, 0.65)';
 
   return (
-    <div
+    <div data-tn-ui
       data-tn-list-item
       data-clickable={isClickable ? 'true' : undefined}
+      data-interactive={interactive && !disabled ? 'true' : undefined}
       data-theme={theme}
       onClick={isClickable ? onClick : undefined}
       style={{
@@ -56,13 +60,10 @@ export const TN_ListItem = ({ icon, title, description, control, onClick, disabl
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '20px 24px',
-        borderRadius: 0,
         cursor: isClickable ? 'pointer' : 'default',
         opacity: disabled ? 0.45 : 1,
         pointerEvents: disabled ? 'none' : 'auto',
         userSelect: 'none',
-        gap: '20px',
         ...props.style,
       }}
       {...Object.keys(props).reduce((acc, key) => {
@@ -86,13 +87,13 @@ export const TN_ListItem = ({ icon, title, description, control, onClick, disabl
         {/* アイコンスロット */}
         {icon && (
           <div
+            data-tn-list-icon
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              color: textColor,
+              width: '40px',
+              height: '40px',
               flexShrink: 0,
             }}
           >
@@ -103,10 +104,9 @@ export const TN_ListItem = ({ icon, title, description, control, onClick, disabl
         {/* テキストスロット (タイトル & サブタイトル) */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
           {title && (
-            <span style={{
-              fontSize: '16px',
+            <span data-tn-list-title style={{
+              fontSize: '15px',
               fontWeight: 'var(--font-weight-ui, 800)',
-              color: textColor,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -128,6 +128,7 @@ export const TN_ListItem = ({ icon, title, description, control, onClick, disabl
 
       {/* 右側: コントロールまたはアクション矢印 */}
       <div
+        data-tn-list-actions
         style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, position: 'relative', zIndex: 11 }}
         onClick={(e) => {
           // コントロール内の操作がアイテム全体のクリックイベントを発火させないように防ぐ

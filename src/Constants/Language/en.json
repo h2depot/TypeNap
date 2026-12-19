@@ -1,4 +1,23 @@
 {
+  "workspaceTree": {
+    "architectureOrder": "Architecture order", "addHere": "Add here",
+    "resizeNavigation": "Resize navigation", "resizeNavigationHint": "Drag to resize. Arrow keys resize; Enter collapses or expands.",
+    "navigationWidthValue": "{{width}} px", "navigationCollapsed": "Collapsed",
+    "title": "Architecture", "search": "Find a page…", "add": "Add",
+    "addFolder": "New folder", "addContent": "New file", "folderName": "Folder name",
+    "folder": "Folder", "changeIcon": "Change icon for {{name}}",
+    "columnName": "Name", "columnType": "Type", "columnItems": "Items", "itemCount_one": "{{count}} item", "itemCount_other": "{{count}} items", "emptyInline": "This folder is empty.",
+    "createTitle": "New folder", "renameTitle": "Rename folder", "deleteTitle": "Remove folder",
+    "moveTitle": "Move to…", "destination": "Destination", "root": "Story root", "rootDrop": "Drop here to move to the story root",
+    "dropTarget": "Move to: {{name}}", "confirm": "Confirm", "icon": "Choose emoji icon", "move": "Move…",
+    "openInTab": "Open in a separate tab", "removeFolder": "Remove folder",
+    "removeHint": "Only the folder will be removed. Its files and subfolders will move up one level.",
+    "actions": "Actions for {{name}}", "expand": "Expand {{name}}", "collapse": "Collapse {{name}}",
+    "empty": "Use + to add folders and files.", "noResults": "No matching pages.",
+    "emptyFolder": "This folder is empty. Add a file with + or move an item here from the navigation.",
+    "missing": "This item was deleted or could not be found.", "saveFailed": "Could not save the document.",
+    "navigationSaved": "Structure saved", "navigationSaving": "Saving structure…"
+  },
   "tabLauncher": {
     "title": "Add a tab",
     "search": "Open Search",
@@ -11,7 +30,7 @@
     "loading": "Loading stories…",
     "failed": "Could not load stories. Reopen this panel to try again."
   },
-  "navigation": {"label": "Main navigation", "workspace": "Workspace", "resume": "Back to workspace", "openTabs": "{{count}} tabs", "addSearch": "Open a research tab", "chooseStory": "Open a story from Library"},
+  "navigation": {"label": "Main navigation", "workspace": "Workspace", "resume": "Back to workspace", "openTabs": "{{count}} tabs", "addSearch": "Open a research tab", "chooseStory": "Open a story from Library", "images": "Images"},
   "windowControls": {
     "minimize": "Minimize",
     "maximize": "Maximize",
@@ -21,7 +40,7 @@
   "search": {
     "more": "More options",
     "bookmarks": "Bookmarks",
-    "bookmarkInstructions": "Drag or use the arrow buttons to reorder. Changes are saved automatically.",
+    "bookmarkInstructions": "Hold an item for 0.2 seconds and drag, or use the arrow buttons to reorder. Changes are saved automatically.",
     "noBookmarks": "No saved bookmarks.",
     "reorderBookmark": "Reorder {{name}}",
     "moveBookmarkUp": "Move {{name}} up",
@@ -38,10 +57,12 @@
     "shortcutSaveFailed": "Could not save the shortcut."
   },
   "common": {
+    "noOptions": "No more options!",
     "cancel": "Cancel",
     "close": "Close",
     "delete": "Delete",
     "rename": "Rename",
+    "duplicate": "Duplicate",
     "change": "Change",
     "create": "Create",
     "loading": "Loading...",
@@ -116,11 +137,14 @@
     }
   },
   "editor": {
+    "pageCount": "Page {{current}} / {{total}}",
+    "save": "Save",
     "saved": "Saved",
     "unsaved": "Unsaved",
     "titlePlaceholder": "Title",
     "bodyPlaceholder": "Write your ideas here...",
-    "search": { "label": "Search", "noResults": "No results" },
+    "search": { "label": "Search", "noResults": "No results", "placeholder": "Find text", "previous": "Previous match", "next": "Next match", "close": "Close find and replace" },
+    "replace": { "label": "Find and replace", "with": "Replace with", "one": "Replace", "all": "Replace all", "toggle": "Toggle replacement field" },
     "writingMode": { "horizontal": "Use horizontal text", "vertical": "Use vertical text" }
   },
   "home": {
@@ -137,7 +161,44 @@
     "noRecentFiles": "No recent files."
   },
   "story": {
+    "contentTypes": {
+      "nameLabel": "{{type}} name",
+      "namePlaceholder": "Enter a {{type}} name...",
+      "label": "Content type",
+      "txt": "Write your story and its episodes.",
+      "character": "Shape the people behind your story.",
+      "world": "Define the setting and rules of your world.",
+      "entity": "Collect the items, organizations, and elements of your story.",
+      "comingSoon": "{{type}} creation is coming soon."
+    },
     "overview": {"title": "Overview", "navigation": "Story navigation", "contents": "Chapters", "textColor": "Cover text color", "hideCoverText": "Hide cover text"},
+    "views": {
+      "section": "Views",
+      "add": "Add view",
+      "addGraph": "Add GraphMap",
+      "addTabular": "Add Tabular",
+      "actions": "Menu for {{name}}",
+      "rename": "Edit name",
+      "createTitle": "Add view",
+      "renameTitle": "Edit view name",
+      "deleteTitle": "Delete view",
+      "nameLabel": "View name",
+      "namePlaceholder": "Enter a name…",
+      "createSubmit": "Add view",
+      "renameSubmit": "Save changes",
+      "required": "Enter a name.",
+      "tooLong": "Use no more than 100 characters.",
+      "duplicate": "A view of this type already has this name.",
+      "deleteMessage": "Delete “{{name}}”?",
+      "deleteHint": "This removes the view’s layout or table data. Source content such as text and characters will be kept.",
+      "empty": "No views yet. Use + to add one.",
+      "changeFailed": "Could not change the view. Please try again.",
+      "persistence": { "loading": "Loading pages and views…", "loadFailed": "Could not load the structure. The original data is preserved.", "saving": "Saving structure…", "saved": "Structure saved", "unsaved": "The structure has unsaved changes", "saveFailed": "Could not save the structure. Your edits are preserved.", "retryLoad": "Retry loading", "retrySave": "Retry saving", "closeFailed": "The story tab stayed open because its structure could not be saved." },
+      "autosave": { "loading": "Preparing autosave", "loadFailed": "Could not load the structure", "saving": "Saving automatically…", "saved": "Saved automatically", "waiting": "Waiting to autosave", "saveFailed": "Autosave failed", "warning": "Saved with a warning", "failureToast": "Could not save ‘{{name}}’. Your edits are preserved." },
+      "renderFailed": "Could not display this view. You can reopen it from its current editing state.",
+      "retryView": "Reopen view",
+      "discardDraft": "Discard unsaved view edits and reload the latest saved version?"
+    },
     "create": {
       "nameLabel": "Story name",
       "namePlaceholder": "Enter a story name...",
@@ -155,9 +216,11 @@
     },
     "actions": { "restoreBackup": "Restore backup" },
     "files": {
-      "searchPlaceholder": "Search by manuscript name...",
-      "resultCount": "Showing {{count}} of {{total}} manuscripts",
-      "noResults": "No matching manuscripts.",
+      "searchPlaceholder": "Search contents...",
+      "resultCount": "Showing {{count}} of {{total}} items",
+      "noResults": "No content matches your filters.",
+      "clearFilters": "Clear filters",
+      "filter": { "label": "Filter by content type", "all": "All content", "txt": "Text", "character": "Character", "world": "World", "entity": "Entity" },
       "sort": { "title": "Name", "order": "Story order" },
       "description": "Text file",
       "fetchFailed": "Could not load the file list: ",
@@ -183,7 +246,11 @@
       "generationPlaceholder": "Choose a version",
       "generation": "Version: {{current}} / {{total}}",
       "unknownDate": "Unknown date (initial version)",
-      "noContent": "(No content)"
+      "noContent": "(No content)",
+      "previewSummary": "Summary",
+      "previewProperties": "Custom properties",
+      "previewImages": "Image files",
+      "previewUnavailable": "Could not read the structure of this backup."
     }
   },
   "image": {
@@ -195,12 +262,42 @@
   "background": { "title": "Background settings", "chooseColor": "Choose a colour", "chooseImage": "Choose an image" },
   "scan": { "title": "Scan results", "found": "Found {{count}} unwanted files:", "deleted": "Unwanted files deleted." },
   "settings": {
+    "editorSettings": {
+      "writingTitle": "Writing editor",
+      "structureTitle": "Structure editor",
+      "type": "Editor type",
+      "lineNumbersOn": "Line numbers on",
+      "lineNumbersOff": "Line numbers off",
+      "previewHint": "Settings take effect immediately. Text entered in the preview is not saved."
+    },
+    "generalSound": {
+      "title": "Sound",
+      "enabled": "General sound effects",
+      "volume": "General sound effects volume"
+    },
+    "structureEditor": {
+      "title": "Structure editor appearance",
+      "description": "Preview the JSON editor used for Character, Entity, and World settings.",
+      "previewTarget": "Preview document",
+      "appearanceHint": "These settings are specific to the structure editor. They currently affect the preview; applying them to documents is planned for a future update. Page progression applies to multiple pages.",
+      "previewHint": "Try editing the title, summary, and attributes. Changes are not saved to documents and reset when you switch documents or leave these settings.",
+      "summary": "Summary",
+      "sampleSection": "Basic information",
+      "sampleTitle": "Preview title",
+      "sampleSummary": "Preview summary",
+      "samples": {
+        "character": { "title": "Akari", "summary": "The protagonist lives in a seaside town and visits the old lighthouse every day.", "fields": [{ "label": "Role", "value": "Protagonist" }, { "label": "Personality", "value": "Calm and curious" }, { "label": "Favorites", "value": ["Old books", "The sea at dawn"] }] },
+        "entity": { "title": "Star compass", "summary": "A mysterious instrument that points toward the place its owner truly wishes to reach.", "fields": [{ "label": "Category", "value": "Travel equipment" }, { "label": "Features", "value": "Its dial glows softly at night" }, { "label": "Materials", "value": ["Brass", "Star fragments"] }] },
+        "world": { "title": "Seabreeze town", "summary": "A small harbor town surrounded by the sea and hills, with an abandoned lighthouse above it.", "fields": [{ "label": "Region", "value": "Southern coast" }, { "label": "Climate", "value": "Mild with sea breezes" }, { "label": "Landmarks", "value": ["Hilltop lighthouse", "Harbor market"] }] }
+      }
+    },
     "design": {
       "general": "General",
+      "writingEnvironment": "Writing environment settings",
       "sidebarCaption": "Make room for your best writing.",
       "footer": "A space to write your way.",
       "nav": {
-        "general": "Appearance, writing & language",
+        "general": "Appearance & language",
         "environment": "Images, recovery & storage",
         "help": "Guides & licenses",
         "statistics": "Your writing activity"
@@ -220,6 +317,8 @@
       "writing": "Writing",
       "writingDescription": "Fine-tune the feel of your everyday writing.",
       "fontSize": "Text size",
+      "volume": "Volume",
+      "playSound": "Play sound effects",
       "preview": "PREVIEW",
       "sample": "Beyond the window, a story without a name is waiting to unfold.",
       "languageSearch": "Language & search",
@@ -240,14 +339,39 @@
     "language": { "title": "Language", "description": "Change the app language.", "japanese": "Japanese" },
     "searchEngine": { "title": "Search engine", "description": "Choose the search engine for web searches." },
     "soundEffect": {
-      "title": "Sound effects",
-      "description": "Set sound effects for typing.",
+      "title": "Typing SE",
+      "sound": "Sound",
+      "description": "Choose the typing sound and adjust its volume.",
+      "volume": "Typing SE volume",
+      "volumeDescription": "Adjust the typing sound volume. Set to 0% to mute.",
       "none": "None",
       "chillWood": "ChillWood",
       "raindrop": "Raindrop",
       "typeWriter": "TypeWriter"
     },
+    "specialEditor": { "pageDirection": "Page progression", "pageDown": "Downward", "pageLeft": "Leftward", "title": "Use a special editor", "manuscript": "Manuscript paper", "none": "Default", "details": "Editor details", "pageSize": "Characters per sheet", "pageCharacters": "{{count}} characters", "columnCharacters": "Always 20 characters per column", "fishTail": "Show fish-tail marks", "titlePosition": "Title placement", "titleOutside": "Outside the grid (right)", "titleInside": "Inside the grid", "previewTitleHint": "Enter a title", "previewBodyHint": "Type here", "previewEditHint": "Click the title or a cell to try writing.", "lineCount": "Line numbers", "paper": "Paper format", "paperSize": "Paper size", "paperUnderlines": "Show underlines", "paperColor": "Paper color", "paperColors": { "white": "White", "legalPad": "Pale yellow (Legal pad)" } },
+    "writingFont": { "title": "Writing font", "description": "Change the typeface and text size for body text and synopses.", "family": "Typeface", "mincho": "Mincho (serif)", "gothic": "Gothic (sans-serif)" },
     "fontSize": { "title": "Writing size (px)", "description": "Change the editor text size." },
+    "autoSave": {
+      "title": "Autosave",
+      "description": "Automatically save changes to text, JSONEditor, GraphMap and Tabular after editing.",
+      "manualDescription": "Manual saving is active. Use the save button or Ctrl+S in text, JSONEditor, GraphMap and Tabular.",
+      "enabled": "Switched to automatic saving.",
+      "disabled": "Switched to manual saving."
+    },
+    "accentColor": {
+      "title": "Change accent color",
+      "description": "Change the color used for buttons and selections.",
+      "choose": "Choose an accent color",
+      "colors": { "orange": "Orange (default)", "red": "Red", "green": "Green", "blue": "Blue" }
+    },
+    "fileSaving": { "title": "File saving" },
+    "batterySave": {
+      "title": "Save on low battery",
+      "description": "Save pending changes immediately when the battery is low, while autosave is enabled.",
+      "enabled": "Low-battery save enabled.",
+      "disabled": "Low-battery save disabled."
+    },
     "tabs": {
       "title": "Save tabs",
       "description": "Restore open tabs at start-up.",
@@ -256,7 +380,6 @@
     },
     "environment": { "title": "Storage" },
     "scan": { "title": "Scan folder", "description": "Find unwanted files in the app folder.", "noneFound": "No unwanted files found." },
-    "images": { "title": "Manage images", "count": "User images: {{count}}" },
     "restore": { "title": "Restore deleted files", "description": "Restore deleted files from a backup." },
     "deleteLock": { "title": "Lock data deletion", "description": "Prevent accidental data deletion." },
     "delete": { "title": "Delete all data", "description": "Delete all data permanently." },
@@ -288,8 +411,9 @@
       "nextTab": "Go to the next tab",
       "previousTab": "Go to the previous tab",
       "closeTab": "Close this tab (confirm unsaved manuscript changes)",
-      "save": "Save this manuscript or story synopsis",
+      "save": "Save the current text, JSON, GraphMap, Tabular or synopsis",
       "search": "Open manuscript search",
+      "replace": "Open manuscript replacement",
       "create": "Create a story in Library, or a text file in a story tab",
       "closeDialog": "Close dialogs, the tab menu or manuscript search",
       "scopes": {
@@ -318,13 +442,6 @@
       "solidName": "Solid background",
       "imageName": "Background"
     },
-    "imageManager": {
-      "title": "Manage images",
-      "userImages": "User images",
-      "count": "{{count}} images",
-      "empty": "No images can be deleted.",
-      "deleted": "Background image deleted."
-    },
     "deletedFiles": {
       "restoreTitle": "Restore deleted files",
       "deleteTitle": "Delete data permanently",
@@ -339,6 +456,7 @@
     }
   },
   "work": {
+    "duplicateName": "Another content item already uses this name. Please enter a different name.",
     "renameFailed": "Could not rename the title."
   },
   "notice": {
@@ -356,6 +474,7 @@
     "libraryCreated": "The library was missing, so a new one was created.",
     "synopsisUpdated": "Synopsis updated.",
     "coverUpdated": "Cover updated.",
+    "duplicated": "Created {{name}}.",
     "saved": "Saved ‘{{title}}’.",
     "partialSave": "The text was saved, but {{target}} could not be updated.",
     "backup": "the backup",
@@ -363,6 +482,7 @@
     "savePathFailed": "Could not prepare the save location. Check the file name and location.",
     "loadFileFailed": "Could not load the file.",
     "operations": {
+      "duplicateStory": "duplicate the story", "duplicateContent": "duplicate the content",
       "getBasePath": "get the save location", "loadStories": "load the story list", "loadTexts": "load the document list",
       "loadText": "load the document", "loadStory": "load the story details", "updateSynopsis": "update the synopsis",
       "updateCover": "update the cover", "createStory": "create the story", "deleteStory": "delete the story",
@@ -397,9 +517,54 @@
     "libraryDirectory": "Could not prepare the library folder.",
     "backgroundDirectory": "Could not prepare the background image folder.",
     "backgroundAssets": "Could not prepare the default backgrounds.",
+    "imageAssets": "Could not prepare or migrate the image collection.",
     "storyAssets": "Could not prepare the default story.",
     "jsonFile": "Could not read or write the initialisation data.",
     "default": "Could not start the app."
+  },
+  "templates": {
+    "basicInfo": "Basic information",
+    "namePlaceholder": "Unset",
+    "fieldSettings": "Template fields",
+    "name": "Template name", "scope": "Scope", "allScopes": "All scopes",
+    "editTitle": "Define template", "privateTitle": "File-only template",
+    "privateHint": "Private templates belong to this file and cannot be shared.",
+    "definitionHint": "Define field names and choose text or a text list. Each file has its own values.",
+    "fieldName": "Field name", "fieldType": "Type", "options": "Choices (one per line)",
+    "addField": "Add field", "moveUp": "Move up", "moveDown": "Move down",
+    "reorder": "Reorder {{name}}",
+    "stack": "Template stack", "stackHint": "Choose one or more templates. Their order determines the order of sections.",
+    "choose": "Choose a template", "missing": "Template unavailable", "add": "Add", "remove": "Delete",
+    "actions": "Actions for {{name}}", "addTemplate": "Add template", "noAvailable": "No templates available to add.",
+    "snapshotHint": "Each section uses the version added to this file. Library edits take effect when you choose Update.",
+    "edit": "Edit", "update": "Update to v{{revision}}", "removeConfirm": "Delete “{{name}}” and its values from this file?",
+    "addPrivate": "File-only template", "retiredHint": "Values for removed or changed fields are retained in this file.",
+    "unset": "Unset", "yes": "Yes", "no": "No", "listHint": "One item per line",
+    "empty": "No matching templates.", "fieldCount": "{{count}} fields",
+    "deleteMessage": "Delete “{{name}}” from the library? Sections already added to files will be retained.",
+    "refresh": "Refresh",
+    "insertHere": "Insert a template here",
+    "insertShared": "Shared template",
+    "insertPrivate": "File-only template",
+    "legacyMemo": "Document notes",
+    "dragHint": "Hold for 0.2 seconds and drag to reorder. With the keyboard, press Space to pick up, arrows to move, Space to drop, or Escape to cancel.",
+    "renameField": "Field name for {{name}}",
+    "newFieldName": "New field name",
+    "deleteField": "Delete {{name}}",
+    "fieldNameRequired": "Enter a field name.",
+    "duplicateFieldName": "A field with this name already exists.",
+    "limitReached": "You can add up to 100 templates.",
+    "types": { "String": "String · Text", "StringList": "StringList · Text list" }
+  },
+  "templateLibrary": {
+    "noResults": "No templates match your filters.",
+    "backups": "Backups and undo deletion",
+    "restore": "Restore this version",
+    "noBackups": "No backups yet.",
+    "restoreHint": "Restore the template with its original field IDs. Apply the template update in each document to recover matching archived values. The current definition is also backed up.",
+    "searchPlaceholder": "Search templates",
+    "sortName": "Template name",
+    "create": "Create new"
   },
   "library": {
     "description": "Manage your stories here. Open a story to add it as a workspace tab.",
@@ -435,5 +600,54 @@
       "label": "New story name",
       "placeholder": "Enter a story name..."
     }
-  }
+  },
+  "imageLibrary": {
+    "searchPlaceholder": "Search image names",
+    "resultCount": "Showing {{count}} of {{total}} images",
+    "sortName": "Image name",
+    "renameTitle": "Rename image",
+    "renameName": "New image name",
+    "renameExtension": "The {{extension}} extension will be kept.",
+    "renaming": "Renaming...",
+    "kind": { "label": "Image type", "all": "All images", "user": "User images", "preset": "Preset images" },
+    "import": "Add images",
+    "importing": "Adding images...",
+    "empty": "No images yet. Add images to get started.",
+    "noResults": "No images match your filters.",
+    "resetFilters": "Clear filters",
+    "retry": "Reload",
+    "imageFailed": "Could not load image",
+    "preview": "Image preview",
+    "openPreview": "Preview {{name}}",
+    "dimensions": "Dimensions",
+    "selectImage": "Select {{name}}",
+    "deselectImage": "Deselect {{name}}",
+    "selectedCount": "{{count}} selected",
+    "selectionActions": "Selected image actions",
+    "clearSelection": "Clear selection",
+    "deleteSelected": "Delete selected images",
+    "presetProtected": "Preset images cannot be deleted",
+    "deleteSingle": "Delete “{{name}}”?",
+    "deleteMultiple": "Delete the {{count}} selected images?",
+    "deleteHint": "This deletes the image files. Stories and reference materials using these images will no longer display them. This cannot be undone."
+  },
+  "objectImages": {
+    "back": "Back",
+    "done": "Done selecting",
+    "title": "Images for {{name}}",
+    "open": "Edit images for {{name}}",
+    "limit": "Each object can have up to {{max}} images.",
+    "photo": "Image {{index}}",
+    "remove": "Remove image {{index}}",
+    "emptySlot": "Image {{index}} · Empty",
+    "import": "Add image",
+    "collection": "Choose from imported images",
+    "removeHint": "Removing an image detaches it from this object. The file stays in your image collection.",
+    "previous": "Previous photo",
+    "next": "Next photo"
+  },
+  "jsonBox": {
+    "saving": "Saving...",
+    "unavailable": "This file could not be opened in the property editor."
+}
 }

@@ -1,12 +1,14 @@
+import { exclusiveDocuments } from '../../store/documentTargets.js';
 import { workspaceTabTypes } from "./workspaceTabTypes";
 import React, { useEffect, useState } from "react";
 import styles from "./workspace.module.css";
 import WindowControls from "../WindowControls/WindowControls";
+import Navigation from "../Nav/nav";
 
-import { X, Plus, LeftArrow } from '../../assets/IconList';
+import { X, Plus, User, Map, Entity } from '../../assets/IconList';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
+import { restrictToHorizontalAxis, restrictToFirstScrollableAncestor } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import { useTabStore } from "../../store/tabStore";
 import { useTxtStore } from "../../store/txtStore";
@@ -15,9 +17,13 @@ import TN_Button from "../TNDesignSystem/TN_Button";
 import { SiteIcon } from "../Tab_view/Tab_Search/SiteIcon";
 import { useTranslation } from "react-i18next";
 import TabLauncher from "./TabLauncher";
+import { TN_MarqueeText } from "../TNDesignSystem/Animation";
+import { useAppSettings } from '../../store/saving/appSettings';
+import { pendingFlowViews } from '../FlowDesignSystem/flowPersistence.js';
+import useTabIndicator from '../../InputEvent/useTabIndicator';
 
 function SortableTab({ id, isActive, children }) {
-    const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
     const style = {
         transform: CSS.Translate.toString(transform),
         transition,
@@ -28,7 +34,10 @@ function SortableTab({ id, isActive, children }) {
             style={style}
             {...attributes}
             {...listeners}
-            className={`${styles.tab_wrapper} ${isActive ? styles.wrapper_active : ""}`}
+            role="group"
+            tabIndex={-1}
+            data-marquee-trigger
+            className={`${styles.tab_wrapper} ${isActive ? styles.wrapper_active : ""} ${isDragging ? styles.tab_dragging : ""}`}
         >
             {children}
         </div>
@@ -37,9 +46,12 @@ function SortableTab({ id, isActive, children }) {
 
 export default function WorkspaceTabs() {
     const { t } = useTranslation();
-    const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, addTab, closeTab, reorderTabs } = useTabStore();
+    const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, reorderTabs } = useTabStore();
     const [closeConfirmId, setCloseConfirmId] = useState(null);
     const [targetTabInfo, setTargetTabInfo] = useState({ story_name: '', file_name: '' });
+    const [dragging, setDragging] = useState(false);
+    const { rowRef, indicatorRef } = useTabIndicator({ selectedIndex, appMode,
+        order: tabsList.map(tab => tab.id).join(','), dragging });
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -50,12 +62,14 @@ export default function WorkspaceTabs() {
     );
 
     function handleDragEnd(event) {
+        setDragging(false);
         const { active, over } = event;
         if (!over) return;
 
         if (active.id !== over.id) {
-            const oldIndex = tabsList.findIndex(item => item.id === active.id);
-            const newIndex = tabsList.findIndex(item => item.id === over.id);
+            const currentTabs = useTabStore.getState().tabsList;
+            const oldIndex = currentTabs.findIndex(item => item.id === active.id);
+            const newIndex = currentTabs.findIndex(item => item.id === over.id);
 
             reorderTabs(oldIndex, newIndex);
         }
@@ -64,16 +78,27 @@ export default function WorkspaceTabs() {
     const requestClose = (index) => {
         if (!Number.isInteger(index) || index < 0 || index >= tabsList.length) return;
         const tab = tabsList[index];
-        if (tab && tab.type === 'work') {
-            const workspaceId = `${tab.props.story_name}/${tab.props.title}`;
-            const workspace = useTxtStore.getState().workspaces[workspaceId];
-            if (workspace?.isEdited) {
-                setTargetTabInfo({ story_name: tab.props.story_name, file_name: tab.props.title });
+        if (tab) {
+            const dirty = exclusiveDocuments(tab, tabsList, useTxtStore.getState().workspaces).filter(([, doc]) => doc.isEdited);
+            const dirtyFlow = tab.type === 'story' && useAppSettings.getState().settings.autoSave === false
+                && pendingFlowViews().includes(tab.props.story_name);
+            if (dirty.length || dirtyFlow) {
+                setTargetTabInfo({ story_name: tab.props.story_name, file_name: [
+                    ...dirty.map(([, doc]) => doc.title), ...(dirtyFlow ? [t('workspaceTree.title')] : [])
+                ].join(' / ') });
                 setCloseConfirmId(tab.id);
                 return;
             }
         }
-        closeTab(index);
+        void finishClose(tab);
+    };
+    const finishClose = async (tab, discard = false) => {
+        if (!tab) return;
+        await useTxtStore.getState().waitForSaves().catch(error => console.error('Pending save failed while closing', error));
+        const state = useTabStore.getState();
+        const closed = await state.closeTab(state.tabsList.findIndex(other => other.id === tab.id), { discard });
+        if (closed) exclusiveDocuments(tab, useTabStore.getState().tabsList, useTxtStore.getState().workspaces)
+            .forEach(([id]) => useTxtStore.getState().removeWorkspace(id));
     };
 
     const onClose = (e, index) => {
@@ -92,7 +117,7 @@ export default function WorkspaceTabs() {
 
     const handleConfirmClose = () => {
         if (closeConfirmId !== null) {
-            closeTab(tabsList.findIndex((tab) => tab.id === closeConfirmId));
+            void finishClose(tabsList.find(tab => tab.id === closeConfirmId), true);
             setCloseConfirmId(null);
         }
     };
@@ -104,39 +129,45 @@ export default function WorkspaceTabs() {
     return (
         <>
             <div className={styles.window_header} data-tauri-drag-region>
-                <span className={styles.modeLabel} data-tauri-drag-region>
-                    {t(appMode === "workspace" ? "navigation.workspace" : appMode === "library" ? "library.title" : "settings.title")}
-                </span>
-                {appMode === "workspace" ? <>
-                <div className={styles.tabswitch_row} data-tauri-drag-region>
-                    <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors} modifiers={[restrictToHorizontalAxis]}>
+                <Navigation />
+                <div className={styles.tabshelf} data-tauri-drag-region>
+                <div ref={rowRef} className={styles.tabswitch_row} data-tauri-drag-region>
+                    <div ref={indicatorRef} className={styles.tab_selection} data-tab-indicator aria-hidden="true" hidden />
+                    <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors}
+                        onDragStart={() => setDragging(true)} onDragCancel={() => setDragging(false)}
+                        modifiers={[restrictToFirstScrollableAncestor, restrictToHorizontalAxis]}>
                         <SortableContext items={tabsList.map(tab => tab.id)} strategy={horizontalListSortingStrategy}>
                             {tabsList.map((tab, index) => {
-                                const isActive = index === selectedIndex;
+                                const isActive = appMode === "workspace" && index === selectedIndex;
                                 const isLast = index === tabsList.length - 1;
-                                const isNextActive = index + 1 === selectedIndex;
+                                const isNextActive = appMode === "workspace" && index + 1 === selectedIndex;
                                 const showDivider = !isActive && !isLast && !isNextActive;
 
                                 return (
                                     <SortableTab key={tab.id} id={tab.id} isActive={isActive}>
-                                        <div
+                                        <button
+                                            type="button"
+                                            data-tab-header={tab.id}
                                             className={`${styles.tab} ${isActive ? styles.tab_active : ""}`}
+                                            aria-current={isActive ? "page" : undefined}
                                             onClick={() => { setSelectedIndex(index); setAppMode("workspace"); }}
                                         >
-                                            <div className={styles.tab_header}>
+                                            <span className={styles.tab_header}>
                                                 <span className={styles.tab_icon}>{tab.type === "search"
                                                     ? <SiteIcon size={16} icon={tab.props?.url && tab.props.siteInfoUrl === tab.props.url ? tab.props.siteIcon : "Search"} />
-                                                    : React.createElement(workspaceTabTypes[tab.type]?.icon || Plus, { size: 16 })}</span>
-                                                <span className={styles.tab_text}>{tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title}</span>
-                                                <button
-                                                    className={styles.close_btn}
-                                                    onClick={(e) => onClose(e, index)}
-                                                    title={t("common.close")}
-                                                >
-                                                    <X size={14} />
-                                                </button>
-                                            </div>
-                                        </div>
+                                                    : React.createElement((tab.type === "work" && { character: User, world: Map, entity: Entity }[tab.props?.content_type]) || workspaceTabTypes[tab.type]?.icon || Plus, { size: 16 })}</span>
+                                                <TN_MarqueeText className={styles.tab_text} animateOnFocus={false}>{tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title}</TN_MarqueeText>
+                                            </span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            aria-label={`${t('windowControls.close')}: ${tab.title}`}
+                                            onPointerDown={(event) => event.stopPropagation()}
+                                            className={styles.close_btn}
+                                            onClick={(e) => onClose(e, index)}
+                                        >
+                                            <X size={14} />
+                                        </button>
                                         <div className={`${styles.tab_divider} ${showDivider ? "" : styles.divider_hidden}`}></div>
                                     </SortableTab>
                                 );
@@ -144,13 +175,8 @@ export default function WorkspaceTabs() {
                         </SortableContext>
                     </DndContext>
                 </div>
-                </> : <button type="button" className={styles.resumeWorkspace}
-                    onClick={() => setAppMode("workspace")}>
-                    <LeftArrow size={16} aria-hidden="true" style={{ flexShrink: 0 }} />
-                    <span>{t("navigation.resume")}</span>
-                    {tabsList.length > 0 && <span className={styles.tabCount}>{t("navigation.openTabs", { count: tabsList.length })}</span>}
-                </button>}
                 <TabLauncher />
+                </div>
                 <div className={styles.window_drag_region} data-tauri-drag-region />
                 <WindowControls />
             </div>

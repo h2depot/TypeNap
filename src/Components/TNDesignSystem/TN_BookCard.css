@@ -1,5 +1,5 @@
 .TN_book-item {
-    --TN_accent: #E8890D;
+    --TN_accent: var(--tn-accent);
     --TN_book-cover-bg: rgba(255, 255, 255, 0.04);
     --TN_book-cover-border: rgba(255, 255, 255, 0.08);
     --TN_book-cover-shadow: 0 12px 30px rgba(0, 0, 0, 0.3), inset 1px 1px 0 rgba(255, 255, 255, 0.05);
@@ -9,12 +9,12 @@
     --TN_text: #D4CFBF;
     --TN_subtext: #a6a397;
     --TN_card-title-shadow: 0 0 1px rgba(255, 255, 255, 0.1);
-    --TN_hover-highlight: #E8890D;
+    --TN_hover-highlight: var(--tn-accent);
     --TN_hover-bg: rgba(255, 255, 255, 0.08);
 }
 
 .TN_book-item[data-tn-theme='light'] {
-    --TN_accent: #E8890D;
+    --TN_accent: var(--tn-accent);
     --TN_book-cover-bg: rgba(35, 43, 105, 0.06);
     --TN_book-cover-border: rgba(35, 43, 105, 0.08);
     --TN_book-cover-shadow: 0 12px 30px rgba(31, 38, 135, 0.08), inset 1px 1px 0 rgba(255, 255, 255, 0.3);
@@ -24,14 +24,8 @@
     --TN_text: #232b69;
     --TN_subtext: #626681;
     --TN_card-title-shadow: 0 0 1px rgba(0, 0, 0, 0.05);
-    --TN_hover-highlight: #E8890D;
+    --TN_hover-highlight: var(--tn-accent);
     --TN_hover-bg: rgba(35, 43, 105, 0.06);
-}
-
-.TN_book-cover-button:focus-visible {
-    outline: 2px solid var(--TN_hover-highlight);
-    outline-offset: 5px;
-    border-radius: 12px 18px 18px 12px;
 }
 
 .TN_book-item {
@@ -54,10 +48,6 @@
     width: 96px;
     height: 136px;
     box-sizing: border-box;
-    border-radius: 6px 9px 9px 6px;
-}
-
-.TN_book-preview-compact .TN_book-cover-button:focus-visible {
     border-radius: 6px 9px 9px 6px;
 }
 
@@ -104,18 +94,18 @@
     color: var(--TN_accent);
 }
 
-.TN_book-preview-with-title .TN_book-cover-button:is(:hover, :focus-visible) .TN_book-cover {
+.TN_book-preview-with-title .TN_book-cover-button:hover .TN_book-cover {
     outline-color: var(--TN_accent);
 }
 
 .TN_book-preview-with-title .TN_book-cover { flex-shrink: 0; }
 
-.TN_book-preview-with-title .TN_book-cover-button:focus-visible { border-radius: 8px; }
-
 .TN_book-preview-title {
     flex: 1;
     min-width: 0;
-    padding: 6px;
+    /* Padding inside a line-clamped box exposes part of the next line. */
+    margin: 6px;
+    padding: 0;
     font-family: var(--font-family-ui);
     font-size: 18px;
     font-weight: var(--font-weight-ui);
@@ -268,5 +258,5 @@
 
 .TN_book-item[data-tn-theme='light'] .TN_book-meta-more:hover {
     color: var(--TN_text);
-    background: rgba(232, 137, 13, 0.18);
+    background: color-mix(in srgb, var(--brand-accent) 18%, transparent);
 }

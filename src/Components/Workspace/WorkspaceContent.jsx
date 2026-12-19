@@ -4,34 +4,32 @@ import { TN_Button } from "../TNDesignSystem";
 import TypeNapLogo from "../TypeNapLogo/TypeNapLogo";
 import { workspaceTabTypes } from "./workspaceTabTypes";
 import styles from "./workspace.module.css";
+import ContentZoom from './ContentZoom';
+import TabPages from '../../InputEvent/TabPages';
 
 export default function WorkspaceContent({ isActive }) {
     const { t } = useTranslation();
-    const { tabsList, selectedIndex, setAppMode, addTab } = useTabStore();
+    const { tabsList, selectedIndex, setSelectedIndex, setAppMode, addTab } = useTabStore();
     const activeTab = tabsList[selectedIndex];
     return (
-        <div className={styles.content}>
-            {tabsList.map((tab) => {
-                const definition = workspaceTabTypes[tab.type];
-                const selected = tab.id === activeTab?.id;
-                if (!selected && !definition?.keepMounted) return null;
-                const Content = definition?.component;
-                return (
-                    <div key={tab.id} style={{ display: selected ? "block" : "none", height: "100%" }}>
-                        {Content ? <Content {...tab.props} tabId={tab.id} isActive={isActive && selected} /> : t("tabs.noContent")}
-                    </div>
-                );
-            })}
-            {!activeTab && <div className={styles.empty}>
+        <div className={styles.content} data-workspace-tab-content={isActive ? '' : undefined}>
+            {activeTab && <TabPages tabs={tabsList} selectedIndex={selectedIndex} isActive={isActive}
+                onSelect={setSelectedIndex} keepMounted={tab => workspaceTabTypes[tab.type]?.keepMounted}>
+                {(tab, page) => {
+                    const Content = workspaceTabTypes[tab.type]?.component;
+                    return <ContentZoom>{Content ? <Content {...tab.props} tabId={tab.id} {...page} /> : t("tabs.noContent")}</ContentZoom>;
+                }}
+            </TabPages>}
+            {!activeTab && <ContentZoom><div className={styles.empty}>
                 <div className={styles.workspaceIntro}>
                     <TypeNapLogo className={styles.workspaceLogo} />
                     <h1>{t("navigation.workspace")}</h1>
                     <div className={styles.introActions}>
-                        <TN_Button onClick={() => setAppMode("library")}>{t("navigation.chooseStory")}</TN_Button>
+                        <TN_Button variant="secondary" onClick={() => setAppMode("library")}>{t("navigation.chooseStory")}</TN_Button>
                         <TN_Button variant="secondary" onClick={() => addTab("search", "Search")}>{t("navigation.addSearch")}</TN_Button>
                     </div>
                 </div>
-            </div>}
+            </div></ContentZoom>}
         </div>
     );
 }

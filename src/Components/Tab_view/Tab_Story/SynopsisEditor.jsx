@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useTranslation } from 'react-i18next';
-import { Save } from '../../../assets/IconList';
+import { Save, SaveProblem } from '../../../assets/IconList';
 import { useStoryStore } from '../../../store/storyStore';
 import { useAppSettings } from '../../../store/saving/appSettings';
-import { PlainStarterKit, PlainParagraph, PlainTextClipboard, textToDocument, documentToText } from '../../TextBox/plainTextEditor';
+import { PlainStarterKit, PlainParagraph, PlainTextClipboard, textToDocument, documentToText } from '../Tab_Work/Shared/plainTextEditor';
 import styles from './SynopsisEditor.module.css';
 
 export default function SynopsisEditor({ storyName }) {
@@ -53,6 +53,7 @@ export default function SynopsisEditor({ storyName }) {
     const status = workspace?.synopsisSaveError ? 'story.summary.saveFailed'
         : workspace?.synopsisIsSaving ? 'story.summary.saving'
             : workspace?.synopsisIsEdited ? 'editor.unsaved' : 'editor.saved';
+    const SaveIcon = workspace?.synopsisSaveError ? SaveProblem : Save;
     return <div className={styles.container}>
         <div className={styles.toolbar}>
             <label htmlFor={id}>{t('story.summary.synopsis')}</label>
@@ -61,7 +62,7 @@ export default function SynopsisEditor({ storyName }) {
                 <button type="button" className={styles.save} onClick={save}
                     disabled={workspace?.synopsisIsSaving || !workspace?.synopsisIsEdited}
                     data-error={Boolean(workspace?.synopsisSaveError)}>
-                    <Save size={14} aria-hidden="true" /><span role="status" aria-live="polite">{t(status)}</span>
+                    <SaveIcon size={14} aria-hidden="true" /><span role="status" aria-live="polite">{t(status)}</span>
                 </button>
             </div>
         </div>

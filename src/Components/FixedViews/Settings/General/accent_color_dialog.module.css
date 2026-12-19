@@ -1,0 +1,5 @@
+.content { display: grid; gap: 24px; color: var(--tn-text); }
+.description { margin: 0; font-size: 13px; line-height: 1.8; color: var(--tn-subtext); }
+.picker { min-width: 0; margin: 0; padding: 0; border: 0; }
+.picker legend { margin-bottom: 16px; padding: 0; font-size: 13px; font-weight: 800; }
+.actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }

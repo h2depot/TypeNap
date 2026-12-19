@@ -1,0 +1,8 @@
+.all {
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .01em;
+    /* Give the bundled ExtraBold face a little more weight at this small size. */
+    -webkit-text-stroke: .2px currentColor;
+}
