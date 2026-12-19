@@ -1,12 +1,34 @@
-import { useEffect } from "react";
-import { handleContentWheel } from './contentZoom';
+import { useEffect, useRef } from "react";
+import { useTabStore } from "../store/tabStore";
 
 export default function Trackpad() {
+    const lastTriggerTime = useRef(0);
+    const cooldownMs = 200; 
+
     useEffect(() => {
-        window.addEventListener("wheel", handleContentWheel, { passive: false, capture: true });
+        const handleWheel = (event) => {
+            if (Math.abs(event.deltaX) < 20) return;
+
+            const now = Date.now();
+            if (now - lastTriggerTime.current < cooldownMs) return;
+
+            const { appMode, tabsList, selectedIndex, setSelectedIndex } = useTabStore.getState();
+            const count = tabsList.length;
+            if (appMode !== "workspace" || count <= 1) return;
+
+            lastTriggerTime.current = now;
+
+            if (event.deltaX < -20) {
+                setSelectedIndex((selectedIndex + 1) % count);
+            } else if (event.deltaX > 20) {
+                setSelectedIndex((selectedIndex - 1 + count) % count);
+            }
+        };
+
+        window.addEventListener("wheel", handleWheel, { passive: true });
 
         return () => {
-            window.removeEventListener("wheel", handleContentWheel, { capture: true });
+            window.removeEventListener("wheel", handleWheel);
         };
     }, []);
 

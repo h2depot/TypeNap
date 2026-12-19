@@ -1,21 +1,20 @@
 ﻿import { useEffect, useState } from "react";
-import { Sun, Moon, OS, WallPaper, Languages, Search, Check, PaintPalette, Speaker } from '../../../../assets/IconList';
-import { SettingsField, SettingsListView, SettingsRow, SettingsSelect, SettingsToggle } from "../shared/SettingsListView";
-import TN_Slider from '../../../TNDesignSystem/TN_Slider';
+import { Sun, Moon, Computer } from 'lucide-react';
+import { WallPaper, Languages, Search, Speaker, Stack, Type, Check } from '../../../../assets/IconList';
+import { SettingsListView, SettingsRow, SettingsSelect, SettingsToggle } from "../shared/SettingsListView";
 import BackgroundDialog from "./background_dialog";
-import AccentColorDialog from './accent_color_dialog';
-import { getAccentColor } from '../../../../Constants/accentColors';
 import { BACKGROUND_PALETTE_COLORS, normalizeBackgroundPath } from "../../../../Constants/colors";
 import { useTranslation } from "react-i18next";
 import { useAppSettings } from "../../../../store/saving/appSettings";
 import { useToastStore } from "../../../../store/toastStore";
 import { useBackgroundSettings } from "../shared/useBackgroundSettings";
 import styles from "../SettingsView.module.css";
+import TN_Slider from '../../../TNDesignSystem/TN_Slider';
 
 const themeOptions = [
     { value: "Light Theme", key: "light", icon: Sun },
     { value: "Dark Theme", key: "dark", icon: Moon },
-    { value: "System Theme", key: "system", icon: OS },
+    { value: "System Theme", key: "system", icon: Computer },
 ];
 
 function ThemePreview({ mode }) {
@@ -39,8 +38,6 @@ export default function GeneralSettings() {
     const addToast = useToastStore((state) => state.addToast);
     const { selectedBgImage, setSelectedBgImage, wholeImageList, fetchImageList, handleAddBackgroundImage } = useBackgroundSettings(settings.bgimage?.path);
     const [isBackgroundDialogOpen, setIsBackgroundDialogOpen] = useState(false);
-    const [isAccentDialogOpen, setIsAccentDialogOpen] = useState(false);
-    const accent = getAccentColor(settings.accentColor);
     const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     const currentTheme = settings.theme === "System Theme" ? systemTheme : settings.theme === "Dark Theme" ? "dark" : "light";
     const selectedBgImageName = settings.bgimage?.name || settings.bgimage?.path?.split(/[\\/]/).pop() || t("common.notSelected");
@@ -61,7 +58,7 @@ export default function GeneralSettings() {
 
     return (
         <div className={styles.groups}>
-            <SettingsListView title={t("settings.design.appearance")}>
+            <SettingsListView title={t("settings.design.appearance")} description={t("settings.design.appearanceDescription")}>
                 <fieldset className={styles.themePicker}>
                     <legend>{t("settings.design.theme")}</legend>
                     <div className={styles.themeOptions}>
@@ -77,26 +74,30 @@ export default function GeneralSettings() {
                 </fieldset>
                 <SettingsRow icon={<WallPaper size={20} />} title={t("settings.background.title")} description={localizedBgImageName}
                     onClick={() => { setSelectedBgImage(normalizeBackgroundPath(settings.bgimage?.path)); setIsBackgroundDialogOpen(true); }} />
-                <SettingsRow icon={<PaintPalette size={20} />} title={t('settings.accentColor.title')}
-                    description={t(`settings.accentColor.colors.${accent.id}`)} onClick={() => setIsAccentDialogOpen(true)} />
             </SettingsListView>
 
-            <SettingsListView title={t('settings.generalSound.title')}>
-                <SettingsRow icon={<Speaker size={20} />} title={t('settings.generalSound.enabled')}
-                    fields={<>
-                        <SettingsField label={t('settings.design.playSound')}>
-                            <SettingsToggle label={t('settings.generalSound.enabled')} isOn={settings.generalSoundEnabled ?? true}
-                                onToggle={() => updateSetting('generalSoundEnabled', !(settings.generalSoundEnabled ?? true))} />
-                        </SettingsField>
-                        <SettingsField label={t('settings.design.volume')}>
-                            <div className={styles.rangeControl}>
-                                <div className={styles.sliderWrap}><TN_Slider min={0} max={100} value={settings.generalSoundVolume ?? 100}
-                                    scale={0.7} aria-label={t('settings.generalSound.volume')}
-                                    onChange={value => updateSetting('generalSoundVolume', value)} /></div>
-                                <output>{settings.generalSoundVolume ?? 100}<span>%</span></output>
-                            </div>
-                        </SettingsField>
-                    </>} />
+            <SettingsListView title={t("settings.design.writing")} description={t("settings.design.writingDescription")}>
+                <SettingsRow icon={<Type size={20} />} title={t("settings.design.fontSize")} description={t("settings.fontSize.description")}
+                    control={<div className={styles.rangeControl}>
+                        <div className={styles.sliderWrap}><TN_Slider min={12} max={24} value={settings.fontSize} defaultValue={settings.fontSize} scale={0.7} aria-label={t("settings.design.fontSize")} onChange={(value) => updateSetting("fontSize", value)} /></div>
+                        <output>{settings.fontSize}<span>px</span></output>
+                    </div>}>
+                    <div className={styles.writingPreview}>
+                        <span className={styles.previewCaption}>{t("settings.design.preview")}</span>
+                        <p style={{ fontSize: `${settings.fontSize}px` }}>{t("settings.design.sample")}</p>
+                    </div>
+                </SettingsRow>
+                <SettingsRow icon={<Speaker size={20} />} title={t("settings.soundEffect.title")} description={t("settings.soundEffect.description")}
+                    control={<SettingsSelect label={t("settings.soundEffect.title")} options={[
+                        { value: "None", label: t("settings.soundEffect.none") }, { value: "ChillWood", label: t("settings.soundEffect.chillWood") },
+                        { value: "Raindrop", label: t("settings.soundEffect.raindrop") }, { value: "TypeWriter", label: t("settings.soundEffect.typeWriter") },
+                    ]} value={settings.sound_effect || "None"} onChange={(value) => updateSetting("sound_effect", value)} />} />
+                <SettingsRow icon={<Stack size={20} />} title={t("settings.tabs.title")} description={t("settings.tabs.description")}
+                    control={<SettingsToggle label={t("settings.tabs.title")} isOn={settings.SavingTab === "On"} onToggle={() => {
+                        const nextValue = settings.SavingTab === "On" ? "Off" : "On";
+                        updateSetting("SavingTab", nextValue);
+                        addToast(t(nextValue === "On" ? "settings.tabs.enabled" : "settings.tabs.disabled"), "info");
+                    }} />} />
             </SettingsListView>
 
             <SettingsListView title={t("settings.design.languageSearch")}>
@@ -107,7 +108,6 @@ export default function GeneralSettings() {
                     control={<SettingsSelect label={t("settings.searchEngine.title")} options={["Google", "Bing", "DuckDuckGo", "Yahoo"].map((value) => ({ value, label: value }))}
                         value={settings.SearchingEngine || "Google"} onChange={(value) => updateSetting("SearchingEngine", value)} />} />
             </SettingsListView>
-            <AccentColorDialog isOpen={isAccentDialogOpen} onClose={() => setIsAccentDialogOpen(false)} />
             <BackgroundDialog isBackgroundDialogOpen={isBackgroundDialogOpen} setIsBackgroundDialogOpen={setIsBackgroundDialogOpen}
                 settings={settings} selectedBgImage={selectedBgImage} setSelectedBgImage={setSelectedBgImage}
                 wholeImageList={wholeImageList} updateSetting={updateSetting} currentTheme={currentTheme}

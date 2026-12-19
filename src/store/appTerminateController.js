@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import TerminateAppDialog from "../Components/Dialog/TerminateAppDialog";
+import { useTabStore } from "./tabStore";
 import { useTxtStore } from "./txtStore";
 import { useStoryStore } from "./storyStore";
 import i18next from "./languageController";
-import { flushAllFlowViews, pendingFlowViews, waitForFlowSaves } from '../Components/FlowDesignSystem/flowPersistence.js';
-import { useAppSettings } from './saving/appSettings';
 
 const unsavedWorkFiles = () => {
+    const { tabsList } = useTabStore.getState();
     const { workspaces } = useTxtStore.getState();
-    return Object.values(workspaces)
+    return tabsList.filter(tab => tab.type === 'work')
+        .map(tab => workspaces[tab.props?.workspaceID ?? `${tab.props?.story_name}/${tab.props?.title}`])
         .filter(workspace => workspace?.isEdited)
         .map(workspace => `${workspace.story_name} / ${workspace.title}`);
 };
@@ -25,33 +26,6 @@ export default function AppTerminateController() {
 
         appWindow.onCloseRequested(async (event) => {
             if (flushing) { event.preventDefault(); return; }
-            if (Object.values(useTxtStore.getState().workspaces).some(workspace => workspace.isSaving)) {
-                event.preventDefault(); flushing = true;
-                try { await useTxtStore.getState().waitForSaves(); }
-                catch (error) { console.error('Failed to finish document saves', error); }
-                finally { flushing = false; }
-                if (active) await appWindow.close();
-                return;
-            }
-            if (pendingFlowViews({ savingOnly: true }).length) {
-                event.preventDefault(); flushing = true;
-                try { await waitForFlowSaves(); }
-                catch (error) { console.error('Failed to finish flow saves', error); }
-                finally { flushing = false; }
-                if (active) await appWindow.close();
-                return;
-            }
-            if (useAppSettings.getState().settings.autoSave !== false && pendingFlowViews().length) {
-                event.preventDefault(); flushing = true;
-                try { await flushAllFlowViews(); }
-                catch (error) {
-                    setFiles([...unsavedWorkFiles(), ...pendingFlowViews().map(story => `${story} / ${i18next.t('workspaceTree.title')}`)]);
-                    setIsOpen(true);
-                    return;
-                } finally { flushing = false; }
-                if (active) await appWindow.close();
-                return;
-            }
             const pendingSynopsis = Object.values(useStoryStore.getState().workspaces)
                 .some(workspace => workspace.synopsisIsSaving);
             if (pendingSynopsis) {
@@ -68,8 +42,7 @@ export default function AppTerminateController() {
             const synopses = Object.entries(useStoryStore.getState().workspaces)
                 .filter(([, workspace]) => workspace.synopsisIsEdited)
                 .map(([name]) => `${name} / ${i18next.t('story.summary.synopsis')}`);
-            const unsavedFiles = [...unsavedWorkFiles(), ...synopses,
-                ...pendingFlowViews().map(story => `${story} / ${i18next.t('workspaceTree.title')}`)];
+            const unsavedFiles = [...unsavedWorkFiles(), ...synopses];
             if (unsavedFiles.length) {
                 event.preventDefault();
                 setFiles(unsavedFiles);

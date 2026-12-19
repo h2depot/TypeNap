@@ -1,8 +1,0 @@
-.root { height: auto; min-height: 0; }
-.header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; min-width: 0; flex-shrink: 0; }
-.name { flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 3px 4px; border: 0; border-radius: 6px; background: transparent; color: var(--tn-text); font-family: inherit; font-size: 24px; font-weight: var(--font-weight-ui); line-height: 1.4; resize: none; overflow: hidden; overflow-wrap: anywhere; }
-textarea.name:hover:not(:disabled) { background: var(--tn-hover-bg); }
-.rootIcon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 40px; height: 40px; }
-.add { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: var(--tn-hover-bg); color: var(--tn-text); cursor: pointer; }
-.add:hover:not(:disabled) { color: var(--tn-accent); }
-.add:disabled { opacity: .45; cursor: default; }

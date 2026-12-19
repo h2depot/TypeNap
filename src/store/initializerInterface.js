@@ -44,8 +44,7 @@ export const initializationErrorMessage = (kind) => {
         case "backgroundDirectory":
             return i18next.t("initialization.backgroundDirectory");
         case "backgroundAssets":
-        case "imageAssets":
-            return i18next.t("initialization.imageAssets");
+            return i18next.t("initialization.backgroundAssets");
         case "storyAssets":
             return i18next.t("initialization.storyAssets");
         case "jSONFile":

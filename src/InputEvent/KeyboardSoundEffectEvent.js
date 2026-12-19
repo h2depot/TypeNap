@@ -4,20 +4,17 @@ import { invoke } from "@tauri-apps/api/core";
 
 export default function KeyboardSoundEffectEvent() {
     const sound_effect = useAppSettings((state) => state.settings.sound_effect);
-    const typingSeVolume = useAppSettings((state) => state.settings.typing_se_volume ?? 100);
 
     useEffect(() => {
         const handleKeyDown = (event) => {
             if (!sound_effect || sound_effect === 'None') return;
-            const volume = Math.min(100, Math.max(0, typingSeVolume)) / 100;
-            if (volume === 0) return;
 
             if (event.key === 'Enter') {
-                invoke('run_enter_sound_effect', { volume }).catch((err) => {
+                invoke('run_enter_sound_effect').catch((err) => {
                     console.error("Failed to run enter sound effect:", err);
                 });
             } else {
-                invoke('run_sound_effect', { volume }).catch((err) => {
+                invoke('run_sound_effect').catch((err) => {
                     console.error("Failed to run sound effect:", err);
                 });
             }
@@ -27,7 +24,7 @@ export default function KeyboardSoundEffectEvent() {
         return () => {
             window.removeEventListener('keydown', handleKeyDown);
         };
-    }, [sound_effect, typingSeVolume]);
+    }, [sound_effect]);
 
     useEffect(() => {
         if (!sound_effect || sound_effect === 'None') return;

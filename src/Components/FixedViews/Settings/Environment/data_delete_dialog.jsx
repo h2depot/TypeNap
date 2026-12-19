@@ -125,7 +125,7 @@ export default function DataDeleteDialog({
                             {t("common.cancel")}
                         </TN_Button>
                         <TN_Button
-                            variant="danger"
+                            variant="proceed"
                             borderRadius="6px"
                             disabled={selectedDeleteItems.length === 0 || isDeleting}
                             onClick={async () => {

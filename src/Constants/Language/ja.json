@@ -1,23 +1,4 @@
 {
-  "workspaceTree": {
-    "architectureOrder": "アーキテクチャ順", "addHere": "ここに追加",
-    "resizeNavigation": "ナビゲーションの幅を変更", "resizeNavigationHint": "ドラッグで幅を変更。左右キーで調整、Enterで収納・展開。",
-    "navigationWidthValue": "{{width}} px", "navigationCollapsed": "収納中",
-    "title": "アーキテクチャ", "search": "ページを検索…", "add": "追加",
-    "addFolder": "フォルダを作成", "addContent": "ファイルを作成", "folderName": "フォルダ名",
-    "folder": "フォルダ", "changeIcon": "{{name}}のアイコンを変更",
-    "columnName": "名前", "columnType": "種類", "columnItems": "項目数", "itemCount": "{{count}} 項目", "emptyInline": "このフォルダは空です。",
-    "createTitle": "フォルダを作成", "renameTitle": "フォルダ名を変更", "deleteTitle": "フォルダを取り除く",
-    "moveTitle": "移動先を選択", "destination": "移動先", "root": "作品の直下", "rootDrop": "ここに置いて作品の直下へ",
-    "dropTarget": "移動先：{{name}}", "confirm": "決定", "icon": "絵文字アイコンを選ぶ", "move": "移動…",
-    "openInTab": "独立したタブで開く", "removeFolder": "フォルダを取り除く",
-    "removeHint": "フォルダだけを取り除きます。中のファイルとフォルダは、一つ上の階層へ移動します。",
-    "actions": "{{name}} の操作", "expand": "{{name}} を展開", "collapse": "{{name}} を折りたたむ",
-    "empty": "＋からフォルダやファイルを追加できます。", "noResults": "一致するページがありません。",
-    "emptyFolder": "このフォルダは空です。＋から追加するか、Navの項目をここへ移動できます。",
-    "missing": "この項目は削除されたか、見つかりません。", "saveFailed": "文書を保存できませんでした。",
-    "navigationSaved": "構成を保存済み", "navigationSaving": "構成を保存中…"
-  },
   "tabLauncher": {
     "title": "タブを追加",
     "search": "Searchを開く",
@@ -30,7 +11,7 @@
     "loading": "Storyを読み込み中…",
     "failed": "Storyを読み込めませんでした。パネルを開き直して再試行してください。"
   },
-  "navigation": {"label": "メインナビゲーション", "workspace": "ワークスペース", "resume": "ワークスペースに戻る", "openTabs": "{{count}} タブ", "addSearch": "調べものタブを開く", "chooseStory": "ライブラリから作品を開く", "images": "画像"},
+  "navigation": {"label": "メインナビゲーション", "workspace": "ワークスペース", "resume": "ワークスペースに戻る", "openTabs": "{{count}} タブ", "addSearch": "調べものタブを開く", "chooseStory": "ライブラリから作品を開く"},
   "windowControls": {
     "minimize": "最小化",
     "maximize": "最大化",
@@ -40,7 +21,7 @@
   "search": {
     "more": "その他のメニュー",
     "bookmarks": "ブックマーク",
-    "bookmarkInstructions": "項目を0.2秒長押ししてドラッグ、または上下ボタンで並び替えられます。変更は自動で保存されます。",
+    "bookmarkInstructions": "ドラッグまたは上下ボタンで並び替えられます。変更は自動で保存されます。",
     "noBookmarks": "保存したブックマークはありません。",
     "reorderBookmark": "{{name}}を並び替え",
     "moveBookmarkUp": "{{name}}を上へ移動",
@@ -57,8 +38,6 @@
     "shortcutSaveFailed": "ショートカットを保存できませんでした。"
   },
   "common": {
-    "duplicate": "複製する",
-    "noOptions": "もう選択肢がないよ！",
     "cancel": "キャンセル",
     "close": "閉じる",
     "delete": "削除する",
@@ -137,14 +116,11 @@
     }
   },
   "editor": {
-    "pageCount": "{{current}} / {{total}}ページ",
-    "save": "保存",
     "saved": "保存済み",
     "unsaved": "未保存",
     "titlePlaceholder": "タイトル",
     "bodyPlaceholder": "インスピレーションをここに書き留めてください...",
-    "search": { "label": "検索", "noResults": "結果なし", "placeholder": "検索する文字列", "previous": "前の検索結果", "next": "次の検索結果", "close": "検索・置換を閉じる" },
-    "replace": { "label": "検索と置換", "with": "置換後の文字列", "one": "置換", "all": "すべて置換", "toggle": "置換欄の表示を切り替える" },
+    "search": { "label": "検索", "noResults": "結果なし" },
     "writingMode": { "horizontal": "横書きに変更", "vertical": "縦書きに変更" }
   },
   "home": {
@@ -161,44 +137,7 @@
     "noRecentFiles": "最近開いたファイルはありません。"
   },
   "story": {
-    "contentTypes": {
-      "nameLabel": "{{type}}名",
-      "namePlaceholder": "{{type}}名を入力...",
-      "label": "コンテンツの種類",
-      "txt": "物語の本文やエピソードを書きます。",
-      "character": "登場人物のプロフィールや背景をまとめます。",
-      "world": "舞台や世界のルールをまとめます。",
-      "entity": "アイテムや組織など、物語の要素をまとめます。",
-      "comingSoon": "{{type}} の作成機能は準備中です。"
-    },
-    "overview": {"title": "作品概要", "navigation": "作品ナビゲーション", "contents": "コンテンツビュー", "textColor": "表紙の文字色", "hideCoverText": "表紙の文字を非表示"},
-    "views": {
-      "section": "ビュー",
-      "add": "ビューを追加",
-      "addGraph": "GraphMapを追加",
-      "addTabular": "Tabularを追加",
-      "actions": "{{name}}のメニュー",
-      "rename": "名前を編集",
-      "createTitle": "ビューを追加",
-      "renameTitle": "ビューの名前を編集",
-      "deleteTitle": "ビューを削除",
-      "nameLabel": "ビューの名前",
-      "namePlaceholder": "名前を入力…",
-      "createSubmit": "ビューを追加",
-      "renameSubmit": "変更を保存",
-      "required": "名前を入力してください。",
-      "tooLong": "名前は100文字以内で入力してください。",
-      "duplicate": "同じ種類でこの名前のビューが既にあります。",
-      "deleteMessage": "「{{name}}」を削除しますか？",
-      "deleteHint": "このビューの配置や表のデータを削除します。本文・キャラクターなどの元コンテンツは削除されません。",
-      "empty": "ビューはまだありません。＋から追加できます。",
-      "changeFailed": "ビューを変更できませんでした。もう一度お試しください。",
-      "persistence": { "loading": "ページとビューの構成を読み込み中…", "loadFailed": "構成を読み込めませんでした。元のデータは保持されています。", "saving": "構成を保存中…", "saved": "構成は保存済みです", "unsaved": "構成に未保存の変更があります", "saveFailed": "構成を保存できませんでした。編集内容は保持されています。", "retryLoad": "読み込みを再試行", "retrySave": "保存を再試行", "closeFailed": "構成を保存できなかったため、作品タブを開いたままにしました。" },
-      "autosave": { "loading": "自動保存の準備中", "loadFailed": "構成を読み込めませんでした", "saving": "自動保存中…", "saved": "自動保存済み", "waiting": "自動保存を待機中", "saveFailed": "自動保存に失敗しました", "warning": "保存時の注意事項があります", "failureToast": "「{{name}}」の保存に失敗しました。編集内容は保持されています。" },
-      "renderFailed": "ビューを表示できませんでした。現在の編集状態から開き直せます。",
-      "retryView": "ビューを開き直す",
-      "discardDraft": "未保存のビュー編集を破棄して、保存先の最新の状態を読み直しますか？"
-    },
+    "overview": {"title": "作品概要", "navigation": "作品ナビゲーション", "contents": "本文一覧", "textColor": "表紙の文字色", "hideCoverText": "表紙の文字を非表示"},
     "create": {
       "nameLabel": "ストーリーの名前",
       "namePlaceholder": "新しいストーリーの名前を入力...",
@@ -216,17 +155,15 @@
     },
     "actions": { "restoreBackup": "バックアップを復元" },
     "files": {
-      "searchPlaceholder": "コンテンツを検索...",
+      "searchPlaceholder": "本文の名前で検索...",
       "resultCount": "{{total}}件中 {{count}}件を表示",
-      "noResults": "条件に一致するコンテンツがありません。",
-      "clearFilters": "条件をクリア",
-      "filter": { "label": "コンテンツの種類で絞り込み", "all": "すべてのコンテンツ", "txt": "本文", "character": "人物", "world": "世界観", "entity": "エンティティ" },
+      "noResults": "一致する本文がありません。",
       "sort": { "title": "名前順", "order": "作品内の順番" },
       "description": "テキストファイル",
       "fetchFailed": "ファイルリストの取得に失敗しました: ",
       "empty": "ファイルがありません。",
       "deleteMessage": "本当に「{{name}}」を削除しますか？",
-      "createTitle": "新規コンテンツを追加",
+      "createTitle": "新規テキストファイルを追加",
       "nameLabel": "ファイル名",
       "namePlaceholder": "新しいファイルの名前を入力...",
       "duplicateName": "同じ名前のファイルが既に存在します。",
@@ -246,11 +183,7 @@
       "generationPlaceholder": "世代を選択",
       "generation": "世代: {{current}} / {{total}}",
       "unknownDate": "日時不明 (初期状態)",
-      "noContent": "(内容なし)",
-      "previewSummary": "概要",
-      "previewProperties": "項目",
-      "previewImages": "画像ファイル",
-      "previewUnavailable": "このバックアップの構造を読み取れませんでした。"
+      "noContent": "(内容なし)"
     }
   },
   "image": {
@@ -262,42 +195,12 @@
   "background": { "title": "背景画像設定", "chooseColor": "単色を選択", "chooseImage": "画像を選択" },
   "scan": { "title": "スキャン結果", "found": "以下の {{count}} 個の不要なファイルが見つかりました:", "deleted": "不要なファイルを削除しました。" },
   "settings": {
-    "editorSettings": {
-      "writingTitle": "執筆エディタ",
-      "structureTitle": "構造エディタ",
-      "type": "エディタの種類",
-      "lineNumbersOn": "行番号あり",
-      "lineNumbersOff": "行番号なし",
-      "previewHint": "設定はすぐに反映されます。プレビューでの試し書きは保存されません。"
-    },
-    "generalSound": {
-      "title": "サウンド",
-      "enabled": "通常効果音",
-      "volume": "通常効果音の音量"
-    },
-    "structureEditor": {
-      "title": "構造エディタの編集",
-      "description": "Character・Entity・Worldの設定を編集するJSONエディタの見た目を確認します。",
-      "previewTarget": "プレビューする資料",
-      "appearanceHint": "設定は構造エディタ専用です。現在はプレビューに反映され、実際の資料画面への適用は今後追加予定です。用紙が進む方向は複数ページで使用します。",
-      "previewHint": "タイトル・概要・属性は試し書きできます。内容は資料に保存されず、資料の切り替えや設定画面を離れるとリセットされます。",
-      "summary": "概要",
-      "sampleSection": "基本情報",
-      "sampleTitle": "プレビューのタイトル",
-      "sampleSummary": "プレビューの概要",
-      "samples": {
-        "character": { "title": "灯里", "summary": "海辺の街に暮らす、物語の主人公。古い灯台を訪れるのが日課。", "fields": [{ "label": "役割", "value": "主人公" }, { "label": "性格", "value": "穏やかで、好奇心が強い" }, { "label": "好きなもの", "value": ["古い本", "夜明けの海"] }] },
-        "entity": { "title": "星の羅針盤", "summary": "持ち主が本当に望む場所へと針を向ける、不思議な道具。", "fields": [{ "label": "分類", "value": "旅の道具" }, { "label": "特徴", "value": "夜になると文字盤が淡く光る" }, { "label": "素材", "value": ["真鍮", "星のかけら"] }] },
-        "world": { "title": "潮風の街", "summary": "海と丘に囲まれた小さな港町。丘の上には、使われなくなった灯台がある。", "fields": [{ "label": "地域", "value": "南の沿岸地方" }, { "label": "気候", "value": "温暖で、海風が吹く" }, { "label": "名所", "value": ["丘の灯台", "港の市場"] }] }
-      }
-    },
     "design": {
       "general": "一般設定",
-      "writingEnvironment": "執筆環境の設定",
       "sidebarCaption": "あなたの書く環境を、心地よく。",
       "footer": "書く時間を、あなたらしく。",
       "nav": {
-        "general": "外観・言語",
+        "general": "外観・執筆・言語",
         "environment": "画像・復元・データ管理",
         "help": "使い方・ライセンス",
         "statistics": "執筆の記録と活動"
@@ -317,8 +220,6 @@
       "writing": "執筆",
       "writingDescription": "毎日の書き心地を、自分好みに。",
       "fontSize": "文字サイズ",
-      "volume": "音量",
-      "playSound": "効果音を再生",
       "preview": "プレビュー",
       "sample": "窓の向こうに、まだ名前のない物語が広がっている。",
       "languageSearch": "言語と検索",
@@ -339,39 +240,14 @@
     "language": { "title": "言語", "description": "アプリの表示言語を変更します。", "japanese": "日本語" },
     "searchEngine": { "title": "検索エンジン", "description": "Web検索に使用する検索エンジンを選択します。" },
     "soundEffect": {
-      "title": "タイピングSE",
-      "sound": "音の種類",
-      "description": "タイピング時の音と音量を変更します。",
-      "volume": "タイピングSEの音量",
-      "volumeDescription": "タイピング音の音量を調整します。0％で消音になります。",
+      "title": "効果音",
+      "description": "タイピング時の効果音を設定します。",
       "none": "なし",
       "chillWood": "ChillWood",
       "raindrop": "Raindrop",
       "typeWriter": "TypeWriter"
     },
-    "specialEditor": { "pageDirection": "用紙が進む方向", "pageDown": "下へ進む", "pageLeft": "左へ進む", "title": "エディタの使用", "manuscript": "原稿用紙", "none": "デフォルト", "details": "エディタの詳細設定", "pageSize": "1枚の文字数", "pageCharacters": "{{count}}字", "columnCharacters": "一列20文字で固定", "fishTail": "魚尾を表示", "titlePosition": "タイトルの位置", "titleOutside": "枠の外（右）", "titleInside": "枠の中", "previewTitleHint": "タイトルを入力", "previewBodyHint": "ここに本文を入力", "previewEditHint": "タイトルやマスをクリックして試し書きできます。", "lineCount": "ラインのカウント", "paper": "紙のフォーマット", "paperSize": "用紙サイズ", "paperUnderlines": "下線を引く", "paperColor": "用紙の色", "paperColors": { "white": "白", "legalPad": "淡い黄色（LegalPad風）" } },
-    "writingFont": { "title": "執筆フォント", "description": "本文やあらすじの書体と文字サイズを変更します。", "family": "書体", "mincho": "明朝", "gothic": "ゴシック" },
     "fontSize": { "title": "執筆文字の大きさ変更(px)", "description": "エディタの文字の大きさを変更します。" },
-    "autoSave": {
-      "title": "自動保存",
-      "description": "本文・JSONEditor・GraphMap・Tabularの変更を、編集後に自動で保存します。",
-      "manualDescription": "手動保存中です。本文・JSONEditor・GraphMap・Tabularは、保存ボタンかCtrl+Sで保存します。",
-      "enabled": "自動保存に切り替えました",
-      "disabled": "手動保存に切り替えました"
-    },
-    "accentColor": {
-      "title": "アクセントカラーの変更",
-      "description": "ボタンや選択状態などに使う色を変更します。",
-      "choose": "アクセントカラーを選択",
-      "colors": { "orange": "オレンジ（標準）", "red": "レッド", "green": "グリーン", "blue": "ブルー" }
-    },
-    "fileSaving": { "title": "ファイルの保存" },
-    "batterySave": {
-      "title": "バッテリー低下時の保存",
-      "description": "自動保存中にバッテリー残量が少なくなったとき、未保存の変更をすぐに保存します。",
-      "enabled": "バッテリー低下時の保存を有効にしました",
-      "disabled": "バッテリー低下時の保存を無効にしました"
-    },
     "tabs": {
       "title": "タブを保存する",
       "description": "アプリ起動時に前回終了時のタブを復元します",
@@ -380,6 +256,7 @@
     },
     "environment": { "title": "環境設定" },
     "scan": { "title": "ディレクトリをスキャン", "description": "アプリディレクトリ内の不要なファイルをスキャンします。", "noneFound": "不要なファイルは見つかりませんでした。" },
+    "images": { "title": "画像を管理", "count": "ユーザー画像: {{count}}件" },
     "restore": { "title": "削除したファイルの復元", "description": "バックアップから削除済みファイルを復元します。" },
     "deleteLock": { "title": "データ完全削除のロック", "description": "誤操作を防ぐため、データ完全削除をロックします。" },
     "delete": { "title": "データを完全に削除", "description": "すべてのデータを復元不可能な状態で完全に削除します。" },
@@ -411,9 +288,8 @@
       "nextTab": "次のタブに移動",
       "previousTab": "前のタブに移動",
       "closeTab": "現在のタブを閉じる（未保存の原稿は確認）",
-      "save": "現在の本文・JSON・GraphMap・Tabular、またはあらすじを保存",
+      "save": "現在の原稿、またはストーリーのあらすじを保存",
       "search": "原稿内の検索欄を開く",
-      "replace": "原稿内の置換欄を開く",
       "create": "Library ではストーリー、ストーリータブではテキストファイルを作成",
       "closeDialog": "ダイアログ・タブ追加メニュー・原稿の検索欄を閉じる",
       "scopes": {
@@ -442,6 +318,13 @@
       "solidName": "単色背景",
       "imageName": "背景"
     },
+    "imageManager": {
+      "title": "画像を管理",
+      "userImages": "ユーザー画像",
+      "count": "{{count}}件",
+      "empty": "削除できる画像はありません。",
+      "deleted": "背景画像を削除しました。"
+    },
     "deletedFiles": {
       "restoreTitle": "削除したファイルを復元",
       "deleteTitle": "データを完全に削除",
@@ -456,11 +339,9 @@
     }
   },
   "work": {
-    "duplicateName": "同じ名前のコンテンツが既に存在するため、名前を変更できません。別の名前を入力してください。",
     "renameFailed": "タイトルの変更に失敗しました。"
   },
   "notice": {
-    "duplicated": "「{{name}}」を複製しました。",
     "tabLimit": "これ以上タブを開けません。",
     "settingsLoadFailed": "設定を読み込めませんでした。",
     "settingsSaveFailed": "設定を保存できませんでした。",
@@ -482,7 +363,6 @@
     "savePathFailed": "保存先を準備できませんでした。ファイル名と保存先を確認してください。",
     "loadFileFailed": "ファイルを読み込めませんでした。",
     "operations": {
-      "duplicateStory": "作品の複製", "duplicateContent": "コンテンツの複製",
       "getBasePath": "保存先の取得", "loadStories": "作品一覧の取得", "loadTexts": "文書一覧の取得",
       "loadText": "文書の取得", "loadStory": "作品情報の取得", "updateSynopsis": "あらすじの更新",
       "updateCover": "表紙の更新", "createStory": "作品の作成", "deleteStory": "作品の削除",
@@ -517,54 +397,9 @@
     "libraryDirectory": "ライブラリ用フォルダを準備できませんでした。",
     "backgroundDirectory": "背景画像用フォルダを準備できませんでした。",
     "backgroundAssets": "初期背景画像を準備できませんでした。",
-    "imageAssets": "画像フォルダの準備・移行ができませんでした。",
     "storyAssets": "初期作品を準備できませんでした。",
     "jsonFile": "初期化情報を読み書きできませんでした。",
     "default": "アプリを初期化できませんでした。"
-  },
-  "templates": {
-    "basicInfo": "基本情報",
-    "namePlaceholder": "未設定",
-    "fieldSettings": "本体の項目設定",
-    "name": "テンプレート名", "scope": "スコープ", "allScopes": "すべてのスコープ",
-    "editTitle": "テンプレートの定義", "privateTitle": "ファイル専用テンプレート",
-    "privateHint": "privateはこのファイル専用です。共有できません。",
-    "definitionHint": "項目名と、文字列・文字列リストのどちらかを指定します。各項目の内容は、ファイルごとに入力します。",
-    "fieldName": "項目名", "fieldType": "型", "options": "選択肢（1行に1つ）",
-    "addField": "項目を追加", "moveUp": "上へ移動", "moveDown": "下へ移動",
-    "reorder": "{{name}}を並べ替え",
-    "stack": "テンプレートスタック", "stackHint": "複数のテンプレートを組み合わせられます。並び順がセクションの表示順になります。",
-    "choose": "テンプレートを選択", "missing": "利用できないテンプレート", "add": "追加", "remove": "削除",
-    "actions": "{{name}}の操作", "addTemplate": "テンプレートを追加", "noAvailable": "追加できるテンプレートがありません。",
-    "snapshotHint": "追加時の版を使用しています。共有テンプレートの変更は「更新」で反映できます。",
-    "edit": "編集", "update": "v{{revision}}に更新", "removeConfirm": "「{{name}}」と入力した値をこの資料から削除しますか？",
-    "addPrivate": "ファイル専用テンプレート", "retiredHint": "削除・型変更された項目の元の値も、このファイル内に保持しています。",
-    "unset": "未入力", "yes": "はい", "no": "いいえ", "listHint": "1行に1項目",
-    "empty": "該当するテンプレートがありません。", "fieldCount": "{{count}}項目",
-    "deleteMessage": "「{{name}}」をライブラリから削除しますか？ 各ファイルに追加済みのセクションは保持されます。",
-    "refresh": "更新",
-    "insertHere": "ここにテンプレートを挿入",
-    "insertShared": "共有テンプレート",
-    "insertPrivate": "この資料専用",
-    "legacyMemo": "資料メモ",
-    "dragHint": "0.2秒長押ししてドラッグで並べ替え。キーボードではSpaceでつかみ、矢印で移動、Spaceで確定、Escapeで取消。",
-    "renameField": "{{name}}の項目名",
-    "newFieldName": "追加する項目名",
-    "deleteField": "{{name}}を削除",
-    "fieldNameRequired": "項目名を入力してください。",
-    "duplicateFieldName": "同じ名前の項目があります。",
-    "limitReached": "テンプレートは100個まで追加できます。",
-    "types": { "String": "String · 文字列", "StringList": "StringList · リスト" }
-  },
-  "templateLibrary": {
-    "noResults": "条件に一致するテンプレートがありません。",
-    "backups": "バックアップ・削除の取り消し",
-    "restore": "この版を復元",
-    "noBackups": "バックアップはまだありません。",
-    "restoreHint": "テンプレートを元の項目IDで復元します。各資料でテンプレートの「更新」を適用すると、対応する退避値があれば戻ります。現在の定義もバックアップに残ります。",
-    "searchPlaceholder": "テンプレートを検索",
-    "sortName": "テンプレート名",
-    "create": "新規作成"
   },
   "library": {
     "description": "作品を管理する場所です。作品を開くと、ワークスペースのタブに追加されます。",
@@ -600,54 +435,5 @@
       "label": "新しいStory名",
       "placeholder": "Story名を入力..."
     }
-  },
-  "imageLibrary": {
-    "searchPlaceholder": "画像名を検索",
-    "resultCount": "{{total}} 枚中 {{count}} 枚を表示",
-    "sortName": "画像名順",
-    "renameTitle": "画像名を変更",
-    "renameName": "新しい画像名",
-    "renameExtension": "拡張子 {{extension}} はそのままです。",
-    "renaming": "名前を変更中…",
-    "kind": { "label": "画像の種類", "all": "すべての画像", "user": "ユーザー画像", "preset": "プリセット画像" },
-    "import": "画像を追加",
-    "importing": "画像を追加中…",
-    "empty": "画像がありません。画像を追加してみましょう。",
-    "noResults": "条件に一致する画像はありません。",
-    "resetFilters": "絞り込みを解除",
-    "retry": "再読み込み",
-    "imageFailed": "画像を読み込めませんでした",
-    "preview": "画像プレビュー",
-    "openPreview": "「{{name}}」をプレビュー",
-    "dimensions": "画像サイズ",
-    "selectImage": "「{{name}}」を選択",
-    "deselectImage": "「{{name}}」の選択を解除",
-    "selectedCount": "{{count}} 枚を選択中",
-    "selectionActions": "選択した画像の操作",
-    "clearSelection": "選択を解除",
-    "deleteSelected": "選択した画像を削除",
-    "presetProtected": "プリセット画像は削除できません",
-    "deleteSingle": "「{{name}}」を削除しますか？",
-    "deleteMultiple": "選択した {{count}} 枚の画像を削除しますか？",
-    "deleteHint": "画像ファイルを削除します。この画像を使用している作品や資料でも表示できなくなります。この操作は取り消せません。"
-  },
-  "objectImages": {
-    "back": "??",
-    "done": "?????",
-    "title": "{{name}}の画像",
-    "open": "{{name}}の画像を編集",
-    "limit": "1つの資料に登録できる画像は{{max}}枚までです。",
-    "photo": "画像{{index}}",
-    "remove": "画像{{index}}を削除",
-    "emptySlot": "画像{{index}}・未登録",
-    "import": "画像を追加",
-    "collection": "追加済みの画像から選ぶ",
-    "removeHint": "削除するとこの資料から画像を外します。画像ファイルは画像一覧に残ります。",
-    "previous": "前の写真",
-    "next": "次の写真"
-  },
-  "jsonBox": {
-    "saving": "保存中…",
-    "unavailable": "このファイルを属性エディターで開けませんでした。"
-}
+  }
 }

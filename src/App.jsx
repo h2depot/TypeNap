@@ -3,13 +3,13 @@ import React, { useState, useEffect } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./App.css";
+import Navigation from "./Components/Nav/nav";
 import WorkspaceTabs from "./Components/Workspace/WorkspaceTabs";
 import Workspace from "./Components/Workspace/Workspace";
 import FixedView from "./Components/FixedView";
 import WindowControls from "./Components/WindowControls/WindowControls";
 import { useAppSettings } from "./store/saving/appSettings";
 import { useFileStore } from "./store/fileStore";
-import { useImageStore } from './store/imageStore';
 import { useStatsStore } from "./store/saving/stats";
 import { useTabStore } from "./store/tabStore";
 import { useToastStore } from "./store/toastStore";
@@ -25,7 +25,6 @@ import NomalContextMenu from "./Components/ContextMenu/NomalContextMenu";
 import i18next, { changeLanguage } from "./store/languageController";
 import { useTranslation } from "react-i18next";
 import AppTerminateController from "./store/appTerminateController";
-import DocumentSessionController from './store/documentSessionController.jsx';
 import {
   initialize as initializeBackend,
   createDirAll,
@@ -37,7 +36,6 @@ import {
 } from "./store/initializerInterface";
 
 import { normalizeBackgroundPath, backgroundShellColor, backgroundContentColor } from "./Constants/colors";
-import { getAccentColor } from './Constants/accentColors';
 
 function App() {
   const { t } = useTranslation();
@@ -50,11 +48,8 @@ function App() {
   const isStatsReady = useStatsStore((state) => state.isReady);
   const appMode = useTabStore((state) => state.appMode);
   const initTabStore = useTabStore((state) => state.initialize);
-  const isTabStoreReady = useTabStore(state => state.isReady);
   const themeSetting = useAppSettings((state) => state.settings.theme);
-  const accentColor = useAppSettings((state) => state.settings.accentColor);
   const languageSetting = useAppSettings((state) => state.settings.language);
-  const writingFont = useAppSettings((state) => state.settings.writingFont);
   const bgImagePath = normalizeBackgroundPath(useAppSettings((state) => state.settings.bgimage?.path));
   const [systemTheme, setSystemTheme] = useState(
     window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
@@ -94,7 +89,6 @@ function App() {
       try {
         const created = await createDirAll();
         await initializeBackend();
-        await useImageStore.getState().loadImageRenames();
         const [version, hasCompletedTour] = await Promise.all([
           getSettingsState(),
           getTouredState(),
@@ -135,27 +129,12 @@ function App() {
   useEffect(() => {
     if (!isSettingsReady || !isStatsReady) return;
 
-    if (!isFileStoreReady) return;
-    void initTabStore();
-  }, [isSettingsReady, isStatsReady, isFileStoreReady, initTabStore]);
+    initTabStore();
+  }, [isSettingsReady, isStatsReady, initTabStore]);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", currentTheme);
   }, [currentTheme]);
-
-  useEffect(() => {
-    const accent = getAccentColor(accentColor);
-    document.documentElement.style.setProperty('--brand-accent', accent.value);
-    document.documentElement.style.setProperty('--tn-accent-contrast', accent.foreground);
-    return () => {
-      document.documentElement.style.removeProperty('--brand-accent');
-      document.documentElement.style.removeProperty('--tn-accent-contrast');
-    };
-  }, [accentColor]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute("data-writing-font", writingFont === "mincho" ? "mincho" : "gothic");
-  }, [writingFont]);
 
   useEffect(() => {
     if (!isSettingsReady) return;
@@ -213,7 +192,7 @@ function App() {
           />
         </motion.div>
       ) : (
-        (!isSettingsReady || !isFileStoreReady || !isStatsReady || !isTabStoreReady) ? null : (
+        (!isSettingsReady || !isFileStoreReady || !isStatsReady) ? null : (
           <motion.div
             key="main"
             initial={{ opacity: 0 }}
@@ -232,6 +211,9 @@ function App() {
             <KeyboardShortcutEvent />
             <KeyboardSoundEffectEvent />
             <Trackpad />
+            <div className="left-sidebar">
+              <Navigation />
+            </div>
             <div className="content-workspace">
               <WorkspaceTabs />
               <Workspace isActive={appMode === "workspace"} />
@@ -242,7 +224,6 @@ function App() {
       )}
       <NomalContextMenu />
       <AppTerminateController />
-      <DocumentSessionController />
       <TN_ToastContainer toasts={toasts} onClose={removeToast} />
       <TN_DialogErrorHandling
         isOpen={Boolean(initializationError)}

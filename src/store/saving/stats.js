@@ -1,4 +1,3 @@
-import { contentsInfo, sameContent } from '../contentsInfo.js';
 import { create } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
 import { LazyStore } from "@tauri-apps/plugin-store";
@@ -17,12 +16,6 @@ const showErrorToast = (message, error) => {
 const store = new LazyStore("stats.json");
 let bookmarkSaveQueue = Promise.resolve();
 let characterSaveQueue = Promise.resolve();
-let templateSaveQueue = Promise.resolve();
-
-const templateTypes = ['character', 'entity', 'world'];
-const normalizeTemplateStacks = value => Object.fromEntries(templateTypes.map(type => [type,
-    [...new Set((Array.isArray(value?.[type]) ? value[type] : []).filter(id => typeof id === 'string' && id.length > 0))].slice(0, 100),
-]));
 
 const defaultStats = {
     total_chars: 0,
@@ -31,8 +24,7 @@ const defaultStats = {
     recent_file: [],
     recent_tabs: [],
     selected_tab: {},
-    bookmarks: [],
-    initial_template_stacks: normalizeTemplateStacks(null),
+    bookmarks: []
 };
 
 export const useStatsStore = create((set, get) => ({
@@ -61,33 +53,6 @@ export const useStatsStore = create((set, get) => ({
                 }
 
                 loadedStats[key] = savedValue;
-            }
-
-            const templateStacks = normalizeTemplateStacks(loadedStats.initial_template_stacks);
-            if (JSON.stringify(templateStacks) !== JSON.stringify(loadedStats.initial_template_stacks)) {
-                loadedStats.initial_template_stacks = templateStacks;
-                await store.set('initial_template_stacks', templateStacks);
-                needSave = true;
-            }
-
-            const recentFiles = [];
-            for (const value of Array.isArray(loadedStats.recent_file) ? loadedStats.recent_file : []) {
-                try {
-                    let info;
-                    if (value.access_id) info = contentsInfo(value);
-                    else {
-                        const story = await invoke('get_story_info', { storyName: value.storyName });
-                        const matches = (story.contents ?? []).filter(item => item.content_type === 'txt' && item.name === value.txtName);
-                        if (matches.length !== 1) continue;
-                        info = contentsInfo(matches[0]);
-                    }
-                    if (!recentFiles.some(file => sameContent(file, info))) recentFiles.push({ ...info, timestamp: value.timestamp });
-                } catch (error) { console.error('Could not restore recent content', error); }
-            }
-            if (JSON.stringify(recentFiles) !== JSON.stringify(loadedStats.recent_file)) {
-                loadedStats.recent_file = recentFiles;
-                await store.set('recent_file', recentFiles);
-                needSave = true;
             }
 
             const totalChars = Number.isFinite(loadedStats.total_chars) ? Math.max(0, loadedStats.total_chars) : 0;
@@ -131,24 +96,6 @@ export const useStatsStore = create((set, get) => ({
             console.error("Failed to load stats:", error);
             set({ isReady: true });
         }
-    },
-
-    updateInitialTemplateStack: (contentType, ids) => {
-        if (!templateTypes.includes(contentType)) return Promise.resolve();
-        if (!get().isReady) return Promise.reject(new Error('Stats are not ready'));
-        // The store is the dialog's only source of truth. Publish edits immediately,
-        // then serialize immutable snapshots so older writes cannot undo newer edits.
-        const stacks = {
-            ...normalizeTemplateStacks(get().stats.initial_template_stacks),
-            [contentType]: normalizeTemplateStacks({ [contentType]: ids })[contentType],
-        };
-        set(state => ({ stats: { ...state.stats, initial_template_stacks: stacks } }));
-        const save = templateSaveQueue.then(async () => {
-            await store.set('initial_template_stacks', stacks);
-            await store.save();
-        });
-        templateSaveQueue = save.catch(() => {});
-        return save;
     },
 
     addBookmark: (bookmark) => {
@@ -238,10 +185,11 @@ export const useStatsStore = create((set, get) => ({
         return save;
     },
 
-    addRecentFile: async (value) => {
+    addRecentFile: async (storyName, txtName) => {
         try {
             const newRecentFile = {
-                ...contentsInfo(value),
+                storyName,
+                txtName,
                 timestamp: await invoke("get_current_timestamp"),
             };
 
@@ -251,7 +199,7 @@ export const useStatsStore = create((set, get) => ({
                     recent_file: [
                         newRecentFile,
                         ...state.stats.recent_file.filter((file) => (
-                            !sameContent(file, value)
+                            file.storyName !== storyName || file.txtName !== txtName
                         )),
                     ].slice(0, 3),
                 },
@@ -265,13 +213,13 @@ export const useStatsStore = create((set, get) => ({
         }
     },
 
-    removeRecentFile: async (value) => {
+    removeRecentFile: async (storyName, txtName) => {
         try {
             set((state) => ({
                 stats: {
                     ...state.stats,
                     recent_file: state.stats.recent_file.filter((file) => (
-                        !sameContent(file, value)
+                        file.storyName !== storyName || file.txtName !== txtName
                     )),
                 },
             }));
@@ -284,28 +232,13 @@ export const useStatsStore = create((set, get) => ({
         }
     },
 
-    updateRecentContent: async (value) => {
-        const info = contentsInfo(value);
-        set(state => ({ stats: { ...state.stats, recent_file: state.stats.recent_file.map(file =>
-            sameContent(file, info) ? { ...file, ...info } : file) } }));
-        await store.set('recent_file', get().stats.recent_file);
-        await store.save();
-    },
-
-    renameRecentStory: async (oldName, newName) => {
-        set(state => ({ stats: { ...state.stats, recent_file: state.stats.recent_file.map(file =>
-            file.story_name === oldName ? { ...file, story_name: newName } : file) } }));
-        await store.set('recent_file', get().stats.recent_file);
-        await store.save();
-    },
-
     removeRecentFilesByStory: async (storyName) => {
         try {
             set((state) => ({
                 stats: {
                     ...state.stats,
                     recent_file: state.stats.recent_file.filter((file) => (
-                        file.story_name !== storyName
+                        file.storyName !== storyName
                     )),
                 },
             }));

@@ -60,6 +60,11 @@
     cursor: not-allowed;
 }
 
+.toolbarButton:focus-visible {
+    outline: 2px solid var(--tn-focus);
+    outline-offset: -2px;
+}
+
 .urlBarWrapper {
     flex: 1;
     min-width: 0;
@@ -167,27 +172,53 @@
     gap: 8px;
     background: transparent;
     border: none;
+    cursor: pointer;
     padding: 0;
     width: 72px;
     color: var(--tn-text);
     text-decoration: none;
+    outline: none;
+    transition: transform 0.2s ease;
+}
+
+.shortcutItem:hover {
+    transform: translateY(-3px);
+}
+
+.shortcutIconWrapper {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--tn-bg);
+    border: 1px solid var(--tn-stroke);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--tn-shadow);
+    color: var(--tn-text);
+    transition: all 0.2s ease;
+    backdrop-filter: blur(8px);
+}
+
+.shortcutItem:hover .shortcutIconWrapper {
+    background: var(--tn-hover-bg);
+    border-color: var(--tn-focus);
+    box-shadow: var(--tn-shadow-large);
 }
 
 .shortcutLabel {
-    cursor: pointer;
     font-size: 12px;
     font-weight: var(--font-weight-ui);
     color: var(--tn-subtext);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    width: 72px;
+    max-width: 72px;
     text-align: center;
     transition: color 0.2s ease;
 }
 
-.shortcutItem:hover .shortcutLabel,
-.shortcutItem:focus-within .shortcutLabel {
+.shortcutItem:hover .shortcutLabel {
     color: var(--tn-text);
 }
 
@@ -330,19 +361,34 @@
     align-items: center;
     gap: 10px;
     padding: 10px 8px;
-    cursor: grab;
+    border: 1px solid var(--tn-stroke);
+    border-radius: 12px;
+    background: var(--tn-dialog-bg);
 }
 
 .bookmarkRow>svg {
     flex-shrink: 0;
 }
 
-.bookmarkRow[data-dragging] {
-    opacity: .5;
+.bookmarkDrag {
+    display: flex;
+    align-items: center;
+    padding: 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--tn-subtext);
+    cursor: grab;
+    touch-action: none;
+}
+
+.bookmarkDrag:active {
     cursor: grabbing;
 }
-.bookmarkRow[aria-disabled="true"] {
+
+.bookmarkDrag:disabled {
     cursor: default;
+    opacity: 0.45;
 }
 
 .bookmarkDetails {
@@ -373,6 +419,12 @@
 .bookmarkActions {
     display: flex;
     flex-shrink: 0;
+}
+
+.bookmarkManager button:focus-visible,
+.browserMenuItem:focus-visible {
+    outline: 2px solid var(--tn-focus);
+    outline-offset: 2px;
 }
 
 @media (max-width: 480px) {

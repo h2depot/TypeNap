@@ -1,4 +1,3 @@
-import './TN_Selection.css';
 import TN_FloatingLayer from './TN_FloatingLayer';
 import { useTNTheme } from './theme';
 import React, { useState, useRef, useEffect } from 'react';
@@ -113,7 +112,7 @@ const TN_Tooltip = ({
   const config = posConfig[position] || posConfig.top;
 
   return (
-    <div data-tn-ui
+    <div
       ref={anchorRef}
       style={{
         position: 'relative',
@@ -155,7 +154,15 @@ const TN_Tooltip = ({
               ...config.containerStyle,
             }}
           >
-            <div
+            <motion.div
+              animate={subtle ? { y: 0 } : {
+                y: [0, -3, 0],
+              }}
+              transition={{
+                duration: 2.5,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
               style={{
                 position: 'relative',
                 background: bgColor,
@@ -189,7 +196,7 @@ const TN_Tooltip = ({
                   ...config.tailStyle,
                 }}
               />
-            </div>
+            </motion.div>
           </motion.div>
           </TN_FloatingLayer>
         )}

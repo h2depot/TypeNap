@@ -1,12 +1,13 @@
 import { useCallback, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
-import { useImageStore } from "../../../../store/imageStore";
-import { normalizeImagePath } from '../../../../utils/imagePaths.js';
+import { useBgImageStore } from "../../../../store/bgImageStore";
 
+// Both background selection and image management support importing an image.
 export function useBackgroundSettings(initialPath) {
-    const addUserImage = useImageStore((state) => state.addUserImage);
-    const fetchImageList = useImageStore((state) => state.fetchImageList);
-    const wholeImageList = useImageStore((state) => state.wholeImageList);
+    const addUserImage = useBgImageStore((state) => state.addUserImage);
+    const deleteUserImage = useBgImageStore((state) => state.deleteUserImage);
+    const fetchImageList = useBgImageStore((state) => state.fetchImageList);
+    const wholeImageList = useBgImageStore((state) => state.wholeImageList);
 
     const [selectedBgImage, setSelectedBgImage] = useState(initialPath || "");
 
@@ -14,18 +15,20 @@ export function useBackgroundSettings(initialPath) {
         const file = await open({
             multiple: false,
             directory: false,
-            filters: [{ name: "Image", extensions: ["png", "jpg", "jpeg", "webp"] }],
+            filters: [{ name: "Image", extensions: ["png", "jpg", "jpeg"] }],
         });
 
         if (!file) {
             return;
         }
 
-        const addedImage = await addUserImage(file);
-        await fetchImageList();
-        setSelectedBgImage(addedImage.path);
+        await addUserImage(file);
+        const imageList = await fetchImageList();
+        const fileName = file.split(/[\\/]/).pop();
+        const addedImage = imageList.find((image) => image.kind === "user" && image.name === fileName);
+        setSelectedBgImage(addedImage?.path || file);
     }, [addUserImage, fetchImageList]);
 
 
-    return { selectedBgImage: normalizeImagePath(selectedBgImage), setSelectedBgImage, wholeImageList, fetchImageList, handleAddBackgroundImage };
+    return { selectedBgImage, setSelectedBgImage, wholeImageList, fetchImageList, deleteUserImage, handleAddBackgroundImage };
 }

@@ -4,8 +4,7 @@ import { useTabStore } from "../store/tabStore";
 import { useStatsStore } from "../store/saving/stats";
 import { useToastStore } from "../store/toastStore";
 import i18next from "../store/languageController";
-import { Scissors, Copy, Paintbrush } from '../assets/IconList';
-import { textToDocument } from '../Components/Tab_view/Tab_Work/Shared/plainTextEditor';
+import { textToDocument } from '../Components/TextBox/plainTextEditor';
 
 document.addEventListener("contextmenu", async (e) => {
     e.preventDefault();
@@ -57,11 +56,10 @@ document.addEventListener("contextmenu", async (e) => {
                     console.error('Failed to copy:', err);
                 }
             };
-            options.push({ label: i18next.t('contextMenu.cut'), icon: Scissors, disabled: !selectedText, onClick: () => copySelection(true) });
-            options.push({ label: i18next.t('contextMenu.copy'), icon: Copy, disabled: !selectedText, onClick: () => copySelection() });
+            options.push({ label: i18next.t('contextMenu.cut'), disabled: !selectedText, onClick: () => copySelection(true) });
+            options.push({ label: i18next.t('contextMenu.copy'), disabled: !selectedText, onClick: () => copySelection() });
             options.push({
                 label: i18next.t('contextMenu.paste'),
-                icon: Paintbrush,
                 onClick: async () => {
                     try {
                         const text = await navigator.clipboard.readText();
@@ -210,14 +208,11 @@ document.addEventListener("contextmenu", async (e) => {
     }
 });
 
-// Capture before graph panning/selection handlers stop event propagation.
-// Do not consume the event: the same press must still reach the graph.
-document.addEventListener("pointerdown", (e) => {
-    const contextMenu = useContextMenuStore.getState();
-    if (!contextMenu.isOpen) return;
+// Close context menu on any click outside
+document.addEventListener("mousedown", (e) => {
     const menuEl = document.getElementById("nomal-context-menu");
     if (menuEl && menuEl.contains(e.target)) {
         return;
     }
-    contextMenu.closeMenu();
-}, { capture: true });
+    useContextMenuStore.getState().closeMenu();
+});

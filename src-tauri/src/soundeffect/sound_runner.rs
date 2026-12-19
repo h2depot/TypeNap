@@ -29,7 +29,7 @@ impl SoundPlayer {
         }
     }
 
-    fn play_cache(&mut self, cache: &SoundEffectCache, volume: f32) -> Result<(), String> {
+    fn play_cache(&mut self, cache: &SoundEffectCache) -> Result<(), String> {
         let Some(sink) = self.sink.as_ref() else {
             return Ok(());
         };
@@ -43,10 +43,7 @@ impl SoundPlayer {
             .last_key_time
             .map(|previous| now.duration_since(previous));
         self.last_key_time = Some(now);
-        let mut samples = self.processor.process_signal(cache, timeinterval);
-        for sample in &mut samples {
-            *sample *= volume;
-        }
+        let samples = self.processor.process_signal(cache, timeinterval);
         // The mixer plays asynchronously. Update the EMA and enqueue under one
         // lock so per-key worker threads cannot reorder the envelope updates.
         sink.mixer()
@@ -84,22 +81,15 @@ pub fn set_sound_data(data: SoundEffectData) -> Result<(), String> {
     Ok(())
 }
 
-pub fn play_sound(volume: f32) -> Result<(), String> {
-    play(false, volume)
+pub fn play_sound() -> Result<(), String> {
+    play(false)
 }
 
-pub fn play_enter_sound(volume: f32) -> Result<(), String> {
-    play(true, volume)
+pub fn play_enter_sound() -> Result<(), String> {
+    play(true)
 }
 
-fn play(enter: bool, volume: f32) -> Result<(), String> {
-    if !volume.is_finite() {
-        return Err("Invalid typing SE volume".into());
-    }
-    let volume = volume.clamp(0.0, 1.0);
-    if volume == 0.0 {
-        return Ok(());
-    }
+fn play(enter: bool) -> Result<(), String> {
     let mut player = get_player().lock().map_err(|e| e.to_string())?;
     let cache = player.sound_data.as_ref().map(|data| {
         if enter {
@@ -109,7 +99,7 @@ fn play(enter: bool, volume: f32) -> Result<(), String> {
         }
     });
     if let Some(cache) = cache {
-        player.play_cache(&cache, volume)?;
+        player.play_cache(&cache)?;
     }
     Ok(())
 }

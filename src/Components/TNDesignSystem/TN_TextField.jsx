@@ -1,4 +1,3 @@
-import './TN_Selection.css';
 import { useTranslation } from 'react-i18next';
 import { useTNTheme } from './theme';
 import { useState, useRef } from 'react';
@@ -13,7 +12,6 @@ const TN_TextField = ({
   onBlur,
   theme: themeOverride,
   disabled = false,
-  size = 'medium',
   icon, // 左側に置くアイコン (例: <Search size={18} /> など)
   showClearButton = true,
   borderRadius = '16px',
@@ -22,17 +20,18 @@ const TN_TextField = ({
 }) => {
   const theme = useTNTheme(themeOverride);
   const { t } = useTranslation();
+  const [isFocused, setIsFocused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const inputRef = useRef(null);
-  const isSmall = size === 'small';
-  const borderWidth = isSmall ? 3 : 4;
 
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
   const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
   const placeholderColor = theme === 'light' ? 'rgba(35, 43, 105, 0.4)' : 'rgba(212, 207, 191, 0.4)';
 
-  const accentColor = 'var(--tn-accent, #E8890D)';
+  const accentColor = '#E8890D';
+
+  const glowColor = 'rgba(232, 137, 13, 0.4)';
 
   const handleClear = () => {
     if (onChange) {
@@ -44,10 +43,13 @@ const TN_TextField = ({
   };
 
   return (
-    <div data-tn-ui style={{ width: width, position: 'relative' }}>
+    <div style={{ width: width, position: 'relative' }}>
       <motion.div
         animate={{
-          boxShadow: isHovered
+          y: isFocused ? -2 : 0,
+          boxShadow: isFocused
+            ? `0 8px 24px ${glowColor}`
+            : isHovered
               ? (theme === 'light' ? '0 4px 12px rgba(0,0,0,0.08)' : '0 4px 12px rgba(0,0,0,0.25)')
               : (theme === 'light' ? '0 2px 6px rgba(0,0,0,0.05)' : '0 2px 6px rgba(0,0,0,0.15)'),
         }}
@@ -57,7 +59,7 @@ const TN_TextField = ({
         style={{
           position: 'relative',
           borderRadius: borderRadius,
-          padding: `${borderWidth}px`, // 外枠の太さ（グラデーション境界線）
+          padding: '4px', // 外枠の太さ（グラデーション境界線）
           overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
@@ -67,11 +69,10 @@ const TN_TextField = ({
         {/* Solid Border Background */}
         <div style={{ position: 'absolute', inset: 0, background: borderColor, zIndex: 0 }} />
 
-        {/* Accent Border Background (Fades in on hover) */}
+        {/* Accent Border Background (Fades in on hover / full on focus) */}
         <motion.div
-          initial={false}
           animate={{
-            opacity: isHovered ? 0.5 : 0
+            opacity: isFocused ? 1 : isHovered ? 0.5 : 0
           }}
           transition={{ duration: 0.25 }}
           style={{ position: 'absolute', inset: 0, background: accentColor, zIndex: 0 }}
@@ -83,14 +84,14 @@ const TN_TextField = ({
             position: 'relative',
             zIndex: 1,
             background: bgColor,
-            borderRadius: `calc(${borderRadius} - ${borderWidth}px)`,
-            padding: isSmall ? '3px 9px' : '10px 16px',
+            borderRadius: `calc(${borderRadius} - 4px)`,
+            padding: '10px 16px',
             boxSizing: 'border-box',
-            minHeight: isSmall ? '30px' : '48px',
+            minHeight: '48px',
             display: 'flex',
             alignItems: 'center',
             width: '100%',
-            gap: isSmall ? '6px' : '10px',
+            gap: '10px',
             transition: 'background-color 0.3s ease',
           }}
         >
@@ -109,8 +110,8 @@ const TN_TextField = ({
             onChange={onChange}
             placeholder={placeholder ?? t("common.inputPlaceholder")}
             disabled={disabled}
-            onFocus={onFocus}
-            onBlur={onBlur}
+            onFocus={(event) => { setIsFocused(true); onFocus?.(event); }}
+            onBlur={(event) => { setIsFocused(false); onBlur?.(event); }}
             style={{
               flex: 1,
               border: 'none',
@@ -118,13 +119,12 @@ const TN_TextField = ({
               outline: 'none',
               color: textColor,
               fontWeight: 'var(--font-weight-ui, 800)',
-              fontSize: isSmall ? '13px' : '15px',
-              lineHeight: isSmall ? '20px' : '24px',
+              fontSize: '15px',
+              lineHeight: '24px',
               fontFamily: 'var(--font-family-ui)',
               padding: 0,
               margin: 0,
               width: '100%',
-              minWidth: 0,
             }}
             {...props}
           />
@@ -160,6 +160,7 @@ const TN_TextField = ({
                   color: textColor,
                   outline: 'none',
                 }}
+                title={t("common.clearInput")}
                 aria-label={t("common.clearInput")}
               >
                 <X size={16} />

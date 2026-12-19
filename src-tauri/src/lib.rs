@@ -4,23 +4,20 @@ pub mod utils;
 pub mod webbrowser;
 
 use file_ops::{
-    backup_manager, image_manager, document_manager, file_manager, initializer, json_editor,
-    txt_editor, template_manager, duplicate_manager,
+    backup_manager, bgimage_manager, document_manager, file_manager, initializer, txt_editor,
 };
-use tauri::Manager;
 use utils::{battery_manager, time_manager};
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(
-            tauri::plugin::Builder::<tauri::Wry>::new("https-navigation")
-                .on_navigation(|webview, url| {
-                    // Also enforce the policy for page links and redirects.
-                    !webview.label().starts_with("search-") || url.scheme() == "https"
-                })
-                .build(),
-        )
+        .plugin(tauri::plugin::Builder::<tauri::Wry>::new("https-navigation")
+            .on_navigation(|webview, url| {
+                // Also enforce the policy for page links and redirects.
+                !webview.label().starts_with("search-") || url.scheme() == "https"
+            })
+            .build())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 // Keep decorations controlled by tauri.conf.json, even when an
@@ -66,8 +63,6 @@ pub fn run() {
             file_manager::create_story,
             file_manager::delete_story,
             file_manager::rename_story,
-            duplicate_manager::duplicate_story,
-            duplicate_manager::duplicate_content,
             file_manager::delete_txt,
             file_manager::scan,
             file_manager::delete_non_txt_files,
@@ -78,29 +73,16 @@ pub fn run() {
             document_manager::save_document_title,
             time_manager::get_current_timestamp,
             time_manager::get_current_date,
+            time_manager::get_day_of_week,
             txt_editor::load_txt,
-            json_editor::create_document_json,
-            json_editor::load_json,
-            json_editor::save_json_content,
-            json_editor::save_json_title,
-            file_ops::flow_views::load_flow_views,
-            file_ops::flow_views::save_flow_views,
-            template_manager::list_templates,
-            template_manager::save_template,
-            template_manager::delete_template,
-            template_manager::list_template_backups,
-            template_manager::restore_template_backup,
             backup_manager::increment_backup,
             backup_manager::get_backup_history,
             backup_manager::get_deleted_files,
             backup_manager::restore_deleted_files,
             backup_manager::execute_complete_deletion,
-            image_manager::add_user_image,
-            image_manager::delete_user_image,
-            image_manager::get_whole_image_list,
-            image_manager::plan_user_image_rename,
-            image_manager::rename_user_image,
-            image_manager::get_image_renames,
+            bgimage_manager::add_user_image,
+            bgimage_manager::delete_user_image,
+            bgimage_manager::get_whole_image_list,
             soundeffect::commands::run_sound_effect,
             soundeffect::commands::run_enter_sound_effect,
             soundeffect::commands::load_wavfile

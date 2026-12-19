@@ -1,9 +1,0 @@
-.item {
-    background: transparent;
-    transition: none;
-    animation: none;
-}
-
-.item:hover:not(:disabled) {
-    background: var(--tn-hover-bg);
-}

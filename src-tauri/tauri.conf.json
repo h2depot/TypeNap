@@ -19,9 +19,7 @@
         "minHeight": 600,
         "center": true,
         "resizable": true,
-        "zoomHotkeysEnabled": true,
         "decorations": false,
-        "shadow": false,
         "maximized": false,
         "backgroundColor": "#1A1A1A"
       }
@@ -31,13 +29,12 @@
         "default-src": "'self'",
         "connect-src": "ipc: http://ipc.localhost",
         "img-src": "'self' asset: http://asset.localhost blob: data: https:",
-        "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com",
-        "font-src": "'self' https://fonts.gstatic.com"
+        "style-src": "'self' 'unsafe-inline'"
       },
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$APPDATA/Image/**/*"
+          "$APPDATA/BgImage/**/*"
         ]
       }
     }
