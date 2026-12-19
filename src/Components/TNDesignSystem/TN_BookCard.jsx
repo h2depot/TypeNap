@@ -1,3 +1,4 @@
+import './TN_Selection.css';
 import { useTranslation } from 'react-i18next';
 import { useTNTheme } from './theme';
 import { getBookCoverStyle } from './bookCoverStyle';
@@ -5,6 +6,7 @@ import "./TN_BookCard.css";
 import { motion as Motion } from "framer-motion";
 import { MoreHorizontal } from "lucide-react";
 import TN_Menu from "./TN_Menu";
+import { TN_MarqueeText } from "./Animation";
 
 function TN_BookCard({ title, updated = '2026-05-26', OnClick, OnMoreClick, onClick = OnClick, onMoreClick = OnMoreClick, menuItems, coverColor, textColor, theme: themeOverride }) {
   const theme = useTNTheme(themeOverride);
@@ -21,7 +23,7 @@ function TN_BookCard({ title, updated = '2026-05-26', OnClick, OnMoreClick, onCl
     const coverStyle = getBookCoverStyle(coverColor);
 
     return (
-        <div className="TN_book-item" data-tn-theme={theme}>
+        <div data-tn-ui data-marquee-trigger className="TN_book-item" data-tn-theme={theme}>
             <Motion.button
                 type="button"
                 onClick={onClick}
@@ -52,10 +54,11 @@ function TN_BookCard({ title, updated = '2026-05-26', OnClick, OnMoreClick, onCl
                     onClick={onClick}
                     style={{ cursor: 'pointer' }}
                 >
-                    <div className="TN_book-meta-title">{title}</div>
+                    <TN_MarqueeText as="div" className="TN_book-meta-title" animateOnFocus={false}>{title}</TN_MarqueeText>
                     <div className="TN_book-meta-sub">{updated}</div>
                 </div>
                 <TN_Menu
+                    size="small"
                     theme={theme}
                     placement="bottom"
                     items={items}

@@ -1,0 +1,18 @@
+.flow-save-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  pointer-events: auto;
+  color: var(--tn-subtext);
+}
+.flow-save-status__icon { color: var(--tn-subtext); }
+.flow-save-status[data-save-state='saved'] .flow-save-status__icon { color: var(--theme-green); }
+.flow-save-status__icon.original-icon-unsaved { color: color-mix(in srgb, var(--tn-subtext) 35%, #8c8c8c); }
+.flow-save-status[data-save-state='warning'] .flow-save-status__icon { color: var(--tn-accent); }
+.flow-save-status[data-save-state='saveFailed'] .flow-save-status__icon,
+.flow-save-status[data-save-state='loadFailed'] .flow-save-status__icon { color: var(--tn-toast-error, #ef4444); }
+.flow-save-status__announcement { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.flow-save-status__detail { white-space: normal; overflow-wrap: anywhere; }

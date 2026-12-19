@@ -13,7 +13,7 @@
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
     -webkit-app-region: no-drag;
 }
-.contextPanel { border: 1px solid #D4CFBF; }
+.contextPanel { border: 2px solid var(--tn-border); }
 :global([data-theme='dark']) .panel { box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5); }
 .action {
     display: flex;
@@ -34,7 +34,6 @@
 .action > svg { flex-shrink: 0; }
 .action > span:not(.cover):not(.badge) { flex: 1; }
 .action:hover { background: var(--tn-hover-bg); }
-.action:focus-visible, .searchField:focus-within { outline: 2px solid var(--tn-text); outline-offset: -2px; }
 .divider { height: 1px; background: var(--tn-border-light); margin: 6px 4px; }
 .searchField { display: flex; align-items: center; gap: 8px; margin: 10px 4px; padding: 10px; border-radius: 9px; background: var(--tn-hover-bg); }
 .searchField input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; }

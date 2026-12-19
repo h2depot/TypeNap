@@ -3,7 +3,7 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    height: 50px;
+    height: var(--app-header-height);
     color: var(--tn-text);
 }
 
@@ -48,8 +48,4 @@
 .button.close:hover {
     background: #c42b1c;
     color: white;
-}
-
-.button:focus-visible {
-    outline-offset: -3px !important;
 }

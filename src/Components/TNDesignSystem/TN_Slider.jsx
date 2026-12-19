@@ -1,3 +1,4 @@
+import './TN_Selection.css';
 import { useTranslation } from 'react-i18next';
 import { useTNTheme } from './theme';
 import { useState, useRef, useEffect } from 'react';
@@ -62,7 +63,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
   };
 
   return (
-    <div
+    <div data-tn-ui
       role="slider"
       tabIndex={0}
       aria-valuemin={min}
@@ -91,7 +92,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
         style={{
           width: '100%',
           height: `${8 * scale}px`,
-          background: 'rgba(232, 137, 13, 0.1)',
+          background: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
           borderRadius: '10px',
           position: 'relative',
         }}
@@ -101,7 +102,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
           style={{
             width: fillWidth,
             height: '100%',
-            background: '#E8890D',
+            background: 'var(--tn-accent, #E8890D)',
             borderRadius: '10px'
           }}
         />
@@ -157,7 +158,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
               color: theme === 'light' ? '#D4CFBF' : '#232b69',
               fontSize: `${12 * scale}px`,
               fontWeight: 'var(--font-weight-ui, 800)',
-              boxShadow: '0 4px 15px rgba(232, 137, 13, 0.4)',
+              boxShadow: '0 4px 15px color-mix(in srgb, var(--brand-accent) 40%, transparent)',
               transform: 'rotate(-45deg)',
             }}
           >

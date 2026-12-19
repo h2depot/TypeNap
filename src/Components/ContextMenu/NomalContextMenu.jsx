@@ -1,5 +1,5 @@
 import React, { useRef, useLayoutEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import styles from "./NomalContextMenu.module.css";
 import { useContextMenuStore } from "../../store/contextMenuStore";
 import TabLauncher from "../Workspace/TabLauncher";
 import { RightArrow } from "../../assets/IconList";
@@ -50,7 +50,7 @@ const NomalContextMenu = () => {
     };
 
     return (
-        <AnimatePresence>
+        <>
             {isOpen && (
                 <div
                     ref={menuRef}
@@ -65,16 +65,12 @@ const NomalContextMenu = () => {
                         pointerEvents: isMeasured ? "auto" : "none",
                     }}
                 >
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.92, y: 4 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
-                        transition={{ type: "spring", stiffness: 450, damping: 28 }}
+                    <div
                         style={{
                             minWidth: "180px",
                             backgroundColor: "var(--tn-dialog-bg)",
                             backdropFilter: "blur(12px)",
-                            border: "1px solid #D4CFBF",
+                            border: "2px solid var(--tn-border)",
                             borderRadius: "14px",
                             boxShadow: "var(--tn-shadow-large)",
                             padding: "6px",
@@ -99,9 +95,11 @@ const NomalContextMenu = () => {
                                 );
                             }
 
+                            const Icon = item.icon;
                             return (
-                                <motion.button
+                                <button
                                     key={`item-${idx}`}
+                                    className={styles.item}
                                     disabled={item.disabled}
                                     aria-haspopup={item.submenu ? "dialog" : undefined}
                                     aria-expanded={item.submenu ? Boolean(submenuAnchor) : undefined}
@@ -114,17 +112,15 @@ const NomalContextMenu = () => {
                                             document.querySelector('#tab-launcher input')?.focus();
                                         }
                                     }}
-                                    whileHover={!item.disabled ? { backgroundColor: "var(--tn-hover-bg)" } : {}}
-                                    whileTap={!item.disabled ? { scale: 0.98 } : {}}
                                     onClick={(e) => item.submenu ? setSubmenuAnchor(e.currentTarget) : handleItemClick(e, item.onClick)}
                                     style={{
                                         display: "flex",
                                         alignItems: "center",
+                                        gap: "8px",
                                         justifyContent: "flex-start",
                                         width: "100%",
                                         padding: "8px 12px",
                                         border: "none",
-                                        background: "transparent",
                                         color: item.isDanger ? "#ef4444" : "var(--tn-text)",
                                         fontSize: "13px",
                                         fontWeight: 'var(--font-weight-ui)',
@@ -132,19 +128,19 @@ const NomalContextMenu = () => {
                                         cursor: item.disabled ? "not-allowed" : "pointer",
                                         opacity: item.disabled ? 0.45 : 1,
                                         textAlign: "left",
-                                        transition: "color 0.2s, opacity 0.2s",
                                     }}
                                 >
+                                    {Icon && <Icon size={16} style={{ flexShrink: 0 }} aria-hidden="true" />}
                                     {item.label}
                                     {item.submenu && <RightArrow size={16} style={{ marginLeft: "auto" }} aria-hidden="true" />}
-                                </motion.button>
+                                </button>
                             );
                         })}
-                    </motion.div>
+                    </div>
                     {submenuAnchor && <TabLauncher contextAnchor={submenuAnchor} onDismiss={closeMenu} />}
                 </div>
             )}
-        </AnimatePresence>
+        </>
     );
 };
 

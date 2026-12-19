@@ -1,3 +1,4 @@
+import './TN_Selection.css';
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
@@ -71,14 +72,12 @@ const TN_URLField = ({
   };
 
   return (
-    <div style={{ width: width, position: 'relative', boxSizing: 'border-box' }}>
+    <div data-tn-ui style={{ width: width, position: 'relative', boxSizing: 'border-box' }}>
       <motion.div
         animate={{
           y: 0,
           scale: 1,
-          boxShadow: isFocused
-            ? '0 0 0 2px var(--tn-focus)'
-            : isHovered
+          boxShadow: isHovered
               ? 'var(--tn-shadow-input-focus)'
               : 'var(--tn-shadow-input)',
         }}
@@ -99,11 +98,11 @@ const TN_URLField = ({
         {/* Solid Border Background */}
         <div style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: borderColor, zIndex: 0, pointerEvents: 'none' }} />
 
-        {/* Accent Border Background (Fully covers the base on hover / focus) */}
+        {/* Accent Border Background (Fully covers the base on hover) */}
         <motion.div
           initial={false}
           animate={{
-            opacity: isFocused || isHovered ? 1 : 0
+            opacity: isHovered ? 1 : 0
           }}
           transition={{ duration: 0.25 }}
           style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: accentColor, zIndex: 0, pointerEvents: 'none' }}
@@ -205,7 +204,6 @@ const TN_URLField = ({
                   filter: isBookmarked ? 'drop-shadow(0 0 4px rgba(245, 158, 11, 0.45))' : 'none',
                 }}
                 aria-label={isBookmarked ? t("common.removeBookmark", "ブックマークを解除") : t("common.addBookmark", "ブックマークに追加")}
-                title={isBookmarked ? t("common.removeBookmark", "ブックマークを解除") : t("common.addBookmark", "ブックマークに追加")}
               >
                 <Star
                   size={14}

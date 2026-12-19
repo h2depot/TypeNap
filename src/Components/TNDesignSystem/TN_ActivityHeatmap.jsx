@@ -1,3 +1,4 @@
+import './TN_Selection.css';
 import React, { useMemo, useRef, useState } from "react";
 import { useTNTheme } from "./theme";
 import TN_Tooltip from "./TN_Tooltip";
@@ -9,7 +10,7 @@ import styles from "./TN_ActivityHeatmap.module.css";
  */
 export default function TN_ActivityHeatmap({
     data = {}, endDate = new Date().toISOString().slice(0, 10),
-    color = "#E8890D", thresholds = DEFAULT_ACTIVITY_THRESHOLDS,
+    color = 'var(--tn-accent, #E8890D)', thresholds = DEFAULT_ACTIVITY_THRESHOLDS,
     locale = "en", title = "Activity in the last 365 days",
     lessLabel = "Less", moreLabel = "More", loadingLabel = "Loading…",
     formatValue = (value) => new Intl.NumberFormat(locale).format(value),
@@ -40,7 +41,7 @@ export default function TN_ActivityHeatmap({
         if (cell) buttons.current[cell.date]?.focus();
     };
     return (
-        <section className={`${styles.root} ${className}`} style={{ "--heatmap-columns": columns }} data-theme={theme} aria-label={title} aria-busy={loading}>
+        <section data-tn-ui className={`${styles.root} ${className}`} style={{ "--heatmap-columns": columns }} data-theme={theme} aria-label={title} aria-busy={loading}>
             <div className={styles.header}>
                 <h3 className={styles.title}>{title}</h3>
                 <span className={styles.range}>{calendar.startDate && `${shortFormat.format(asDate(calendar.startDate))} – ${shortFormat.format(asDate(calendar.endDate))}`}</span>
