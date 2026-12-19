@@ -24,7 +24,7 @@ import FlowPersistenceStatus from './FlowPersistenceStatus.jsx';
 import { useToastStore } from '../../../store/toastStore';
 import styles from './tab_story.module.css';
 
-export default function Tab_Story({ story_name, isActive = true }) {
+export default function Tab_Story({ story_name, isActive = true, isVisible = isActive }) {
     const { t } = useTranslation();
     const { storyList, getStoryInfo } = useFileStore();
     const { workspaces, initWorkspace, updateStoryInfo } = useStoryStore();
@@ -190,7 +190,7 @@ export default function Tab_Story({ story_name, isActive = true }) {
                 isTitleDialogOpen={isTitleDialogOpen} onCloseTitleDialog={() => setIsTitleDialogOpen(false)} />
         </div>
         {(view === 'root' || view.startsWith('content:') || view.startsWith('folder:')) && <div className={treeStyles.pane}>
-            {selectedNode?.kind === 'content' && isActive && <div className={treeStyles.editor}><DocumentEditorHost key={selectedNode.contentsInfo.access_id} {...selectedNode.contentsInfo} isActive={isActive} /></div>}
+            {selectedNode?.kind === 'content' && isVisible && <div className={treeStyles.editor}><DocumentEditorHost key={selectedNode.contentsInfo.access_id} {...selectedNode.contentsInfo} isActive={isActive} isVisible={isVisible} /></div>}
             {(view === 'root' || selectedNode?.kind === 'folder') && <StoryFolderView key={view === 'root' ? 'root' : selectedNode.id} folder={view === 'root' ? null : selectedNode} nodes={nodes}
                 flowViews={flowViews} onOpenResource={openResource} onAddView={addFlowViewDialog} actions={navigationActions} disabled={navigationDisabled} />}
         </div>}

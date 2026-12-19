@@ -20,6 +20,7 @@ import TabLauncher from "./TabLauncher";
 import { TN_MarqueeText } from "../TNDesignSystem/Animation";
 import { useAppSettings } from '../../store/saving/appSettings';
 import { pendingFlowViews } from '../FlowDesignSystem/flowPersistence.js';
+import useTabIndicator from '../../InputEvent/useTabIndicator';
 
 function SortableTab({ id, isActive, children }) {
     const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
@@ -48,6 +49,9 @@ export default function WorkspaceTabs() {
     const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, reorderTabs } = useTabStore();
     const [closeConfirmId, setCloseConfirmId] = useState(null);
     const [targetTabInfo, setTargetTabInfo] = useState({ story_name: '', file_name: '' });
+    const [dragging, setDragging] = useState(false);
+    const { rowRef, indicatorRef } = useTabIndicator({ selectedIndex, appMode,
+        order: tabsList.map(tab => tab.id).join(','), dragging });
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -58,6 +62,7 @@ export default function WorkspaceTabs() {
     );
 
     function handleDragEnd(event) {
+        setDragging(false);
         const { active, over } = event;
         if (!over) return;
 
@@ -126,8 +131,10 @@ export default function WorkspaceTabs() {
             <div className={styles.window_header} data-tauri-drag-region>
                 <Navigation />
                 <div className={styles.tabshelf} data-tauri-drag-region>
-                <div className={styles.tabswitch_row} data-tauri-drag-region>
+                <div ref={rowRef} className={styles.tabswitch_row} data-tauri-drag-region>
+                    <div ref={indicatorRef} className={styles.tab_selection} data-tab-indicator aria-hidden="true" hidden />
                     <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors}
+                        onDragStart={() => setDragging(true)} onDragCancel={() => setDragging(false)}
                         modifiers={[restrictToFirstScrollableAncestor, restrictToHorizontalAxis]}>
                         <SortableContext items={tabsList.map(tab => tab.id)} strategy={horizontalListSortingStrategy}>
                             {tabsList.map((tab, index) => {
@@ -140,6 +147,7 @@ export default function WorkspaceTabs() {
                                     <SortableTab key={tab.id} id={tab.id} isActive={isActive}>
                                         <button
                                             type="button"
+                                            data-tab-header={tab.id}
                                             className={`${styles.tab} ${isActive ? styles.tab_active : ""}`}
                                             aria-current={isActive ? "page" : undefined}
                                             onClick={() => { setSelectedIndex(index); setAppMode("workspace"); }}

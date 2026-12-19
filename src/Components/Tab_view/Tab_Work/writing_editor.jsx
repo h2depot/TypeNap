@@ -14,7 +14,7 @@ import { useSessionEditor } from './Shared/useSessionEditor';
 import { PlainStarterKit, PlainParagraph, PlainTextClipboard, PlainTextPlaceholder, textToDocument, documentToText } from './Shared/plainTextEditor';
 import { SearchHighlight, searchHighlightKey } from './Shared/searchHighlight';
 
-export default function WritingEditor({ workspaceId, title, content, onChangeContent, isTitleEdible = false, setIsTitleEdible, onRename, isSaved, isSaving, saveError, onSaveClick, charLength, fontSize, settings = {} }) {
+export default function WritingEditor({ workspaceId, title, content, onChangeContent, isTitleEdible = false, setIsTitleEdible, onRename, isSaved, isSaving, saveError, onSaveClick, charLength, fontSize, settings = {}, isPreview = false }) {
     const { t } = useTranslation();
     const SaveIcon = saveError ? SaveProblem : Save;
     const placeholderRef = useRef('');
@@ -62,7 +62,7 @@ export default function WritingEditor({ workspaceId, title, content, onChangeCon
             setSearchMatches(search.matches);
             setActiveSearchIndex(search.activeIndex);
         },
-    });
+    }, isPreview);
 
     useEffect(() => {
         if (!editor) return;

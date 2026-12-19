@@ -34,6 +34,7 @@
 }
 
 .tabswitch_row {
+    position: relative;
     isolation: isolate;
     display: flex;
     flex-direction: row;
@@ -53,7 +54,23 @@
     display: none;
 }
 
+.tab_selection {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: 8px;
+    background-color: var(--tn-accent);
+    pointer-events: none;
+}
+
+.tab_selection[data-ready="true"][data-following="false"] {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s ease;
+}
+
 .tab_wrapper {
+    z-index: 1;
     display: flex;
     align-items: center;
     flex-shrink: 0;
@@ -63,7 +80,7 @@
 }
 
 .wrapper_active .close_btn {
-    color: var(--tn-accent-contrast);
+    color: color-mix(in srgb, var(--tn-subtext), var(--tn-accent-contrast) calc(var(--tab-selection-weight, 0) * 100%));
 }
 
 .tab {
@@ -80,13 +97,11 @@
     transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
     position: relative;
     box-sizing: border-box;
-    color: var(--tn-subtext);
+    color: color-mix(in srgb, var(--tn-subtext), var(--tn-accent-contrast) calc(var(--tab-selection-weight, 0) * 100%));
 }
 
 .tab_active {
-    --tab-selected-bg: var(--tn-accent);
-    background-color: var(--tab-selected-bg);
-    color: var(--tn-accent-contrast);
+    background-color: transparent;
 }
 
 .tab_divider {
@@ -114,7 +129,7 @@
 }
 
 .tab_dragging {
-    z-index: 1;
+    z-index: 2;
 }
 
 .tab_header {
@@ -130,8 +145,8 @@
 }
 
 .tab:not(.tab_active):hover {
-    color: var(--tn-text);
-    background-color: var(--tn-hover-bg);
+    color: color-mix(in srgb, var(--tn-text), var(--tn-accent-contrast) calc(var(--tab-selection-weight, 0) * 100%));
+    background-color: color-mix(in srgb, var(--tn-hover-bg), transparent calc(var(--tab-selection-weight, 0) * 100%));
 }
 
 .tab:not(.tab_active):hover .tab_header {
@@ -139,7 +154,7 @@
 }
 
 .tab_active:hover {
-    background-color: var(--tab-selected-bg);
+    background-color: transparent;
 }
 
 .tab_icon {
@@ -208,7 +223,7 @@
     border-radius: 8px;
     border: 1px solid var(--tn-stroke);
     background-color: var(--app-workspace-bg, var(--tb-container-bg));
-    overflow: auto;
+    overflow: hidden;
 }
 
 .add_btn {

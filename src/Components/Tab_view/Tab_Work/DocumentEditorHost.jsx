@@ -9,7 +9,7 @@ import { useTabStore } from "../../../store/tabStore";
 import { useAppSettings } from "../../../store/saving/appSettings";
 import { useTranslation } from "react-i18next";
 
-export default function DocumentEditorHost({ story_name, title, access_id, content_type = "txt", name, isActive = true }) {
+export default function DocumentEditorHost({ story_name, title, access_id, content_type = "txt", name, isActive = true, isVisible = isActive }) {
     const { t } = useTranslation();
     const { workspaces, initWorkspace, updateContent, loadContent, saveTitle, saveContent } = useTxtStore();
     const { settings } = useAppSettings();
@@ -48,7 +48,7 @@ export default function DocumentEditorHost({ story_name, title, access_id, conte
         };
     }, [isActive, workspaceId]);
 
-    if (!isActive) return null;
+    if (!isVisible) return null;
     if (!workspace || workspace.isLoading) return <div>{t("common.loading")}</div>;
     if (workspace.loadError) return <div role="alert">{workspace.loadError}</div>;
 
@@ -80,6 +80,8 @@ export default function DocumentEditorHost({ story_name, title, access_id, conte
         <div data-document-editor-host data-content-id={workspaceId}
             style={{ display: 'flex', flex: 1, minWidth: 0, minHeight: 0, height: '100%' }}>
         <Editor
+            key={isActive ? 'editor' : 'preview'}
+            isPreview={!isActive}
             workspaceId={workspaceId}
             title={workspace.title}
             content={workspace.content}
