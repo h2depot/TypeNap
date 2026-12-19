@@ -9,7 +9,6 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "lint": "eslint .",
-    "test:workspace": "node --test tests/workspace/browser.test.mjs",
     "pack:msix": "npm run tauri -- build && (if exist msix-dist rmdir /S /Q msix-dist) && mkdir msix-dist && copy /Y src-tauri\\target\\release\\typenap.exe msix-dist\\ >nul && xcopy /E /I /Y src-tauri\\target\\release\\bg_assets msix-dist\\bg_assets >nul && winapp pack .\\msix-dist --cert .\\devcert.pfx"
   },
   "dependencies": {
