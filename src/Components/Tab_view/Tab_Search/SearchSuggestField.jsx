@@ -3,6 +3,7 @@ import { Search } from '../../../assets/IconList';
 import { isTauri } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { TN_TextField, TN_URLField } from "../../TNDesignSystem";
+import TN_FloatingLayer from "../../TNDesignSystem/TN_FloatingLayer";
 import { useBrowserStore } from "../../../store/webbrowser/browserStore";
 import { createSuggestionLoader } from "../../../store/webbrowser/suggestionLoader";
 import styles from "./tab_search.module.css";
@@ -11,6 +12,7 @@ export default function SearchSuggestField({ value, onChange, onSubmit, enabled,
     const { t } = useTranslation();
     const listId = useId();
     const wrapper = useRef(null);
+    const list = useRef(null);
     const [focused, setFocused] = useState(false);
     const [composing, setComposing] = useState(false);
     const [query, setQuery] = useState("");
@@ -34,7 +36,7 @@ export default function SearchSuggestField({ value, onChange, onSubmit, enabled,
     }, [query, value, enabled, focused, composing, loader]);
 
     useEffect(() => {
-        if (selected >= 0) wrapper.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+        if (selected >= 0) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
     }, [selected]);
 
     const submit = (text) => {
@@ -43,7 +45,7 @@ export default function SearchSuggestField({ value, onChange, onSubmit, enabled,
         onSubmit(text);
     };
     const Field = toolbar ? TN_URLField : TN_TextField;
-    return <div ref={wrapper} className={`${styles.suggestField} ${toolbar ? styles.suggestToolbar : ""}`}>
+    return <div ref={wrapper} className={styles.suggestField}>
         <Field {...props} value={value}
             role="combobox" aria-autocomplete="list" aria-expanded={items.length > 0}
             aria-controls={items.length ? listId : undefined}
@@ -75,7 +77,8 @@ export default function SearchSuggestField({ value, onChange, onSubmit, enabled,
                 }
             }}
         />
-        {items.length > 0 && <div id={listId} role="listbox" aria-label={t("search.suggestions", "検索候補")} className={styles.suggestions}>
+        {items.length > 0 && <TN_FloatingLayer anchorRef={wrapper} interactive>
+          <div ref={list} data-tn-popup-panel data-browser-overlay id={listId} role="listbox" aria-label={t("search.suggestions", "検索候補")} className={styles.suggestions}>
             {items.map((item, index) => <button key={item} id={`${listId}-${index}`} type="button"
                 role="option" aria-selected={index === selected} tabIndex={-1}
                 className={`${styles.suggestion} ${index === selected ? styles.suggestionSelected : ""}`}
@@ -83,6 +86,7 @@ export default function SearchSuggestField({ value, onChange, onSubmit, enabled,
                 onClick={() => submit(item)}>
                 <Search size={15} aria-hidden="true" /><span>{item}</span>
             </button>)}
-        </div>}
+          </div>
+        </TN_FloatingLayer>}
     </div>;
 }

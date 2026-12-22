@@ -13,6 +13,17 @@ pub struct BrowserPoint {
 }
 
 #[derive(serde::Deserialize)]
+pub struct BrowserViewport {
+    #[serde(flatten)]
+    rect: BrowserRect,
+    // Clockwise from top left, in parent CSS pixels.
+    radii: [BrowserPoint; 4],
+    // React paints the stationary frame; retain radii for input only.
+    #[serde(default, rename = "reactFrame")]
+    react_frame: bool,
+}
+
+#[derive(serde::Deserialize)]
 pub struct BrowserOverlay {
     #[serde(flatten)]
     rect: BrowserRect,
@@ -48,7 +59,9 @@ impl BrowserOverlay {
             let cy = dy.clamp(ry, rect.height - ry);
             return ((dx - cx) / rx).powi(2) + ((dy - cy) / ry).powi(2) <= 1.;
         }
-        let Some(mut prev) = self.points.last() else { return true };
+        let Some(mut prev) = self.points.last() else {
+            return true;
+        };
         let mut inside = false;
         for next in &self.points {
             if (next.y > y) != (prev.y > y)

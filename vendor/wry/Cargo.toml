@@ -25,6 +25,7 @@ targets = [
 
 [features]
 private-context-menu = []
+composition-scene = []
 default = ["protocol", "os-webview", "x11"]
 serde = ["dpi/serde"]
 protocol = []

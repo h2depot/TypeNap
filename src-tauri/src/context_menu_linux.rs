@@ -272,7 +272,7 @@ pub fn install(view: WebView, main: glib::SendWeakRef<WebView>, app: AppHandle, 
         let Some((dx, dy)) = menu.event().as_ref().unwrap_or(event).coords() else {
             return false;
         };
-        // GTK translates the actual allocation, including the current swipe offset.
+        // GTK translates the actual allocation into parent coordinates.
         // React expects physical pixels in the parent, independent of child zoom.
         let Some((x, y)) = child.translate_coordinates(&main, 0, 0) else {
             return false;

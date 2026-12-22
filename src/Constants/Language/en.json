@@ -30,7 +30,7 @@
     "loading": "Loading stories…",
     "failed": "Could not load stories. Reopen this panel to try again."
   },
-  "navigation": {"label": "Main navigation", "workspace": "Workspace", "resume": "Back to workspace", "openTabs": "{{count}} tabs", "addSearch": "Open a research tab", "chooseStory": "Open a story from Library", "images": "Images"},
+  "navigation": {"label": "Main navigation", "workspace": "Workspace", "resume": "Back to workspace", "openTabs": "{{count}} tabs", "addSearch": "Open a research tab", "chooseStory": "Open a story from Library", "images": "Images", "firstTab": "First tab", "lastTab": "Last tab", "untitledTab": "Untitled tab"},
   "windowControls": {
     "minimize": "Minimize",
     "maximize": "Maximize",
@@ -129,6 +129,7 @@
     }
   },
   "tabs": {
+    "story": "Story overview",
     "noContent": "No content.",
     "unsaved": {
       "title": "Unsaved changes",

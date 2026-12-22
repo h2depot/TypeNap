@@ -1,6 +1,7 @@
 import './TN_Selection.css';
 import { useTNTheme } from './theme';
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Info, TriangleAlert, Skull, X } from '../../assets/IconList';
 
@@ -205,7 +206,7 @@ export const TN_ToastContainer = ({
   theme: themeOverride,
 }) => {
   const theme = useTNTheme(themeOverride);
-  return (
+  return createPortal(
     <div data-tn-ui
       style={{
         position: 'fixed',
@@ -233,7 +234,7 @@ export const TN_ToastContainer = ({
           />
         ))}
       </AnimatePresence>
-    </div>
+    </div>, document.body
   );
 };
 export default TN_ToastContainer;

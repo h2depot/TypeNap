@@ -1,3 +1,14 @@
+import { useEffect } from 'react';
+
+export function ContentZoomInput() {
+    useEffect(() => {
+        window.addEventListener('wheel', handleContentWheel, { passive: false, capture: true });
+        return () => window.removeEventListener('wheel', handleContentWheel, { capture: true });
+    }, []);
+
+    return null;
+}
+
 export function nextContentZoom(current, event) {
     const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 800 : 1;
     return Math.min(3, Math.max(1, current * Math.exp(-event.deltaY * unit * 0.005)));

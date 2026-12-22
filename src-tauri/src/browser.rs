@@ -1,11 +1,4 @@
-#[cfg(target_os = "macos")]
-#[path = "mac_trackpad.rs"]
-mod mac_trackpad;
-
 use tauri::{AppHandle, Manager, Webview};
-
-#[path = "trackpad_payload.rs"]
-mod trackpad_payload;
 
 #[cfg(target_os = "macos")]
 #[path = "mac_mask.rs"]
@@ -15,123 +8,13 @@ mod mac_mask;
 #[path = "browser_composition.rs"]
 mod composition;
 
-fn forward_trackpad(app: &AppHandle, label: &str, text: &str) {
-    use tauri::Emitter;
-    let Some(payload) = trackpad_payload::parse(text, label) else {
-        return;
-    };
-    let _ = app.emit_to("main", "browser-trackpad", payload);
-}
-
-#[tauri::command]
-pub async fn browser_install_trackpad(
-    caller: Webview,
-    app: AppHandle,
-    label: String,
-) -> Result<(), String> {
-    parent_only(&caller)?;
-    let view = child(&app, &label)?;
-    #[cfg(target_os = "macos")]
-    mac_trackpad::install(&view, app.clone(), label.clone()).await?;
-    #[cfg(windows)]
-    {
-        use webview2_com::{
-            AddScriptToExecuteOnDocumentCreatedCompletedHandler, WebMessageReceivedEventHandler,
-        };
-        use windows::core::{HSTRING, PWSTR};
-        let (tx, mut rx) = tauri::async_runtime::channel(1);
-        let source = label.clone();
-        view.with_webview(move |platform| {
-            let result = (|| unsafe {
-                let webview = platform.controller().CoreWebView2()?;
-                let mut token = 0;
-                webview.add_WebMessageReceived(
-                    &WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
-                        let Some(args) = args else {
-                            return Ok(());
-                        };
-                        let mut text = PWSTR::null();
-                        if args.TryGetWebMessageAsString(&mut text).is_err() {
-                            return Ok(());
-                        }
-                        let text = webview2_com::take_pwstr(text);
-                        forward_trackpad(&app, &source, &text);
-                        Ok(())
-                    })),
-                    &mut token,
-                )?;
-                let current = webview.clone();
-                let done = tx.clone();
-                webview.AddScriptToExecuteOnDocumentCreated(
-                    &HSTRING::from(include_str!("trackpad.js")),
-                    &AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(
-                        move |error, _| {
-                            let result = error.and_then(|_| {
-                                current.ExecuteScript(
-                                    &HSTRING::from(include_str!("trackpad.js")),
-                                    None,
-                                )
-                            });
-                            let _ = done.try_send(result.map_err(|e| e.to_string()));
-                            Ok(())
-                        },
-                    )),
-                )?;
-                Ok::<_, windows::core::Error>(())
-            })();
-            if let Err(error) = result {
-                let _ = tx.try_send(Err(error.to_string()));
-            }
-        })
-        .map_err(|e| e.to_string())?;
-        rx.recv().await.ok_or("Trackpad setup callback closed")??;
-    }
-    #[cfg(target_os = "linux")]
-    {
-        use javascriptcore::ValueExt;
-        use webkit2gtk::{
-            UserContentInjectedFrames, UserContentManagerExt, UserScript, UserScriptInjectionTime,
-            WebViewExt,
-        };
-        let (tx, mut rx) = tauri::async_runtime::channel(1);
-        view.with_webview(move |platform| {
-            let webview = platform.inner();
-            let Some(manager) = webview.user_content_manager() else {
-                let _ = tx.try_send(Err("Missing WebKit user content manager"));
-                return;
-            };
-            let signal =
-                manager.connect_script_message_received(Some("napTrackpad"), move |_, msg| {
-                    if let Some(value) = msg.js_value().filter(|v| v.is_string()) {
-                        forward_trackpad(&app, &label, &value.to_string());
-                    }
-                });
-            if !manager.register_script_message_handler("napTrackpad") {
-                use gtk::prelude::ObjectExt;
-                manager.disconnect(signal);
-                let _ = tx.try_send(Err("Cannot register WebKit trackpad handler"));
-                return;
-            }
-            manager.add_script(&UserScript::new(
-                include_str!("trackpad.js"),
-                UserContentInjectedFrames::TopFrame,
-                UserScriptInjectionTime::Start,
-                &[],
-                &[],
-            ));
-            let _ = tx.try_send(Ok(()));
-        })
-        .map_err(|e| e.to_string())?;
-        rx.recv().await.ok_or("Trackpad setup callback closed")??;
-        view.eval(include_str!("trackpad.js"))
-            .map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
+#[cfg(windows)]
+#[path = "browser_scene_transaction.rs"]
+mod scene_transaction;
 
 include!("browser_geometry.rs");
 
-#[cfg(windows)]
+#[cfg(all(windows, test))]
 fn physical_rect(rect: &BrowserRect, scale: f64) -> windows::Win32::Foundation::RECT {
     // Round all shapes on the same physical-pixel grid. Outward floor/ceil
     // rounding could turn a zero-width offscreen clip into a visible pixel.
@@ -155,40 +38,204 @@ pub async fn browser_layout(
     clip: BrowserRect,
     overlays: Vec<BrowserOverlay>,
     interactive: bool,
+    viewport: Option<BrowserViewport>,
+    pixel_ratio: Option<f64>,
+) -> Result<bool, String> {
+    apply_browser_layout(
+        caller,
+        app,
+        label,
+        bounds,
+        host,
+        clip,
+        overlays,
+        interactive,
+        viewport,
+        pixel_ratio,
+        true,
+    )
+    .await
+}
+
+#[cfg(windows)]
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrowserSceneLayout {
+    #[serde(flatten)]
+    update: BrowserSceneUpdate,
+    label: String,
+}
+
+#[cfg(windows)]
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum BrowserSceneUpdate {
+    Position {
+        position: BrowserPoint,
+        #[serde(rename = "pixelRatio")]
+        pixel_ratio: f64,
+    },
+    Layout(BrowserFullLayout),
+}
+
+#[cfg(windows)]
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BrowserFullLayout {
+    bounds: BrowserRect,
+    host: BrowserRect,
+    clip: BrowserRect,
+    overlays: Vec<BrowserOverlay>,
+    interactive: bool,
+    viewport: Option<BrowserViewport>,
+    pixel_ratio: Option<f64>,
+}
+
+// Tauri/WRY dispatches with_webview inline when already on its UI thread. Keep
+// COM controllers on that thread, and fail rather than blocking if that contract
+// is ever changed by a runtime update.
+#[cfg(windows)]
+fn scene_controller(
+    view: &Webview,
+    apply: impl FnOnce(
+            &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+        ) -> Result<(), String>
+        + Send
+        + 'static,
+) -> Result<(), String> {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    view.with_webview(move |platform| {
+        let _ = tx.try_send(apply(&platform.controller()));
+    })
+    .map_err(|e| e.to_string())?;
+    rx.try_recv()
+        .map_err(|_| "Scene callback was not run inline on the UI thread".to_string())?
+}
+
+#[cfg(windows)]
+#[tauri::command]
+pub async fn browser_scene_layout(
+    caller: Webview,
+    app: AppHandle,
+    layouts: Vec<BrowserSceneLayout>,
+) -> Result<(), String> {
+    parent_only(&caller)?;
+    if layouts.len() > 20 {
+        return Err("Too many browser layouts".into());
+    }
+    let mut prepared = Vec::with_capacity(layouts.len());
+    for layout in layouts {
+        let view = child(&app, &layout.label)?;
+        if view.window().label() != caller.window().label() {
+            return Err("Browser belongs to another window".into());
+        }
+        let scale = match &layout.update {
+            BrowserSceneUpdate::Position {
+                position,
+                pixel_ratio,
+            } => {
+                if ![position.x, position.y]
+                    .iter()
+                    .all(|v| v.is_finite() && v.abs() <= 1_000_000.0)
+                    || !pixel_ratio.is_finite()
+                    || *pixel_ratio <= 0.0
+                    || *pixel_ratio > 100.0
+                {
+                    return Err("Invalid browser position".into());
+                }
+                *pixel_ratio
+            }
+            BrowserSceneUpdate::Layout(layout) => {
+                validate_browser_layout(
+                    &layout.bounds,
+                    &layout.host,
+                    &layout.clip,
+                    &layout.overlays,
+                    layout.viewport.as_ref(),
+                    layout.pixel_ratio,
+                )?;
+                match layout.pixel_ratio {
+                    Some(ratio) => ratio,
+                    None => view.window().scale_factor().map_err(|e| e.to_string())?,
+                }
+            }
+        };
+        prepared.push((view, layout.update, scale));
+    }
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    let main = caller.clone();
+    caller
+        .run_on_main_thread(move || {
+            // One UI task owns begin, every page update and the final Commit.
+            // No executor/UI handshake can insert a render turn mid-frame.
+            let result = scene_transaction::apply(
+                || {
+                    scene_controller(&main, |controller| {
+                        wry::begin_composition_scene(controller).map_err(|e| e.to_string())
+                    })
+                },
+                prepared,
+                |(view, update, scale)| {
+                    scene_controller(&view, move |controller| match update {
+                        BrowserSceneUpdate::Position { position, .. } => {
+                            wry::set_composition_position(
+                                controller,
+                                wry::dpi::PhysicalPosition::new(
+                                    position.x * scale,
+                                    position.y * scale,
+                                ),
+                            )
+                            .map_err(|e| e.to_string())
+                        }
+                        BrowserSceneUpdate::Layout(layout) => composition::apply(
+                            controller,
+                            &layout.bounds,
+                            &layout.host,
+                            &layout.clip,
+                            layout.viewport.as_ref(),
+                            &layout.overlays,
+                            scale,
+                            layout.interactive,
+                            false,
+                        ),
+                    })
+                },
+                || {
+                    scene_controller(&main, |controller| {
+                        wry::end_composition_scene(controller).map_err(|e| e.to_string())
+                    })
+                },
+            );
+            let _ = tx.try_send(result);
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv().await.ok_or("Scene frame callback closed")?
+}
+
+// CSS/logical pixels. bounds is moving content, host is the fixed viewport;
+// clip and overlay shapes are relative to host, never to the moving content.
+async fn apply_browser_layout(
+    caller: Webview,
+    app: AppHandle,
+    label: String,
+    bounds: BrowserRect,
+    host: BrowserRect,
+    clip: BrowserRect,
+    overlays: Vec<BrowserOverlay>,
+    interactive: bool,
+    viewport: Option<BrowserViewport>,
+    pixel_ratio: Option<f64>,
+    commit: bool,
 ) -> Result<bool, String> {
     parent_only(&caller)?;
-    let valid = |r: &BrowserRect| {
-        [r.x, r.y, r.width, r.height]
-            .iter()
-            .all(|v| v.is_finite() && v.abs() <= 1_000_000.0)
-            && r.width >= 0.0
-            && r.height >= 0.0
-    };
-    if !valid(&bounds)
-        || !valid(&host)
-        || !valid(&clip)
-        || overlays.len() > 128
-        || !overlays.iter().all(|o| {
-            valid(&o.rect)
-                && o.round_radius.as_ref().is_none_or(|r| {
-                    r.x.is_finite()
-                        && r.y.is_finite()
-                        && r.x >= 0.0
-                        && r.y >= 0.0
-                        && r.x <= 1_000_000.0
-                        && r.y <= 1_000_000.0
-                })
-                && (o.points.is_empty() || (3..=128).contains(&o.points.len()))
-                && o.points.iter().all(|p| {
-                    p.x.is_finite()
-                        && p.y.is_finite()
-                        && p.x.abs() <= 1_000_000.0
-                        && p.y.abs() <= 1_000_000.0
-                })
-        })
-    {
-        return Err("Invalid browser layout".into());
-    }
+    validate_browser_layout(
+        &bounds,
+        &host,
+        &clip,
+        &overlays,
+        viewport.as_ref(),
+        pixel_ratio,
+    )?;
     let view = child(&app, &label)?;
     #[cfg(target_os = "linux")]
     layout_gtk(&caller, &view, bounds, host, clip, overlays).await?;
@@ -222,7 +269,11 @@ pub async fn browser_layout(
     }
     #[cfg(windows)]
     {
-        let scale = view.window().scale_factor().map_err(|e| e.to_string())?;
+        // DOM geometry is in parent CSS pixels, including parent WebView zoom.
+        let scale = match pixel_ratio {
+            Some(ratio) => ratio,
+            None => view.window().scale_factor().map_err(|e| e.to_string())?,
+        };
         let (tx, mut rx) = tauri::async_runtime::channel(1);
         view.with_webview(move |platform| {
             let result = composition::apply(
@@ -230,20 +281,12 @@ pub async fn browser_layout(
                 &bounds,
                 &host,
                 &clip,
+                viewport.as_ref(),
                 &overlays,
                 scale,
+                interactive,
+                commit,
             );
-            if result.is_ok() {
-                unsafe {
-                    let mut hwnd = windows::Win32::Foundation::HWND::default();
-                    if platform.controller().ParentWindow(&mut hwnd).is_ok() {
-                        let _ = windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow(
-                            hwnd,
-                            interactive,
-                        );
-                    }
-                }
-            }
             let _ = tx.try_send(result);
         })
         .map_err(|e| e.to_string())?;
@@ -252,9 +295,60 @@ pub async fn browser_layout(
     Ok(cfg!(target_os = "linux"))
 }
 
-#[cfg(target_os = "linux")]
-#[path = "swipe_layout.rs"]
-mod swipe_layout;
+fn validate_browser_layout(
+    bounds: &BrowserRect,
+    host: &BrowserRect,
+    clip: &BrowserRect,
+    overlays: &[BrowserOverlay],
+    viewport: Option<&BrowserViewport>,
+    pixel_ratio: Option<f64>,
+) -> Result<(), String> {
+    let valid = |r: &BrowserRect| {
+        [r.x, r.y, r.width, r.height]
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= 1_000_000.0)
+            && r.width >= 0.0
+            && r.height >= 0.0
+    };
+    if !valid(bounds)
+        || !valid(host)
+        || !valid(clip)
+        || pixel_ratio.is_some_and(|ratio| !ratio.is_finite() || ratio <= 0.0 || ratio > 100.0)
+        || viewport.as_ref().is_some_and(|viewport| {
+            !valid(&viewport.rect)
+                || viewport.radii.iter().any(|r| {
+                    !r.x.is_finite()
+                        || !r.y.is_finite()
+                        || r.x < 0.0
+                        || r.y < 0.0
+                        || r.x > 1_000_000.0
+                        || r.y > 1_000_000.0
+                })
+        })
+        || overlays.len() > 128
+        || !overlays.iter().all(|o| {
+            valid(&o.rect)
+                && o.round_radius.as_ref().is_none_or(|r| {
+                    r.x.is_finite()
+                        && r.y.is_finite()
+                        && r.x >= 0.0
+                        && r.y >= 0.0
+                        && r.x <= 1_000_000.0
+                        && r.y <= 1_000_000.0
+                })
+                && (o.points.is_empty() || (3..=128).contains(&o.points.len()))
+                && o.points.iter().all(|p| {
+                    p.x.is_finite()
+                        && p.y.is_finite()
+                        && p.x.abs() <= 1_000_000.0
+                        && p.y.abs() <= 1_000_000.0
+                })
+        })
+    {
+        return Err("Invalid browser layout".into());
+    }
+    Ok(())
+}
 
 #[cfg(target_os = "linux")]
 async fn layout_gtk(
@@ -291,7 +385,13 @@ async fn layout_gtk(
                                 .downcast::<gtk::Box>()
                                 .map_err(|_| "Unexpected GTK parent for the main WebView")?;
                             let overlay = gtk::Overlay::new();
-                            let layout = swipe_layout::create();
+                            let layout = gtk::Layout::default();
+                            layout.connect_size_allocate(|layout, allocation| {
+                                layout.set_size(
+                                    allocation.width().max(1) as u32,
+                                    allocation.height().max(1) as u32,
+                                );
+                            });
                             let position = vbox.child_property::<i32>(&main, "position");
                             vbox.remove(&main);
                             // The browser is below the transparent React WebView.
@@ -323,7 +423,18 @@ async fn layout_gtk(
                             .map_err(|_| "Unexpected GTK parent for the child WebView")?;
                         container.remove(&child);
                     }
-                    swipe_layout::apply(&layout, &child, &host, &bounds, attach)?;
+                    let width = bounds.width.round().max(1.0) as i32;
+                    let height = bounds.height.round().max(1.0) as i32;
+                    let x = bounds.x.round() as i32;
+                    let y = bounds.y.round() as i32;
+                    if child.size_request() != (width, height) {
+                        child.set_size_request(width, height);
+                    }
+                    if attach {
+                        layout.put(&child, x, y);
+                    } else if layout.child_x(&child) != x || layout.child_y(&child) != y {
+                        layout.move_(&child, x, y);
+                    }
                     if attach {
                         let weak_main = main.downgrade();
                         child.connect_unmap(move |_| {
@@ -357,7 +468,7 @@ async fn layout_gtk(
                     let region = gtk::cairo::Region::create_rectangle(
                         &gtk::cairo::RectangleInt::new(0, 0, 2_000_000, 2_000_000),
                     );
-                    // Cache the stationary viewport and overlay holes at zero offset.
+                    // Keep the browser viewport and React overlay input regions.
                     let left = (host.x + clip.x).max(host.x.round());
                     let top = (host.y + clip.y).max(bounds.y.round());
                     let browser_area = BrowserRect {
@@ -386,7 +497,12 @@ async fn layout_gtk(
                             .union_rectangle(&rectangle(&rect))
                             .map_err(|_| "Could not create GTK overlay input region")?;
                     }
-                    swipe_layout::cache(&child, &main, &layout, region, &host, &bounds)
+                    if child.is_mapped() {
+                        main.input_shape_combine_region(Some(&region));
+                    }
+                    // Owned by the child, accessed exclusively on the GTK thread.
+                    unsafe { child.set_data("browser-parent-input", region) };
+                    Ok::<(), &'static str>(())
                 })();
                 let _ = done.try_send(result);
             });
@@ -398,27 +514,6 @@ async fn layout_gtk(
     rx.recv().await.ok_or("GTK layout callback closed")??;
     Ok(())
 }
-#[cfg(target_os = "linux")]
-#[tauri::command]
-pub async fn browser_swipe_offset(
-    caller: Webview,
-    app: AppHandle,
-    label: String,
-    offset: i32,
-) -> Result<f64, String> {
-    parent_only(&caller)?;
-    let view = child(&app, &label)?;
-    let (tx, mut rx) = tauri::async_runtime::channel(1);
-    view.with_webview(move |platform| {
-        let start = std::time::Instant::now();
-        let result = swipe_layout::update(&platform.inner(), offset)
-            .map(|_| start.elapsed().as_secs_f64() * 1000.);
-        let _ = tx.try_send(result);
-    })
-    .map_err(|err| err.to_string())?;
-    Ok(rx.recv().await.ok_or("GTK swipe callback closed")??)
-}
-
 pub(crate) fn parent_only(caller: &Webview) -> Result<(), String> {
     if caller.label() != "main" {
         return Err("Only the parent UI may control the browser".into());

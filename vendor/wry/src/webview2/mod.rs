@@ -2,11 +2,15 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-License-Identifier: MIT
 
-mod drag_drop;
 mod composition;
 mod composition_layout;
-pub use composition::{set_composition_layout, webview_to_host_point};
-pub use composition_layout::CompositionLayout;
+mod composition_scene;
+mod drag_drop;
+pub use composition::{
+  begin_composition_scene, commit_composition_scene, end_composition_scene, set_composition_layout,
+  set_composition_overlays, set_composition_position, webview_to_host_point,
+};
+pub use composition_layout::{CompositionLayout, CompositionOverlay};
 mod util;
 
 use std::{
@@ -79,7 +83,9 @@ impl Drop for InnerWebView {
     if self.is_child {
       let _ = unsafe { DestroyWindow(self.hwnd) };
     }
-    unsafe { Self::dettach_parent_subclass(*self.parent.borrow()) }
+    if !self.is_child {
+      unsafe { Self::dettach_parent_subclass(*self.parent.borrow()) }
+    }
   }
 }
 
@@ -129,6 +135,9 @@ impl InnerWebView {
       .id
       .map(|id| id.to_string())
       .unwrap_or_else(|| (hwnd.0 as isize).to_string());
+    // Tauri's unstable multi-WebView runtime builds even `main` as WindowChild.
+    // Composition roles must follow the application label, not HWND ownership.
+    let is_shell = !is_child || (cfg!(feature = "composition-scene") && id == "main");
 
     let background_color = if attributes.transparent {
       Some((0, 0, 0, 0))
@@ -141,9 +150,15 @@ impl InnerWebView {
     } else {
       Self::create_environment(&attributes, pl_attrs.clone())?
     };
-    // Keep the parent React WebView on the standard path; compose native browser panes.
-    let composition = if is_child {
-      match composition::CompositionHost::new(hwnd, &env, attributes.incognito) {
+    let composition = if is_child || cfg!(feature = "composition-scene") {
+      match composition::CompositionHost::new(
+        parent,
+        hwnd,
+        &env,
+        attributes.incognito,
+        is_shell,
+        attributes.visible,
+      ) {
         Ok(host) => Some(host),
         Err(error) => {
           let _ = unsafe { DestroyWindow(hwnd) };
@@ -158,6 +173,10 @@ impl InnerWebView {
     } else {
       Self::create_controller(hwnd, &env, attributes.incognito, background_color)?
     };
+    if is_shell && cfg!(feature = "composition-scene") {
+      // The shell's transparent DOM holes reveal page visuals in the same scene.
+      attributes.transparent = true;
+    }
     let webview = Self::init_webview(
       parent,
       hwnd,
@@ -274,7 +293,7 @@ impl InnerWebView {
       CreateWindowExW(
         // Composition supplies the pixels; an HWND redirection bitmap would
         // leave another moving/cached surface underneath the visual tree.
-        if is_child {
+        if is_child || cfg!(feature = "composition-scene") {
           WS_EX_NOREDIRECTIONBITMAP
         } else {
           WINDOW_EX_STYLE::default()
@@ -1249,6 +1268,9 @@ impl InnerWebView {
     _uidsubclass: usize,
     dwrefdata: usize,
   ) -> LRESULT {
+    if dwrefdata == 0 {
+      return DefSubclassProc(hwnd, msg, wparam, lparam);
+    }
     match msg {
       WM_SIZE => {
         if wparam.0 != SIZE_MINIMIZED as usize {
@@ -1264,6 +1286,7 @@ impl InnerWebView {
             right: width,
             bottom: height,
           });
+          let _ = composition::resize_parent(&*controller, PhysicalSize::new(width, height));
 
           let mut hwnd = HWND::default();
           if (*controller).ParentWindow(&mut hwnd).is_ok() {
@@ -1474,6 +1497,9 @@ impl InnerWebView {
         right: size.width,
         bottom: size.height,
       })?;
+      if let Some(composition) = &self.composition {
+        composition.set_bounds(size, position)?;
+      }
 
       SetWindowPos(
         self.hwnd,
@@ -1504,6 +1530,9 @@ impl InnerWebView {
   }
 
   pub fn set_visible(&self, visible: bool) -> Result<()> {
+    if let Some(composition) = &self.composition {
+      composition.set_visible(visible)?;
+    }
     unsafe {
       let _ = ShowWindow(
         self.hwnd,

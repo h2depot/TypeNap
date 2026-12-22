@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
 import { useStore } from 'zustand';
 import { useTranslation } from 'react-i18next';
 import { useFileStore } from '../../../store/fileStore';
@@ -15,6 +15,7 @@ import FlowViewLoading from './FlowViewLoading';
 import DocumentEditorHost from '../Tab_Work/DocumentEditorHost.jsx';
 import { reconcileNavigation, moveNavigation, resourceKey } from './workspaceTree.js';
 import { useTabStore } from '../../../store/tabStore';
+import { useTabViewStore } from '../../../store/tabViewStore';
 import { contentTabProps } from '../../../store/contentsInfo.js';
 import treeStyles from './workspaceTree.module.css';
 import { recordFlowDiagnostic } from '../../../utils/flowDiagnostics.js';
@@ -24,7 +25,7 @@ import FlowPersistenceStatus from './FlowPersistenceStatus.jsx';
 import { useToastStore } from '../../../store/toastStore';
 import styles from './tab_story.module.css';
 
-export default function Tab_Story({ story_name, isActive = true, isVisible = isActive }) {
+export default function Tab_Story({ story_name, tabId, isActive = true, isVisible = isActive }) {
     const { t } = useTranslation();
     const { storyList, getStoryInfo } = useFileStore();
     const { workspaces, initWorkspace, updateStoryInfo } = useStoryStore();
@@ -45,6 +46,19 @@ export default function Tab_Story({ story_name, isActive = true, isVisible = isA
     const nodes = useMemo(() => catalogReady ? reconcileNavigation(session.navigation ?? [], workspace?.contentsList ?? [], flowViews)
         : session.navigation ?? [], [session.navigation, workspace?.contentsList, flowViews, catalogReady]);
     const selectedNode = nodes.find(node => resourceKey(node) === view || `folder:${node.id}` === view);
+    const selectedFlowView = flowViews.find(entry => entry.id === view);
+    const viewLabel = !workspace ? t('common.loading')
+        : view === 'overview' ? t('story.overview.title')
+        : view === 'root' ? t('workspaceTree.title')
+        : selectedNode?.kind === 'content' ? `${t(`story.files.filter.${selectedNode.contentsInfo.content_type}`)} · ${selectedNode.contentsInfo.name}`
+        : selectedNode?.kind === 'folder' ? `${t('workspaceTree.folder')} · ${selectedNode.name}`
+        : selectedFlowView?.name || t('common.loading');
+    useLayoutEffect(() => {
+        useTabViewStore.getState().setLabel(tabId, viewLabel);
+    }, [tabId, viewLabel]);
+    useLayoutEffect(() => () => {
+        if (tabId) useTabViewStore.getState().removeLabel(tabId);
+    }, [tabId]);
     const contentParentId = selectedNode?.kind === 'folder' ? selectedNode.id : selectedNode?.parentId ?? null;
     useEffect(() => {
         if (catalogReady && persistence.status === 'ready' && !selectedNode

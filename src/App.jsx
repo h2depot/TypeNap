@@ -5,6 +5,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./App.css";
 import WorkspaceTabs from "./Components/Workspace/WorkspaceTabs";
 import Workspace from "./Components/Workspace/Workspace";
+import { AppFrameBackground } from './Components/Workspace/AppBackground';
+import { usesNativeBrowser } from './Components/Browser/platform';
 import FixedView from "./Components/FixedView";
 import WindowControls from "./Components/WindowControls/WindowControls";
 import { useAppSettings } from "./store/saving/appSettings";
@@ -15,7 +17,7 @@ import { useTabStore } from "./store/tabStore";
 import { useToastStore } from "./store/toastStore";
 import KeyboardShortcutEvent from "./InputEvent/KeyboardShortcutEvent";
 import KeyboardSoundEffectEvent from "./InputEvent/KeyboardSoundEffectEvent";
-import Trackpad from "./InputEvent/Trackpad";
+import { ContentZoomInput } from "./InputEvent/contentZoom";
 import WelcomeTour from "./Components/TourContents/SplashScreen";
 import tourPages from "./Components/TourContents/TourPages";
 import { TN_Button, TN_DialogErrorHandling, TN_ToastContainer } from "./Components/TNDesignSystem";
@@ -220,18 +222,21 @@ function App() {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, ease: "easeInOut" }}
             className="row"
+            data-native-shell={usesNativeBrowser() ? '' : undefined}
             data-background={isBgColor ? "color" : bgImagePath ? "image" : "none"}
             style={{
               width: '100%',
               height: '100vh',
-              backgroundColor: isBgColor ? backgroundShellColor(bgImagePath) : undefined,
+              backgroundColor: !usesNativeBrowser() && isBgColor ? backgroundShellColor(bgImagePath) : undefined,
+              '--app-shell-color': isBgColor ? backgroundShellColor(bgImagePath) : undefined,
               '--app-bg-image': bgImagePath && !isBgColor ? `url("${convertFileSrc(bgImagePath)}")` : 'none',
               '--app-workspace-bg': isBgColor ? backgroundContentColor(bgImagePath) : bgImagePath ? 'var(--app-glass-content)' : 'var(--app-default-content)',
             }}
           >
+            {usesNativeBrowser() && <AppFrameBackground imageUrl={bgImagePath && !isBgColor ? convertFileSrc(bgImagePath) : undefined} />}
             <KeyboardShortcutEvent />
             <KeyboardSoundEffectEvent />
-            <Trackpad />
+            <ContentZoomInput />
             <div className="content-workspace">
               <WorkspaceTabs />
               <Workspace isActive={appMode === "workspace"} />

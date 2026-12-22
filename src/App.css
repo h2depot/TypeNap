@@ -27,7 +27,7 @@
   --app-default-shell: #D6D6D6;
   --app-default-content: var(--light-surface);
   --font-weight-ui: 800;
-  --app-header-height: 40px;
+  --app-header-height: 52px;
   font-family: var(--font-family-ui);
   font-size: 16px;
   line-height: 24px;

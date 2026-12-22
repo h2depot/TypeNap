@@ -13,6 +13,7 @@
 /* Edge-to-edge Translucent Toolbar Header */
 .toolbar {
     position: relative;
+    isolation: isolate;
     z-index: 2;
     display: flex;
     align-items: flex-start;
@@ -102,6 +103,15 @@
     position: relative;
     user-select: none;
     overflow-y: auto;
+}
+
+/* A live native page supplies these pixels itself. Keep the slot and every
+   ancestor transparent instead of erasing the application with a root mask. */
+.viewportContainer[data-native-browser-visible] {
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: none;
 }
 
 /* Ambient subtle glow */
@@ -216,26 +226,45 @@
 
 .suggestions {
     position: absolute;
-    top: calc(100% + 6px);
+    top: var(--tn-popup-top, 100%);
+    bottom: var(--tn-popup-bottom, auto);
     left: 0;
     right: 0;
-    z-index: 5;
+    margin-top: 6px;
     padding: 6px;
-    border: 1px solid var(--tn-stroke);
+    box-sizing: border-box;
+    border: 2px solid var(--light-base);
     border-radius: 12px;
     background: var(--tn-dialog-bg);
-    box-shadow: var(--tn-shadow-large);
-    max-height: 280px;
+    box-shadow: none;
+    max-height: min(280px, var(--tn-popup-max-height, 280px));
     overflow-y: auto;
+    pointer-events: auto;
 }
 
-/* Native child Webviews sit above HTML overlays. Reserve real space for
-   toolbar suggestions so ResizeObserver moves the page below the list. */
-.suggestToolbar .suggestions {
-    position: relative;
-    top: auto;
-    margin-top: 6px;
-    max-height: min(280px, 35vh);
+.suggestions::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.suggestions::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.suggestions::-webkit-scrollbar-thumb {
+    background-color: var(--tb-thumb-bg);
+    border-radius: 4px;
+}
+
+.suggestions::-webkit-scrollbar-thumb:hover {
+    background-color: var(--tb-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .suggestions {
+        scrollbar-width: thin;
+        scrollbar-color: var(--tb-thumb-bg) transparent;
+    }
 }
 
 .suggestion {

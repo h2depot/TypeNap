@@ -1,0 +1,15 @@
+.app-frame-background, .app-surface { pointer-events: none; }
+.app-frame-background { position: absolute; inset: 0; z-index: -1; }
+.app-frame-background__base { fill: var(--app-shell-color, var(--app-default-shell)); }
+.app-frame-background__glass { fill: var(--app-glass-shell); }
+.app-frame-background__content { fill: var(--app-workspace-bg, var(--tb-container-bg)); }
+.app-surface { display: none; position: absolute; inset: 0; }
+[data-native-shell] .app-surface { display: block; }
+
+/* Ancestors of native slots never paint a full-window background. */
+html:has([data-native-shell]) { background: transparent; }
+.row[data-native-shell] { background: transparent; }
+.row[data-native-shell]::before, .row[data-native-shell][data-background]::before { content: none; }
+[data-native-shell] [data-shell-viewport] { position: relative; isolation: isolate; background: transparent; }
+[data-native-shell] .tab-pages__page { isolation: isolate; }
+[data-native-shell] .tab-pages__page:has([data-native-browser-visible]) > .app-page-background { visibility: hidden; }

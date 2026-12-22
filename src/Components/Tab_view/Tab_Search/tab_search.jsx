@@ -1,5 +1,6 @@
 import { useNativeBrowser } from '../../Browser/useNativeBrowser';
 import { usesNativeBrowser } from '../../Browser/platform';
+import { AppSurface } from '../../Workspace/AppBackground';
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Webview } from '@tauri-apps/api/webview';
@@ -135,7 +136,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
     // Keep the Webview alive while showing it so Forward can restore the page.
     const [showHome, setShowHome] = useState(!page);
     const [centerSearch, setCenterSearch] = useState(page?.url || "");
-    const [hasBeenActive, setHasBeenActive] = useState(isActive);
+    const [hasBeenActive, setHasBeenActive] = useState(isVisible);
     const [error, setError] = useState("");
     const [navigation, setNavigation] = useState(null);
     const observedUrlRef = useRef(null);
@@ -195,9 +196,11 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
     useLayoutEffect(() => {
         // Native child Webviews cover HTML overlays; hide them while managing bookmarks.
         activeRef.current = isActive && !showHome && !menuOpen && !bookmarkDialogOpen && !tabLauncherOpen;
-        if (isActive) setHasBeenActive(true);
+        // Prepare the native surface under the transition veil, before input
+        // becomes active again at the end of the reveal.
+        if (isVisible) setHasBeenActive(true);
         syncWebviewRef.current?.();
-    }, [isActive, showHome, menuOpen, bookmarkDialogOpen, tabLauncherOpen]);
+    }, [isActive, isVisible, showHome, menuOpen, bookmarkDialogOpen, tabLauncherOpen]);
 
     const openUrl = async (value) => {
         const request = ++requestRef.current;
@@ -387,6 +390,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
         <div className={styles.container}>
             {/* Frameless Slim Navigation Toolbar */}
             <div className={styles.toolbar}>
+                <AppSurface className="app-toolbar-background" />
                 <div className={styles.navGroup}>
                     <button
                         type="button"
@@ -421,6 +425,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
                 <div className={styles.urlBarWrapper}>
                     <SearchSuggestField
                         toolbar
+                        showBookmarkButton={!showHome}
                         isBookmarked={isBookmarked}
                         onBookmarkToggle={toggleBookmark}
                         bookmarkDisabled={!statsReady || !currentBookmarkUrl || !webviewLabel || savingBookmark}

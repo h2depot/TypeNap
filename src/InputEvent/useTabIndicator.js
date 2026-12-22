@@ -1,13 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTabStore } from '../store/tabStore';
-import { TAB_PAGE_PROGRESS } from './tabPaging';
 
-// One selection surface, independent of the draggable header buttons. Native
-// page scrolling drives it directly; clicks use the surface's CSS transition.
+// One selection surface, independent of the draggable header buttons.
+// Follow drag positions directly; tab selection uses the CSS transition.
 export default function useTabIndicator({ selectedIndex, appMode, order, dragging }) {
     const rowRef = useRef(null);
     const indicatorRef = useRef(null);
-    const progress = useRef(null);
     const dragUntil = useRef(0);
 
     useLayoutEffect(() => {
@@ -15,11 +13,10 @@ export default function useTabIndicator({ selectedIndex, appMode, order, draggin
         const indicator = indicatorRef.current;
         const buttons = [...row.querySelectorAll('[data-tab-header]')];
         let frame;
-        progress.current = null;
         if (dragging) dragUntil.current = Infinity;
         else if (dragUntil.current === Infinity) dragUntil.current = performance.now() + 250;
 
-        const paint = (following = progress.current !== null || performance.now() < dragUntil.current) => {
+        const paint = (following = performance.now() < dragUntil.current) => {
             const state = useTabStore.getState();
             const visible = state.appMode === 'workspace' && !!buttons[state.selectedIndex];
             indicator.hidden = !visible;
@@ -27,22 +24,15 @@ export default function useTabIndicator({ selectedIndex, appMode, order, draggin
                 buttons.forEach(button => button.parentElement.style.setProperty('--tab-selection-weight', '0'));
                 return;
             }
-            const position = Math.max(0, Math.min(buttons.length - 1, progress.current ?? state.selectedIndex));
-            const from = buttons[Math.floor(position)].getBoundingClientRect();
-            const to = buttons[Math.ceil(position)].getBoundingClientRect();
-            const amount = position % 1;
+            const selected = buttons[state.selectedIndex].getBoundingClientRect();
             const bounds = row.getBoundingClientRect();
-            const x = from.left + (to.left - from.left) * amount - bounds.left + row.scrollLeft;
-            const y = from.top + (to.top - from.top) * amount - bounds.top;
+            const x = selected.left - bounds.left + row.scrollLeft;
+            const y = selected.top - bounds.top;
             indicator.dataset.following = String(following);
             indicator.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-            indicator.style.width = `${from.width + (to.width - from.width) * amount}px`;
-            indicator.style.height = `${from.height + (to.height - from.height) * amount}px`;
-            buttons.forEach((button, index) => button.parentElement.style.setProperty('--tab-selection-weight', String(Math.max(0, 1 - Math.abs(position - index)))));
-        };
-        const follow = event => {
-            progress.current = event.detail.position;
-            paint();
+            indicator.style.width = `${selected.width}px`;
+            indicator.style.height = `${selected.height}px`;
+            buttons.forEach((button, index) => button.parentElement.style.setProperty('--tab-selection-weight', index === state.selectedIndex ? '1' : '0'));
         };
         let initialResize = true;
         const resize = new ResizeObserver(() => {
@@ -53,7 +43,6 @@ export default function useTabIndicator({ selectedIndex, appMode, order, draggin
         });
         resize.observe(row);
         buttons.forEach(button => resize.observe(button));
-        window.addEventListener(TAB_PAGE_PROGRESS, follow);
         paint();
 
         // DnD transforms do not trigger ResizeObserver. Follow them through the
@@ -79,7 +68,6 @@ export default function useTabIndicator({ selectedIndex, appMode, order, draggin
         return () => {
             cancelAnimationFrame(frame);
             resize.disconnect();
-            window.removeEventListener(TAB_PAGE_PROGRESS, follow);
         };
     }, [selectedIndex, appMode, order, dragging]);
 

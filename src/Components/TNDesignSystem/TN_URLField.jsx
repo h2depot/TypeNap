@@ -88,21 +88,27 @@ const TN_URLField = ({
           position: 'relative',
           borderRadius: borderRadius,
           boxSizing: 'border-box',
-          padding: '1px',
+          padding: '2px',
+          background: bgColor,
           overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
           transition: 'box-shadow 0.3s ease',
         }}
       >
-        {/* Solid Border Background */}
-        <div style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: borderColor, zIndex: 0, pointerEvents: 'none' }} />
+        {/* Neutral border appears on hover. */}
+        <motion.div
+          initial={false}
+          animate={{ opacity: isHovered ? 1 : 0 }}
+          transition={{ duration: 0.25 }}
+          style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: borderColor, zIndex: 0, pointerEvents: 'none' }}
+        />
 
-        {/* Accent Border Background (Fully covers the base on hover) */}
+        {/* Focus keeps the accent border visible, including after hover ends. */}
         <motion.div
           initial={false}
           animate={{
-            opacity: isHovered ? 1 : 0
+            opacity: isFocused ? 1 : 0
           }}
           transition={{ duration: 0.25 }}
           style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', background: accentColor, zIndex: 0, pointerEvents: 'none' }}
@@ -114,8 +120,8 @@ const TN_URLField = ({
             position: 'relative',
             zIndex: 1,
             background: bgColor,
-            borderRadius: `calc(${borderRadius} - 1px)`,
-            padding: '6px 12px',
+            borderRadius: `calc(${borderRadius} - 2px)`,
+            padding: '5px 11px',
             boxSizing: 'border-box',
             minWidth: 0,
             display: 'flex',

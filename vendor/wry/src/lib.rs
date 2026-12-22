@@ -397,7 +397,7 @@ pub(crate) mod webview2;
 #[cfg(target_os = "windows")]
 pub use self::webview2::ScrollBarStyle;
 #[cfg(target_os = "windows")]
-pub use self::webview2::{set_composition_layout, webview_to_host_point, CompositionLayout};
+pub use self::webview2::{set_composition_layout, set_composition_overlays, set_composition_position, commit_composition_scene, begin_composition_scene, end_composition_scene, webview_to_host_point, CompositionLayout, CompositionOverlay};
 #[cfg(target_os = "windows")]
 use self::webview2::*;
 #[cfg(target_os = "windows")]

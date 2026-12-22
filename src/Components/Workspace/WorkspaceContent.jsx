@@ -6,15 +6,17 @@ import { workspaceTabTypes } from "./workspaceTabTypes";
 import styles from "./workspace.module.css";
 import ContentZoom from './ContentZoom';
 import TabPages from '../../InputEvent/TabPages';
+import { AppSurface } from './AppBackground';
 
 export default function WorkspaceContent({ isActive }) {
     const { t } = useTranslation();
-    const { tabsList, selectedIndex, setSelectedIndex, setAppMode, addTab } = useTabStore();
+    const { tabsList, selectedIndex, setAppMode, addTab } = useTabStore();
     const activeTab = tabsList[selectedIndex];
     return (
-        <div className={styles.content} data-workspace-tab-content={isActive ? '' : undefined}>
+        <div className={styles.content} data-browser-viewport data-shell-viewport data-workspace-tab-content={isActive ? '' : undefined}>
+            {!activeTab && <AppSurface />}
             {activeTab && <TabPages tabs={tabsList} selectedIndex={selectedIndex} isActive={isActive}
-                onSelect={setSelectedIndex} keepMounted={tab => workspaceTabTypes[tab.type]?.keepMounted}>
+                keepMounted={tab => workspaceTabTypes[tab.type]?.keepMounted}>
                 {(tab, page) => {
                     const Content = workspaceTabTypes[tab.type]?.component;
                     return <ContentZoom>{Content ? <Content {...tab.props} tabId={tab.id} {...page} /> : t("tabs.noContent")}</ContentZoom>;

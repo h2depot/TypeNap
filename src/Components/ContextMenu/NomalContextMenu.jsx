@@ -1,4 +1,5 @@
 import React, { useRef, useLayoutEffect, useState } from "react";
+import { createPortal } from 'react-dom';
 import styles from "./NomalContextMenu.module.css";
 import { useContextMenuStore } from "../../store/contextMenuStore";
 import TabLauncher from "../Workspace/TabLauncher";
@@ -61,7 +62,7 @@ const NomalContextMenu = ({ renderSubmenu = props => <TabLauncher {...props} /> 
 
     return (
         <>
-            {isOpen && (
+            {isOpen && createPortal(
                 <div
                     ref={menuRef}
                     id="nomal-context-menu"
@@ -169,7 +170,7 @@ const NomalContextMenu = ({ renderSubmenu = props => <TabLauncher {...props} /> 
                         })}
                     </div>
                     {submenuAnchor && renderSubmenu({ contextAnchor: submenuAnchor, onDismiss: closeMenu })}
-                </div>
+                </div>, document.body
             )}
         </>
     );

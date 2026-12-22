@@ -4,16 +4,14 @@
 
 //! DirectComposition hosting for native child panes. The HWND owns input only;
 //! WebView2 contributes its visual tree through RootVisualTarget.
+use super::composition_scene::Scene;
 use super::*;
 use std::{
-  cell::{Cell, OnceCell},
+  cell::{Cell, RefCell},
   collections::HashMap,
   rc::{Rc, Weak},
 };
-use windows::Win32::{
-  Graphics::{Direct2D::Common::D2D_RECT_F, DirectComposition::*},
-  UI::Input::KeyboardAndMouse::*,
-};
+use windows::Win32::{Graphics::DirectComposition::*, UI::Input::KeyboardAndMouse::*};
 
 const SUBCLASS_ID: usize = 0x57434f4d;
 const WM_MOUSELEAVE: u32 = 0x02a3;
@@ -23,19 +21,21 @@ pub(super) struct CompositionHost {
   state: Rc<State>,
 }
 
-struct VisualTree {
-  device: IDCompositionDevice,
-  _target: IDCompositionTarget,
-  viewport: IDCompositionVisual,
+pub(super) struct State {
+  pub scene: Rc<Scene>,
+  pub hwnd: HWND,
+  pub is_main: bool,
+  pub visible: Cell<bool>,
+  pub interactive: Cell<bool>,
+  pub layer: IDCompositionVisual,
+  pub viewport_clip: IDCompositionRectangleClip,
+  clip: IDCompositionRectangleClip,
   content: IDCompositionVisual,
-}
-
-struct State {
-  composition: ICoreWebView2CompositionController,
-  controller: ICoreWebView2Controller,
+  pub composition: ICoreWebView2CompositionController,
+  pub controller: ICoreWebView2Controller,
   cursor_token: Option<i64>,
-  tree: OnceCell<VisualTree>,
-  layout: Cell<Option<CompositionLayout>>,
+  pub layout: Cell<Option<CompositionLayout>>,
+  overlays: RefCell<Vec<CompositionOverlay>>,
   hovering: Cell<bool>,
 }
 
@@ -69,11 +69,13 @@ pub fn set_composition_layout(
     return Err(windows::core::Error::from(E_INVALIDARG).into());
   }
   let (hwnd, state) = host_state(controller)?;
-  let tree = state
-    .tree
-    .get()
-    .ok_or_else(|| windows::core::Error::from(E_UNEXPECTED))?;
   let previous = state.layout.get();
+  let translation_only = previous.is_some_and(|old| {
+    CompositionLayout {
+      content_offset: layout.content_offset,
+      ..old
+    } == layout
+  });
   unsafe {
     let left = layout.content_offset.x.round() as i32;
     let top = layout.content_offset.y.round() as i32;
@@ -87,9 +89,18 @@ pub fn set_composition_layout(
         .checked_add(layout.content_size.height as i32)
         .ok_or_else(|| windows::core::Error::from(E_INVALIDARG))?,
     };
-    let mut old = RECT::default();
-    controller.Bounds(&mut old)?;
-    if old != desired {
+    let bounds_changed = if translation_only {
+      previous.is_none_or(|old| {
+        old.content_size != layout.content_size
+          || old.content_offset.x.round() != layout.content_offset.x.round()
+          || old.content_offset.y.round() != layout.content_offset.y.round()
+      })
+    } else {
+      let mut old = RECT::default();
+      controller.Bounds(&mut old)?;
+      old != desired
+    };
+    if bounds_changed {
       // Position is also metadata for accessibility/native popups. The actual
       // pixels are positioned by the content visual, as in WebView2's sample.
       controller.SetBounds(desired)?;
@@ -108,15 +119,28 @@ pub fn set_composition_layout(
       )?;
       controller.NotifyParentWindowPositionChanged()?;
     }
-    tree.viewport.SetClip2(&D2D_RECT_F {
-      left: layout.clip_origin.x,
-      top: layout.clip_origin.y,
-      right: layout.clip_origin.x + layout.clip_size.width,
-      bottom: layout.clip_origin.y + layout.clip_size.height,
-    })?;
-    tree.content.SetOffsetX2(layout.content_offset.x)?;
-    tree.content.SetOffsetY2(layout.content_offset.y)?;
-    tree.device.Commit()?;
+    if !translation_only {
+      // This aliased ancestor must include every pixel touched by the soft
+      // rounded viewport; otherwise it can discard that pixel's partial coverage.
+      let [clip_left, clip_top, clip_right, clip_bottom] = layout.raster_clip_bounds();
+      state.clip.SetLeft2(clip_left)?;
+      state.clip.SetTop2(clip_top)?;
+      state.clip.SetRight2(clip_right)?;
+      state.clip.SetBottom2(clip_bottom)?;
+      state.viewport_clip.SetLeft2(layout.viewport_origin.x)?;
+      state.viewport_clip.SetTop2(layout.viewport_origin.y)?;
+      state
+        .viewport_clip
+        .SetRight2(layout.viewport_origin.x + layout.viewport_size.width)?;
+      state
+        .viewport_clip
+        .SetBottom2(layout.viewport_origin.y + layout.viewport_size.height)?;
+      state.layer.SetOffsetX2(layout.host_origin.x as f32)?;
+      state.layer.SetOffsetY2(layout.host_origin.y as f32)?;
+      state.scene.invalidate_clip();
+    }
+    state.content.SetOffsetX2(layout.content_offset.x)?;
+    state.content.SetOffsetY2(layout.content_offset.y)?;
   }
   state.layout.set(Some(layout));
   unsafe {
@@ -127,6 +151,69 @@ pub fn set_composition_layout(
       && !layout.contains_host_point(PhysicalPosition::new(point.x, point.y))
     {
       let _ = state.leave();
+    }
+  }
+  Ok(())
+}
+
+/// Translate an initialized page without touching size, clips or overlays.
+/// The position is in parent-client physical pixels, as in CompositionLayout.
+pub fn set_composition_position(
+  controller: &ICoreWebView2Controller,
+  position: PhysicalPosition<f64>,
+) -> Result<()> {
+  let (_, state) = host_state(controller)?;
+  let mut layout = state
+    .layout
+    .get()
+    .ok_or_else(|| windows::core::Error::from(E_INVALIDARG))?;
+  layout.content_offset = PhysicalPosition::new(
+    (position.x - layout.host_origin.x as f64) as f32,
+    (position.y - layout.host_origin.y as f64) as f32,
+  );
+  set_composition_layout(controller, layout)
+}
+
+pub fn set_composition_overlays(
+  controller: &ICoreWebView2Controller,
+  overlays: Vec<CompositionOverlay>,
+  interactive: bool,
+) -> Result<()> {
+  let (_, state) = host_state(controller)?;
+  state.overlays.replace(overlays);
+  if state.interactive.replace(interactive) != interactive {
+    state.scene.invalidate_clip();
+  }
+  Ok(())
+}
+
+pub fn commit_composition_scene(controller: &ICoreWebView2Controller) -> Result<()> {
+  let (_, state) = host_state(controller)?;
+  state.scene.commit()
+}
+
+pub fn begin_composition_scene(controller: &ICoreWebView2Controller) -> Result<()> {
+  let (_, state) = host_state(controller)?;
+  state.scene.begin();
+  Ok(())
+}
+
+pub fn end_composition_scene(controller: &ICoreWebView2Controller) -> Result<()> {
+  let (_, state) = host_state(controller)?;
+  state.scene.end()
+}
+
+pub(super) fn resize_parent(
+  controller: &ICoreWebView2Controller,
+  size: PhysicalSize<i32>,
+) -> Result<()> {
+  if let Ok((_, state)) = host_state(controller) {
+    if state.is_main {
+      unsafe {
+        state.clip.SetRight2(size.width as f32)?;
+        state.clip.SetBottom2(size.height as f32)?;
+      }
+      state.scene.commit()?;
     }
   }
   Ok(())
@@ -148,6 +235,23 @@ pub fn webview_to_host_point(
 }
 
 impl State {
+  pub fn hit(&self, point: PhysicalPosition<i32>) -> bool {
+    if !self.visible.get() || !self.interactive.get() {
+      return false;
+    }
+    self.layout.get().is_some_and(|layout| {
+      let local = PhysicalPosition::new(
+        point.x - layout.host_origin.x,
+        point.y - layout.host_origin.y,
+      );
+      layout.contains_host_point(local)
+        && !self
+          .overlays
+          .borrow()
+          .iter()
+          .any(|o| o.contains(local.x as f32, local.y as f32))
+    })
+  }
   unsafe fn leave(&self) -> windows::core::Result<()> {
     if self.hovering.replace(false) {
       self.composition.SendMouseInput(
@@ -165,6 +269,7 @@ impl Drop for State {
   fn drop(&mut self) {
     // Also closes a controller when visual-tree construction fails midway.
     unsafe {
+      self.scene.detach(self);
       if let Some(token) = self.cursor_token.take() {
         let _ = self.composition.remove_CursorChanged(token);
       }
@@ -174,7 +279,15 @@ impl Drop for State {
 }
 
 impl CompositionHost {
-  pub fn new(hwnd: HWND, env: &ICoreWebView2Environment, incognito: bool) -> Result<Self> {
+  pub fn new(
+    parent: HWND,
+    hwnd: HWND,
+    env: &ICoreWebView2Environment,
+    incognito: bool,
+    is_main: bool,
+    visible: bool,
+  ) -> Result<Self> {
+    let scene = Scene::get(parent)?;
     let (tx, rx) = mpsc::channel();
     let handler = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
       move |error, controller| {
@@ -184,7 +297,6 @@ impl CompositionHost {
       },
     ));
     unsafe {
-      // Use options to preserve the profile/privacy semantics of the standard host.
       let env10: ICoreWebView2Environment10 = env.cast()?;
       let options = env10.CreateCoreWebView2ControllerOptions()?;
       options.SetIsInPrivateModeEnabled(incognito)?;
@@ -192,35 +304,48 @@ impl CompositionHost {
     }
     let composition = webview2_com::wait_with_pump(rx)??;
     let controller = composition.cast()?;
-    let mut state = Rc::new(State {
-      composition,
-      controller,
-      cursor_token: None,
-      tree: OnceCell::new(),
-      layout: Cell::new(None),
-      hovering: Cell::new(false),
-    });
     unsafe {
-      let device: IDCompositionDevice = DCompositionCreateDevice2(None)?;
-      let target = device.CreateTargetForHwnd(hwnd, true)?;
-      let viewport = device.CreateVisual()?;
-      let visual = device.CreateVisual()?;
-      viewport.AddVisual(&visual, false, None)?;
-      target.SetRoot(&viewport)?;
-      state.composition.SetRootVisualTarget(&visual)?;
-      device.Commit()?;
-      let _ = state.tree.set(VisualTree {
-        device,
-        _target: target,
-        viewport,
-        content: visual,
+      let layer = scene.device.CreateVisual()?;
+      layer.SetBorderMode(DCOMPOSITION_BORDER_MODE_HARD)?;
+      let clip = scene.device.CreateRectangleClip()?;
+      layer.SetClip(&clip)?;
+      let rounded = scene.device.CreateVisual()?;
+      let viewport_clip = scene.device.CreateRectangleClip()?;
+      if !is_main {
+        rounded.SetClip(&viewport_clip)?;
+      }
+      rounded.SetBorderMode(DCOMPOSITION_BORDER_MODE_SOFT)?;
+      layer.AddVisual(&rounded, false, None)?;
+      let content = scene.device.CreateVisual()?;
+      content.SetBorderMode(DCOMPOSITION_BORDER_MODE_HARD)?;
+      rounded.AddVisual(&content, false, None)?;
+      composition.SetRootVisualTarget(&content)?;
+      let mut state = Rc::new(State {
+        scene,
+        hwnd,
+        is_main,
+        visible: Cell::new(visible),
+        interactive: Cell::new(is_main),
+        layer,
+        clip,
+        viewport_clip,
+        content,
+        composition,
+        controller,
+        cursor_token: None,
+        layout: Cell::new(None),
+        overlays: RefCell::new(Vec::new()),
+        hovering: Cell::new(false),
       });
       let mut token = 0;
+      let cursor_scene = Rc::downgrade(&state.scene);
       state.composition.add_CursorChanged(
         &CursorChangedEventHandler::create(Box::new(move |sender, _| {
-          // Do not replace the parent's cursor when it is over a clipped React overlay.
-          let mut point = POINT::default();
-          if GetCursorPos(&mut point).is_ok() && WindowFromPoint(point) == hwnd {
+          let active = cursor_scene
+            .upgrade()
+            .and_then(|scene| scene.hover.borrow().upgrade())
+            .is_some_and(|target| target.hwnd == hwnd);
+          if active {
             if let Some(sender) = sender {
               let mut cursor = HCURSOR::default();
               sender.Cursor(&mut cursor)?;
@@ -232,23 +357,44 @@ impl CompositionHost {
         &mut token,
       )?;
       Rc::get_mut(&mut state).unwrap().cursor_token = Some(token);
-      if !SetWindowSubclass(
+      SetWindowSubclass(
         hwnd,
         Some(input_proc),
         SUBCLASS_ID,
         Rc::as_ptr(&state) as usize,
       )
-      .as_bool()
-      {
-        return Err(windows::core::Error::from_win32().into());
-      }
+      .ok()?;
       HOSTS.with(|hosts| {
         hosts
           .borrow_mut()
           .insert(hwnd.0 as isize, Rc::downgrade(&state));
       });
-      Ok(Self { hwnd, state })
+      // From this point errors must also remove the installed HWND subclass.
+      let host = Self { hwnd, state };
+      host.state.scene.attach(&host.state)?;
+      host.state.scene.commit()?;
+      Ok(host)
     }
+  }
+
+  pub fn set_bounds(&self, size: PhysicalSize<i32>, position: PhysicalPosition<i32>) -> Result<()> {
+    unsafe {
+      self.state.clip.SetRight2(size.width as f32)?;
+      self.state.clip.SetBottom2(size.height as f32)?;
+      self.state.layer.SetOffsetX2(position.x as f32)?;
+      self.state.layer.SetOffsetY2(position.y as f32)?;
+    }
+    self.state.scene.commit()
+  }
+
+  pub fn set_visible(&self, visible: bool) -> Result<()> {
+    self.state.visible.set(visible);
+    if !visible {
+      unsafe {
+        let _ = self.state.leave();
+      }
+    }
+    self.state.scene.commit()
   }
 
   pub fn controller(&self) -> Result<ICoreWebView2Controller> {
@@ -262,9 +408,7 @@ impl Drop for CompositionHost {
       let _ = RemoveWindowSubclass(self.hwnd, Some(input_proc), SUBCLASS_ID);
       let _ = HOSTS.try_with(|hosts| hosts.borrow_mut().remove(&(self.hwnd.0 as isize)));
       let _ = self.state.composition.SetRootVisualTarget(None);
-      if let Some(tree) = self.state.tree.get() {
-        let _ = tree.device.Commit();
-      }
+      self.state.scene.detach(&self.state);
     }
   }
 }
@@ -277,43 +421,40 @@ unsafe extern "system" fn input_proc(
   _id: usize,
   data: usize,
 ) -> LRESULT {
-  // Sending input can reenter application code and close the host. Keep the
-  // state alive until this invocation returns, even if the subclass is removed.
   let pointer = data as *const State;
   Rc::increment_strong_count(pointer);
-  let state = Rc::from_raw(pointer);
-  if msg == WM_NCHITTEST {
-    let mut point = POINT {
-      x: lparam.0 as i16 as i32,
-      y: (lparam.0 >> 16) as i16 as i32,
-    };
-    if ScreenToClient(hwnd, &mut point).as_bool()
-      && state
-        .layout
-        .get()
-        .is_some_and(|layout| !layout.contains_host_point(PhysicalPosition::new(point.x, point.y)))
-    {
-      let _ = state.leave();
-      return LRESULT(HTTRANSPARENT as isize);
-    }
-  }
+  let source = Rc::from_raw(pointer);
   if msg == WM_SETFOCUS {
-    let _ = state
+    let _ = source
       .controller
       .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
     return LRESULT(0);
   }
+  if msg == WM_NCHITTEST {
+    return LRESULT(HTCLIENT as isize);
+  }
+  if msg == WM_MOUSELEAVE {
+    let previous = source.scene.hover.replace(Weak::new()).upgrade();
+    if let Some(previous) = previous {
+      let _ = previous.leave();
+    }
+    return LRESULT(0);
+  }
+  if msg == WM_CAPTURECHANGED {
+    source.scene.captured.replace(Weak::new());
+  }
   if msg == WM_SETCURSOR && (lparam.0 as u32 & 0xffff) == HTCLIENT {
-    let mut cursor = HCURSOR::default();
-    if state.composition.Cursor(&mut cursor).is_ok() {
-      SetCursor(Some(cursor));
-      return LRESULT(1);
+    if let Some(target) = source.scene.hover.borrow().upgrade() {
+      let mut cursor = HCURSOR::default();
+      if target.composition.Cursor(&mut cursor).is_ok() {
+        SetCursor(Some(cursor));
+        return LRESULT(1);
+      }
     }
   }
   if matches!(
     msg,
     WM_MOUSEMOVE
-      | WM_MOUSELEAVE
       | WM_LBUTTONDOWN
       | WM_LBUTTONUP
       | WM_LBUTTONDBLCLK
@@ -333,20 +474,19 @@ unsafe extern "system" fn input_proc(
       x: lparam.0 as i16 as i32,
       y: (lparam.0 >> 16) as i16 as i32,
     };
-    if msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL {
-      let _ = ScreenToClient(hwnd, &mut point);
+    if !matches!(msg, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
+      let _ = ClientToScreen(hwnd, &mut point);
     }
-    if msg != WM_MOUSELEAVE {
-      if let Some(layout) = state.layout.get() {
-        let local = layout.webview_point(PhysicalPosition::new(point.x, point.y));
-        point = POINT {
-          x: local.x,
-          y: local.y,
-        };
-      }
-    }
+    let _ = ScreenToClient(source.scene.hwnd, &mut point);
+    let Some(target) = source.scene.hit(PhysicalPosition::new(point.x, point.y)) else {
+      return LRESULT(0);
+    };
     if msg == WM_MOUSEMOVE {
-      state.hovering.set(true);
+      let previous = source.scene.hover.replace(Rc::downgrade(&target)).upgrade();
+      if let Some(previous) = previous.filter(|old| !Rc::ptr_eq(old, &target)) {
+        let _ = previous.leave();
+      }
+      target.hovering.set(true);
       let mut tracking = TRACKMOUSEEVENT {
         cbSize: std::mem::size_of::<TRACKMOUSEEVENT>() as u32,
         dwFlags: TME_LEAVE,
@@ -354,9 +494,6 @@ unsafe extern "system" fn input_proc(
         dwHoverTime: 0,
       };
       let _ = TrackMouseEvent(&mut tracking);
-    }
-    if msg == WM_MOUSELEAVE {
-      state.hovering.set(false);
     }
     if matches!(
       msg,
@@ -369,20 +506,26 @@ unsafe extern "system" fn input_proc(
         | WM_MBUTTONDBLCLK
         | WM_XBUTTONDBLCLK
     ) {
-      let _ = SetFocus(Some(hwnd));
+      source.scene.captured.replace(Rc::downgrade(&target));
+      let _ = SetFocus(Some(target.hwnd));
       SetCapture(hwnd);
     }
-    let keys = if msg == WM_MOUSELEAVE {
-      0
-    } else {
-      (wparam.0 & 0xffff) as i32
-    };
+    let keys = (wparam.0 & 0xffff) as i32;
     if matches!(
       msg,
       WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP | WM_XBUTTONUP
     ) && keys & (1 | 2 | 16 | 32 | 64) == 0
     {
+      source.scene.captured.replace(Weak::new());
       let _ = ReleaseCapture();
+    }
+    if let Some(layout) = target.layout.get() {
+      let local = layout.webview_point(PhysicalPosition::new(
+        point.x - layout.host_origin.x,
+        point.y - layout.host_origin.y,
+      ));
+      point.x = local.x;
+      point.y = local.y;
     }
     let mouse_data = if matches!(
       msg,
@@ -392,7 +535,7 @@ unsafe extern "system" fn input_proc(
     } else {
       0
     };
-    let _ = state.composition.SendMouseInput(
+    let _ = target.composition.SendMouseInput(
       COREWEBVIEW2_MOUSE_EVENT_KIND(msg as i32),
       COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS(keys),
       mouse_data,

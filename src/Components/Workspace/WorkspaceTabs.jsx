@@ -5,12 +5,13 @@ import styles from "./workspace.module.css";
 import WindowControls from "../WindowControls/WindowControls";
 import Navigation from "../Nav/nav";
 
-import { X, Plus, User, Map, Entity } from '../../assets/IconList';
+import { X, Plus, User, Map, Entity, BookClose_TN } from '../../assets/IconList';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { restrictToHorizontalAxis, restrictToFirstScrollableAncestor } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import { useTabStore } from "../../store/tabStore";
+import { useTabViewStore } from "../../store/tabViewStore";
 import { useTxtStore } from "../../store/txtStore";
 import TN_Dialog from "../TNDesignSystem/TN_Dialog";
 import TN_Button from "../TNDesignSystem/TN_Button";
@@ -47,6 +48,7 @@ function SortableTab({ id, isActive, children }) {
 export default function WorkspaceTabs() {
     const { t } = useTranslation();
     const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, reorderTabs } = useTabStore();
+    const storyViewLabels = useTabViewStore(state => state.labels);
     const [closeConfirmId, setCloseConfirmId] = useState(null);
     const [targetTabInfo, setTargetTabInfo] = useState({ story_name: '', file_name: '' });
     const [dragging, setDragging] = useState(false);
@@ -139,9 +141,13 @@ export default function WorkspaceTabs() {
                         <SortableContext items={tabsList.map(tab => tab.id)} strategy={horizontalListSortingStrategy}>
                             {tabsList.map((tab, index) => {
                                 const isActive = appMode === "workspace" && index === selectedIndex;
-                                const isLast = index === tabsList.length - 1;
-                                const isNextActive = appMode === "workspace" && index + 1 === selectedIndex;
-                                const showDivider = !isActive && !isLast && !isNextActive;
+                                const title = tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title;
+                                const kind = tab.type === "story" ? storyViewLabels[tab.id] ?? t('workspaceTree.title')
+                                    : tab.type === "work" ? t(`story.files.filter.${tab.props?.content_type || 'txt'}`)
+                                    : tab.type === "search" ? "Web" : '';
+                                const origin = tab.type === 'work' ? tab.props?.story_name : '';
+                                const subtitle = origin ? `${kind} · ${origin}` : kind;
+                                const label = subtitle ? `${title} — ${subtitle}` : title;
 
                                 return (
                                     <SortableTab key={tab.id} id={tab.id} isActive={isActive}>
@@ -150,25 +156,35 @@ export default function WorkspaceTabs() {
                                             data-tab-header={tab.id}
                                             className={`${styles.tab} ${isActive ? styles.tab_active : ""}`}
                                             aria-current={isActive ? "page" : undefined}
+                                            aria-label={label}
+                                            title={label}
                                             onClick={() => { setSelectedIndex(index); setAppMode("workspace"); }}
                                         >
                                             <span className={styles.tab_header}>
                                                 <span className={styles.tab_icon}>{tab.type === "search"
                                                     ? <SiteIcon size={16} icon={tab.props?.url && tab.props.siteInfoUrl === tab.props.url ? tab.props.siteIcon : "Search"} />
                                                     : React.createElement((tab.type === "work" && { character: User, world: Map, entity: Entity }[tab.props?.content_type]) || workspaceTabTypes[tab.type]?.icon || Plus, { size: 16 })}</span>
-                                                <TN_MarqueeText className={styles.tab_text} animateOnFocus={false}>{tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title}</TN_MarqueeText>
+                                                <span className={styles.tab_caption}>
+                                                    <TN_MarqueeText className={styles.tab_text} animateOnFocus={false}>{title}</TN_MarqueeText>
+                                                    {kind && <span className={styles.tab_kind} aria-hidden="true">
+                                                        <span className={origin ? styles.tab_kind_type : styles.tab_kind_label}>{kind}</span>
+                                                        {origin && <span className={styles.tab_origin}>
+                                                            <BookClose_TN size={11} className={styles.tab_origin_icon} />
+                                                            <span className={styles.tab_origin_text}>{origin}</span>
+                                                        </span>}
+                                                    </span>}
+                                                </span>
                                             </span>
                                         </button>
                                         <button
                                             type="button"
-                                            aria-label={`${t('windowControls.close')}: ${tab.title}`}
+                                            aria-label={`${t('windowControls.close')}: ${label}`}
                                             onPointerDown={(event) => event.stopPropagation()}
                                             className={styles.close_btn}
                                             onClick={(e) => onClose(e, index)}
                                         >
                                             <X size={14} />
                                         </button>
-                                        <div className={`${styles.tab_divider} ${showDivider ? "" : styles.divider_hidden}`}></div>
                                     </SortableTab>
                                 );
                             })}

@@ -9,8 +9,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "lint": "eslint .",
-    "pack:msix": "npm run tauri -- build && (if exist msix-dist rmdir /S /Q msix-dist) && mkdir msix-dist && copy /Y src-tauri\\target\\release\\typenap.exe msix-dist\\ >nul && xcopy /E /I /Y src-tauri\\target\\release\\bg_assets msix-dist\\bg_assets >nul && winapp pack .\\msix-dist --cert .\\devcert.pfx",
-    "test:webview": "node --test tests/webview/*.test.mjs"
+    "pack:msix": "npm run tauri -- build && (if exist msix-dist rmdir /S /Q msix-dist) && mkdir msix-dist && copy /Y src-tauri\\target\\release\\typenap.exe msix-dist\\ >nul && xcopy /E /I /Y src-tauri\\target\\release\\bg_assets msix-dist\\bg_assets >nul && winapp pack .\\msix-dist --cert .\\devcert.pfx"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

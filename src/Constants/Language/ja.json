@@ -30,7 +30,7 @@
     "loading": "Storyを読み込み中…",
     "failed": "Storyを読み込めませんでした。パネルを開き直して再試行してください。"
   },
-  "navigation": {"label": "メインナビゲーション", "workspace": "ワークスペース", "resume": "ワークスペースに戻る", "openTabs": "{{count}} タブ", "addSearch": "調べものタブを開く", "chooseStory": "ライブラリから作品を開く", "images": "画像"},
+  "navigation": {"label": "メインナビゲーション", "workspace": "ワークスペース", "resume": "ワークスペースに戻る", "openTabs": "{{count}} タブ", "addSearch": "調べものタブを開く", "chooseStory": "ライブラリから作品を開く", "images": "画像", "firstTab": "先頭のタブです", "lastTab": "最後のタブです", "untitledTab": "無題のタブ"},
   "windowControls": {
     "minimize": "最小化",
     "maximize": "最大化",
@@ -129,6 +129,7 @@
     }
   },
   "tabs": {
+    "story": "作品概要",
     "noContent": "コンテンツがありません。",
     "unsaved": {
       "title": "未保存の変更",
