@@ -31,10 +31,10 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
 
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = theme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)';
 
   return (
-    <div data-tn-ui 
+    <div data-tn-ui data-theme={theme}
       ref={menuRef} 
       style={{ 
         position: 'relative', 
@@ -58,7 +58,7 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
       {/* Action Menu Popover */}
       <AnimatePresence>
         {isOpen && (
-          <TN_FloatingLayer anchorRef={menuRef} interactive placement={placement}>
+          <TN_FloatingLayer anchorRef={menuRef} interactive placement={placement} theme={theme}>
           <motion.div
             data-tn-popup-panel
             data-tn-menu-size={sizing.name}
@@ -119,7 +119,7 @@ const TN_Menu = ({ trigger, items = [], theme: themeOverride, placement = 'auto'
                     lineHeight: 'var(--tn-menu-line)',
                     whiteSpace: 'nowrap',
                     color: itemTextColor,
-                    fontWeight: 'var(--font-weight-ui, 800)',
+                    fontWeight: 'var(--font-weight-ui, 700)',
                     transition: 'all 0.2s ease',
                     display: 'flex',
                     alignItems: 'center',

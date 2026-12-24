@@ -11,25 +11,25 @@ const TN_Button = ({ children, onClick, variant = 'primary', size = 'medium', th
   /* color settings for light/dark theme */
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = 'var(--tn-text)';
 
   /* accent color for light/dark theme */
-  const accentColor = 'var(--tn-accent, #E8890D)';
+  const accentColor = 'var(--tn-accent)';
 
   /* Primary inverts the colors for emphasis */
   const buttonBgColor = isDanger ? 'var(--theme-red)' : isProceed ? accentColor : isPrimary ? borderColor : bgColor;
-  const buttonTextColor = isDanger ? 'var(--light-base)' : isProceed ? 'var(--tn-accent-contrast, #1a1a1a)' : isPrimary ? bgColor : textColor;
+  const buttonTextColor = isDanger ? 'var(--light-base)' : isProceed ? 'var(--tn-accent-contrast)' : isPrimary ? 'var(--tn-on-emphasis)' : textColor;
   /* Primary has a border color that contrasts its background */
   const borderBgColor = isPrimary ? bgColor : borderColor;
   const baseShadow = theme === 'light'
     ? '0 6px 15px rgba(0,0,0,0.1)'
     : '0 6px 15px rgba(0,0,0,0.3)';
   const proceedShadow = theme === 'light'
-    ? '0 8px 20px rgba(0,0,0,0.16), 0 0 14px color-mix(in srgb, var(--brand-accent) 18%, transparent)'
-    : '0 8px 20px rgba(0,0,0,0.4), 0 0 18px color-mix(in srgb, var(--brand-accent) 25%, transparent)';
+    ? '0 8px 20px rgba(0,0,0,0.16), 0 0 14px color-mix(in srgb, var(--tn-accent) 18%, transparent)'
+    : '0 8px 20px rgba(0,0,0,0.4), 0 0 18px color-mix(in srgb, var(--tn-accent) 25%, transparent)';
 
   return (
-    <motion.button data-tn-ui
+    <motion.button data-tn-ui data-theme={theme}
       {...props}
       type={type}
       disabled={disabled}

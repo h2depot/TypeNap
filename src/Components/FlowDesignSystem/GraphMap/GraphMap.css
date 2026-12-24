@@ -12,7 +12,7 @@
   --xy-controls-button-border-color: var(--flow-border);
 }
 .graph-map .react-flow { background: var(--flow-base); touch-action: none; }
-.graph-map .react-flow__edge:hover { --graph-edge-color: #E8890D; }
+.graph-map .react-flow__edge:hover { --graph-edge-color: var(--ui-accent); }
 /* Keep color feedback animated in both motion modes, matching MemoNode. */
 .graph-map .react-flow__edge-path { transition: stroke .35s ease; }
 .graph-map .react-flow__edge marker path { transition: fill .35s ease; }
@@ -72,7 +72,7 @@
   justify-content: space-between;
   margin-bottom: 6px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: var(--font-weight-ui);
 }
 .graph-edge-menu__directions button {
   flex: 1;
@@ -87,8 +87,8 @@
 }
 .graph-edge-menu__directions button:hover { background: var(--flow-base); }
 .graph-edge-menu__directions button[aria-pressed="true"] {
-  border-color: var(--brand-accent);
-  background: color-mix(in srgb, var(--brand-accent) 14%, var(--flow-surface));
+  border-color: var(--ui-accent);
+  background: color-mix(in srgb, var(--ui-accent) 14%, var(--flow-surface));
 }
 .graph-edge-menu__comment { display: grid; gap: 6px; margin-top: 12px; font-size: 12px; }
 .graph-edge-menu__comment textarea {

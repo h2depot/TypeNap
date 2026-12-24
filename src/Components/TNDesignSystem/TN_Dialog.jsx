@@ -27,12 +27,12 @@ const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverr
   }, [isOpen]);
 
   const bgColor = theme === 'light' ? 'var(--light-base, #E5E5E5)' : 'var(--dark-base, #1A1A1A)';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = theme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)';
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div data-tn-ui role="dialog" aria-modal="true" aria-label={title} style={{
+        <div data-tn-ui data-theme={theme} role="dialog" aria-modal="true" aria-label={title} style={{
           position: 'fixed',
           inset: 0,
           zIndex: 1000,
@@ -99,7 +99,7 @@ const TN_Dialog = ({ isOpen, onClose, title, children, footer, theme: themeOverr
                   margin: 0,
                   color: textColor,
                   fontSize: '20px',
-                  fontWeight: 'var(--font-weight-ui, 800)',
+                  fontWeight: 'var(--font-weight-ui, 700)',
                 }}>
                   {title}
                 </h2>

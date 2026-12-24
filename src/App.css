@@ -13,20 +13,36 @@
   --light-surface: #C9C9C9;
   --brand-neutral: #D4CFBF;
   --brand-indigo: #232B69;
-  --brand-accent: #E8890D;
-  --tn-accent-contrast: #1A1A1A;
+  --brand-orange: #E8890D;
+  /* Defaults before settings load; only the UI pair is overridden at runtime. */
+  --ui-accent: var(--brand-orange);
+  --ui-accent-contrast: var(--dark-base);
+  --status-warning: var(--brand-orange);
+  /* Shared ink for UI copy and monochrome icons, including form controls. */
+  --ui-text-primary-light: var(--brand-indigo);
+  --ui-text-secondary-light: #494D60;
+  --ui-text-primary-dark: var(--brand-neutral);
+  --ui-text-secondary-dark: #B8B4A8;
+  --ui-text-on-emphasis-light: var(--brand-neutral);
+  --ui-text-on-emphasis-dark: var(--dark-base);
   --theme-red: #A04940;
   --theme-green: #85916D;
   --theme-blue: #246A84;
-  --app-glass-shell: rgba(255, 255, 255, 0.45);
+  --app-glass-shell: rgba(255, 255, 255, 0.84);
+  --app-shell-shade: rgba(0, 0, 0, 0.08);
   --app-glass-content: rgba(255, 255, 255, 0.3);
-  /* Opaque sRGB blends: base * weight + white/black * (1 - weight). */
+  /* Neutral endpoint also used by existing component surfaces. */
   --app-color-mix: #FFFFFF;
-  --app-color-shell-weight: 33%;
-  --app-color-content-weight: 40%;
-  --app-default-shell: #D6D6D6;
-  --app-default-content: var(--light-surface);
-  --font-weight-ui: 800;
+  /* Opaque surfaces: tint the content first, then derive the shell and tab.
+     Keeping the tint bounded preserves the hierarchy even for black/white. */
+  --app-content-base: #FFFFFF;
+  --app-color-content-weight: 12%;
+  --app-shell-content-weight: 86%;
+  --app-tab-content-weight: 35%;
+  --app-default-content: var(--app-content-base);
+  --app-content-color: var(--app-default-content);
+  --app-default-shell: color-mix(in srgb, var(--app-default-content) var(--app-shell-content-weight), black);
+  --font-weight-ui: 700;
   --app-header-height: 52px;
   font-family: var(--font-family-ui);
   font-size: 16px;
@@ -41,7 +57,8 @@
 
   /* --- Global Colors (Light Mode Defaults) --- */
   --bg-primary: var(--light-base);
-  --text-primary: var(--brand-indigo);
+  --text-primary: var(--ui-text-primary-light);
+  --text-secondary: var(--ui-text-secondary-light);
 
   /* --- Solid Palette Colors (Cover & Background) --- */
   --solid-color-1: var(--light-base);
@@ -54,21 +71,20 @@
   --tb-btn-text: var(--brand-indigo);
   --tb-btn-bg: var(--light-surface);
   --tb-btn-border: var(--light-surface);
-  --tb-wrapper-bg: linear-gradient(135deg, color-mix(in srgb, var(--brand-accent) 5%, transparent), color-mix(in srgb, var(--brand-accent) 1%, transparent));
-  --tb-wrapper-border: color-mix(in srgb, var(--brand-accent) 10%, transparent);
   --tb-container-bg: var(--light-base);
   --tb-text: var(--brand-indigo);
   --tb-placeholder: #555A72;
-  --tb-thumb-bg: color-mix(in srgb, var(--brand-accent) 20%, transparent);
-  --tb-thumb-hover: color-mix(in srgb, var(--brand-accent) 40%, transparent);
   --tb-thumb-border: var(--light-base);
-  --tb-divider: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
-  --tb-divider-vert: linear-gradient(180deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
   --tb-title-text: var(--brand-indigo);
   --tb-title-placeholder: rgba(35,43,105,0.5);
 
   color: var(--text-primary);
   background-color: var(--bg-primary);
+}
+
+[data-theme="light"] {
+  --text-primary: var(--ui-text-primary-light);
+  --text-secondary: var(--ui-text-secondary-light);
 }
 
 body,
@@ -80,19 +96,24 @@ html {
 }
 
 .row {
+  /* Resolve on the element that owns the selected background, so inherited
+     custom properties do not freeze these blends at the root's default. */
+  --app-shell-color: color-mix(in srgb, var(--app-content-color) var(--app-shell-content-weight), black);
+  --app-tab-selected-bg: color-mix(in srgb, var(--app-content-color) var(--app-tab-content-weight), white);
   display: flex;
   position: relative;
   isolation: isolate;
   height: 100vh;
   box-sizing: border-box;
-  background-color: var(--app-default-shell);
+  background-color: var(--app-shell-color);
   background-image: var(--app-bg-image, none);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 }
 
-/* Shared shell tone around the header and content. */
+/* Image backgrounds keep their glass/shade treatment. Opaque surfaces already
+   include their full shell tone and must not receive a second dark overlay. */
 .row[data-background="image"]::before {
   content: '';
   position: absolute;
@@ -100,6 +121,7 @@ html {
   z-index: -1;
   pointer-events: none;
   background-color: var(--app-glass-shell);
+  background-image: linear-gradient(var(--app-shell-shade), var(--app-shell-shade));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
@@ -112,36 +134,31 @@ html {
 
 [data-theme="dark"] {
   --app-color-mix: #000000;
-  --app-color-shell-weight: 37%;
-  --app-color-content-weight: 30%;
-  --app-default-shell: #272727;
-  --app-default-content: var(--dark-base);
-  --app-glass-shell: rgba(0, 0, 0, 0.45);
+  --app-content-base: #242424;
+  --app-shell-content-weight: 68%;
+  --app-tab-content-weight: 88%;
+  --app-glass-shell: rgba(0, 0, 0, 0.68);
+  --app-shell-shade: rgba(0, 0, 0, 0.18);
   --app-glass-content: rgba(0, 0, 0, 0.3);
   /* --- Global Colors (Dark Mode) --- */
   --bg-primary: var(--dark-base);
-  --text-primary: var(--brand-neutral);
+  --text-primary: var(--ui-text-primary-dark);
+  --text-secondary: var(--ui-text-secondary-dark);
 
   /* --- TextBox Colors --- */
   --tb-btn-text: var(--brand-neutral);
   --tb-btn-bg: var(--dark-surface);
   --tb-btn-border: var(--dark-surface);
-  --tb-wrapper-bg: linear-gradient(135deg, color-mix(in srgb, var(--brand-accent) 5%, transparent), color-mix(in srgb, var(--brand-accent) 1%, transparent));
-  --tb-wrapper-border: color-mix(in srgb, var(--brand-accent) 10%, transparent);
   --tb-container-bg: var(--dark-base);
   --tb-text: var(--brand-neutral);
   --tb-placeholder: #B8B4A8;
-  --tb-thumb-bg: color-mix(in srgb, var(--brand-accent) 20%, transparent);
-  --tb-thumb-hover: color-mix(in srgb, var(--brand-accent) 40%, transparent);
   --tb-thumb-border: var(--dark-base);
-  --tb-divider: linear-gradient(90deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
-  --tb-divider-vert: linear-gradient(180deg, transparent, color-mix(in srgb, var(--brand-accent) 20%, transparent) 50%, transparent);
   --tb-title-text: var(--brand-neutral);
   --tb-title-placeholder: rgba(212,207,191,0.5);
 }
 
 [data-theme="dark"] a:hover {
-  color: var(--brand-accent);
+  color: var(--ui-accent);
 }
 
 ::-webkit-scrollbar {
@@ -171,26 +188,45 @@ html {
 /* ==========================================================================
    TNDesignSystem Custom Properties / CSS Variables
    ========================================================================== */
+/* Resolve accent aliases at each theme/preview boundary, so local previews
+   inherit the selected UI color rather than blends computed at the root. */
+:root,
+[data-theme="light"],
+[data-theme="dark"],
+[data-accent-scope] {
+  --tn-accent: var(--ui-accent);
+  --tn-accent-contrast: var(--ui-accent-contrast);
+  --tn-focus: var(--ui-accent);
+  --tn-gradient: linear-gradient(135deg, var(--ui-accent), var(--brand-neutral));
+  --tn-surface-active: color-mix(in srgb, var(--ui-accent) 12%, transparent);
+
+  --tb-wrapper-bg: linear-gradient(135deg, color-mix(in srgb, var(--ui-accent) 5%, transparent), color-mix(in srgb, var(--ui-accent) 1%, transparent));
+  --tb-wrapper-border: color-mix(in srgb, var(--ui-accent) 10%, transparent);
+  --tb-thumb-bg: color-mix(in srgb, var(--ui-accent) 20%, transparent);
+  --tb-thumb-hover: color-mix(in srgb, var(--ui-accent) 40%, transparent);
+  --tb-divider: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ui-accent) 20%, transparent) 50%, transparent);
+  --tb-divider-vert: linear-gradient(180deg, transparent, color-mix(in srgb, var(--ui-accent) 20%, transparent) 50%, transparent);
+}
+
 :root,
 [data-theme="light"] {
   --tn-bg: var(--light-surface);
   --tn-border: var(--brand-indigo);
-  --tn-text: var(--brand-indigo);
-  --tn-subtext: #555A72;
-  --tn-accent: var(--brand-accent);
+  --tn-text: var(--text-primary);
+  --tn-subtext: var(--text-secondary);
+  --tn-on-emphasis: var(--ui-text-on-emphasis-light);
+  --tn-selection-bg: var(--brand-neutral);
+  --tn-selection-border: color-mix(in srgb, var(--tn-text) 45%, transparent);
   --tn-hover-bg: rgba(35, 43, 105, 0.08);
   --tn-option-bg: rgba(0, 0, 0, 0.05);
-  --tn-gradient: linear-gradient(135deg, var(--brand-accent), var(--brand-neutral));
   --tn-shadow: 0 4px 14px rgba(26, 30, 52, 0.05);
   --tn-shadow-large: 0 20px 40px rgba(0, 0, 0, 0.2);
   --tn-shadow-input: 0 2px 6px rgba(0, 0, 0, 0.05);
   --tn-shadow-input-focus: 0 4px 12px rgba(0, 0, 0, 0.08);
-  --tn-placeholder: #555A72;
+  --tn-placeholder: var(--tn-subtext);
   --tn-toast-success: var(--theme-green);
   --tn-border-light: rgba(35, 43, 105, 0.14);
   --tn-stroke: rgba(35, 43, 105, 0.12);
-  --tn-focus: var(--brand-accent);
-  --tn-surface-active: color-mix(in srgb, var(--brand-accent) 12%, transparent);
   --tn-card-bg: var(--light-surface);
   --tn-card-border: 1px solid rgba(35, 43, 105, 0.08);
   --tn-dialog-bg: var(--light-base);
@@ -201,22 +237,21 @@ html {
 [data-theme="dark"] {
   --tn-bg: var(--dark-surface);
   --tn-border: var(--brand-neutral);
-  --tn-text: var(--brand-neutral);
-  --tn-subtext: #B8B4A8;
-  --tn-accent: var(--brand-accent);
+  --tn-text: var(--text-primary);
+  --tn-subtext: var(--text-secondary);
+  --tn-on-emphasis: var(--ui-text-on-emphasis-dark);
+  --tn-selection-bg: color-mix(in srgb, var(--dark-surface) 94%, white);
+  --tn-selection-border: color-mix(in srgb, var(--tn-text) 30%, transparent);
   --tn-hover-bg: rgba(212, 207, 191, 0.08);
   --tn-option-bg: rgba(255, 255, 255, 0.05);
-  --tn-gradient: linear-gradient(135deg, var(--brand-accent), var(--brand-neutral));
   --tn-shadow: 0 4px 18px rgba(4, 7, 18, 0.16);
   --tn-shadow-large: 0 20px 40px rgba(0, 0, 0, 0.5);
   --tn-shadow-input: 0 2px 6px rgba(0, 0, 0, 0.15);
   --tn-shadow-input-focus: 0 4px 12px rgba(0, 0, 0, 0.25);
-  --tn-placeholder: #B8B4A8;
+  --tn-placeholder: var(--tn-subtext);
   --tn-toast-success: var(--theme-green);
   --tn-border-light: rgba(212, 207, 191, 0.14);
   --tn-stroke: rgba(212, 207, 191, 0.10);
-  --tn-focus: var(--brand-accent);
-  --tn-surface-active: color-mix(in srgb, var(--brand-accent) 12%, transparent);
   --tn-card-bg: var(--dark-surface);
   --tn-card-border: 1px solid rgba(255, 255, 255, 0.08);
   --tn-dialog-bg: var(--dark-base);

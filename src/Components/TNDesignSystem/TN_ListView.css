@@ -1,44 +1,60 @@
-﻿[data-tn-list-view] {
+﻿[data-tn-list-view],
+[data-tn-list-item] {
+  --list-text: var(--ui-text-primary-light);
+  --list-subtext: var(--ui-text-secondary-light);
+  --list-divider: rgba(35, 43, 105, 0.09);
+  --list-hover: color-mix(in srgb, var(--list-text) 4%, transparent);
+  --list-active: color-mix(in srgb, var(--list-text) 8%, transparent);
+}
+
+[data-tn-list-view][data-theme='dark'],
+[data-tn-list-item][data-theme='dark'] {
+  --list-text: var(--ui-text-primary-dark);
+  --list-subtext: var(--ui-text-secondary-dark);
+  --list-divider: rgba(212, 207, 191, 0.1);
+}
+
+[data-tn-list-view] {
+  --list-radius: 8px;
   box-sizing: border-box;
-  padding: 6px;
+  padding: 0;
   border: 1px solid rgba(35, 43, 105, 0.09);
-  border-radius: 8px;
-  background: var(--light-base, #E5E5E5);
+  border-radius: var(--list-radius);
+  background: color-mix(in srgb, var(--light-base, #E5E5E5) 92%, white);
+  box-shadow: 0 1px 2px rgba(26, 30, 52, 0.035);
 }
 
 [data-tn-list-view][data-theme='dark'] {
   border-color: rgba(212, 207, 191, 0.12);
-  background: var(--dark-base, #1A1A1A);
+  background: color-mix(in srgb, var(--dark-base, #1A1A1A) 96%, white);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 [data-tn-list-item] {
-  --list-text: #232B69;
-  --list-divider: rgba(35, 43, 105, 0.09);
-  --list-hover: rgba(255, 255, 255, 0.3);
-  --list-accent: color-mix(in srgb, var(--brand-accent) 80%, black);
-  --list-accent-wash: color-mix(in srgb, var(--brand-accent) 9%, transparent);
   box-sizing: border-box;
-  padding: 20px;
+  padding: 18px 20px;
   gap: 20px;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
 }
 
-[data-tn-list-item][data-theme='dark'] {
-  --list-text: #D4CFBF;
-  --list-divider: rgba(212, 207, 191, 0.1);
-  --list-hover: rgba(212, 207, 191, 0.045);
-  --list-accent: color-mix(in srgb, var(--brand-accent) 80%, white);
-  --list-accent-wash: color-mix(in srgb, var(--brand-accent) 7.5%, transparent);
+[data-tn-list-view] > [data-tn-list-item]:first-child {
+  border-top-left-radius: max(0px, calc(var(--list-radius) - 1px));
+  border-top-right-radius: max(0px, calc(var(--list-radius) - 1px));
 }
 
-/* Inset rules keep the frame light, even in long settings lists. */
+[data-tn-list-view] > [data-tn-list-item]:last-child {
+  border-bottom-left-radius: max(0px, calc(var(--list-radius) - 1px));
+  border-bottom-right-radius: max(0px, calc(var(--list-radius) - 1px));
+}
+
+/* Keep rows continuous without clipping embedded menus to the list frame. */
 [data-tn-list-view] > [data-tn-list-item] + [data-tn-list-item]::after {
   content: '';
   position: absolute;
   top: 0;
-  left: 20px;
-  right: 20px;
+  left: 0;
+  right: 0;
   height: 1px;
   background: var(--list-divider);
   pointer-events: none;
@@ -46,16 +62,39 @@
 
 [data-tn-list-icon] {
   box-sizing: border-box;
-  transform: scale(1);
-  transition: transform 180ms ease, color 180ms ease;
+}
+
+/* Content/column lists use the page surface instead of a settings card. */
+[data-tn-list-view][data-variant='plain'] {
+  --list-radius: 0px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 [data-tn-list-icon], [data-tn-list-title] {
   color: var(--list-text);
 }
 
+[data-tn-list-label] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 [data-tn-list-title] {
-  transition: color 180ms ease;
+  font-size: 15px;
+  font-weight: var(--font-weight-ui, 700);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-tn-list-description] {
+  font-size: 13px;
+  color: var(--list-subtext);
+  line-height: 1.6;
 }
 
 [data-tn-list-chevron] {
@@ -63,50 +102,32 @@
   height: 28px;
   justify-content: center;
   border-radius: 50%;
-  opacity: 0.45;
+  color: var(--list-subtext);
 }
 
 [data-tn-list-item]:is([data-clickable='true'], [data-interactive='true']) {
-  transition: background-color 180ms ease;
-}
-
-[data-tn-list-item]:is([data-clickable='true'], [data-interactive='true'])::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: calc(50% - 9px);
-  width: 3px;
-  height: 18px;
-  border-radius: 4px;
-  background: var(--list-accent);
-  opacity: 0;
-  transform: scaleY(0.5);
-  pointer-events: none;
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition: background-color 120ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   [data-tn-list-item]:is([data-clickable='true'], [data-interactive='true']):hover:not(:has([data-tn-list-control]:hover)) {
     background: var(--list-hover);
   }
-
-  [data-tn-list-item]:is([data-clickable='true'], [data-interactive='true']):hover:not(:has([data-tn-list-control]:hover))::before {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-
-  [data-tn-list-item]:is([data-clickable='true'], [data-interactive='true']):hover:not(:has([data-tn-list-control]:hover)) [data-tn-list-icon] {
-    transform: scale(1.08);
-  }
-
-  [data-tn-list-item]:is([data-clickable='true'], [data-interactive='true']):hover:not(:has([data-tn-list-control]:hover)) :is([data-tn-list-icon], [data-tn-list-title]) {
-    color: var(--brand-accent, #E8890D);
-  }
-
 }
 
 [data-tn-list-item]:is([data-clickable='true'], [data-interactive='true']):active:not(:has([data-tn-list-control]:active)) {
-  background: var(--list-accent-wash);
+  background: var(--list-active);
+}
+
+[data-tn-list-item]:focus-visible {
+  outline: 2px solid var(--tn-focus);
+  outline-offset: -2px;
+}
+
+[data-tn-list-title] > button:focus-visible {
+  outline: 2px solid var(--tn-focus);
+  outline-offset: -2px;
+  border-radius: 6px;
 }
 
 @media (max-width: 540px) {
@@ -126,4 +147,8 @@
   }
 }
 
-/* Keep explicit hover feedback active in both motion preference modes. */
+@media (prefers-reduced-motion: reduce) {
+  [data-tn-list-item] {
+    transition: none;
+  }
+}

@@ -1,3 +1,12 @@
+
+/* Non-inherited transform property for the zoom surface. */
+@property --content-transform {
+    syntax: '<transform-list>';
+    inherits: false;
+    initial-value: translate3d(0px, 0px, 0px) scale(1);
+}
+
+/* Fixed viewport for zoomable content. */
 .content-zoom {
     display: flex;
     flex: 1 1 0;
@@ -7,20 +16,31 @@
     overflow: hidden;
 }
 
+/* Transform is controlled by the JavaScript animation loop. */
 .content-zoom__surface {
-    --content-zoom: 1;
     flex: none;
     width: 100%;
     height: 100%;
+
     transform-origin: 0 0;
-    transform: translate(var(--content-zoom-x, 0px), var(--content-zoom-y, 0px)) scale(var(--content-zoom));
+    transform: var(
+        --content-transform,
+        translate3d(0px, 0px, 0px) scale(1)
+    );
+
+    transition: none;
+
     overflow: auto;
     scrollbar-width: none;
 }
 
-.content-zoom__surface::-webkit-scrollbar { display: none; }
+.content-zoom__surface::-webkit-scrollbar {
+    display: none;
+}
 
-/* GraphMap owns its canvas viewport and pinch handling. */
-.content-zoom:has(.graph-map:not([hidden], .roadmap__canvas)) > .content-zoom__surface {
+/* GraphMap manages its own viewport and zoom behavior. */
+.content-zoom:has(
+    .graph-map:not([hidden], .roadmap__canvas)
+) > .content-zoom__surface {
     transform: none;
 }

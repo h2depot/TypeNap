@@ -63,7 +63,7 @@ export default function RestoreDialog({
                             return (
                                 <div key={story.directoryName}>
                                     <div style={{ display: "flex", alignItems: "center", marginTop: "4px" }}>
-                                        <span style={{ whiteSpace: "pre", color: currentTheme === "light" ? "#a0aabf" : "#6b7280" }}>
+                                        <span style={{ whiteSpace: "pre", color: "var(--tn-subtext)" }}>
                                             {storyPrefix}
                                         </span>
                                         <TN_CheckBox
@@ -74,7 +74,7 @@ export default function RestoreDialog({
                                         <span style={{ fontWeight: 'var(--font-weight-ui)', marginLeft: "8px", wordBreak: "break-word" }}>
                                             {story.storyName}
                                         </span>
-                                        <span style={{ fontSize: "12px", opacity: 0.7, marginLeft: "8px" }}>
+                                        <span style={{ fontSize: "12px", color: "var(--tn-subtext)", marginLeft: "8px" }}>
                                             ({new Date(story.updatedAt * 1000).toLocaleString(i18n.language)})
                                         </span>
                                     </div>
@@ -90,7 +90,7 @@ export default function RestoreDialog({
                                                 alignItems: "center",
                                                 marginTop: "4px",
                                             }}>
-                                                <span style={{ whiteSpace: "pre", color: currentTheme === "light" ? "#a0aabf" : "#6b7280" }}>
+                                                <span style={{ whiteSpace: "pre", color: "var(--tn-subtext)" }}>
                                                     {childPrefix}{entryPrefix}
                                                 </span>
                                                 <TN_CheckBox

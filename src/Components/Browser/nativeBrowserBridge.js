@@ -2,6 +2,7 @@ import { Webview, getAllWebviews } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { frame, cancelFrame } from 'framer-motion';
+import { setNativeBrowserZoomActive } from '../../InputEvent/contentZoom';
 import { installBrowserContextMenu } from './browserContextMenu';
 import { overlayShape } from './overlayShape';
 import { viewportShape } from './viewportShape';
@@ -32,6 +33,8 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         const b = element.getBoundingClientRect();
         const v = pager.getBoundingClientRect();
         const bounds = { x: b.left, y: b.top, width: Math.max(1, b.width), height: Math.max(1, b.height) };
+        // WebView2 owns page zoom; keep the composition transform at identity.
+        const zoom = { x: 0, y: 0, scale: 1 };
         const host = { x: v.left, y: Math.max(v.top, b.top), width: Math.max(1, v.width),
             height: Math.max(1, Math.min(v.bottom, b.bottom) - Math.max(v.top, b.top)) };
         const left = Math.max(0, host.x), top = Math.max(0, host.y);
@@ -47,11 +50,12 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         const viewport = { ...viewportShape(pager.closest('[data-browser-viewport]') ?? pager, host),
             reactFrame: !!element.closest('[data-native-shell]') };
         const geometry = { bounds, host, clip: { x: left - host.x, y: top - host.y, width: right - left, height: bottom - top },
-            viewport, pixelRatio, overlays, interactive };
+            viewport, pixelRatio, overlays, interactive, zoom };
         return geometry;
     };
     const sample = () => {
         const blocked = !!document.querySelector('[role="dialog"][aria-modal="true"]');
+        setNativeBrowserZoomActive(element, visible && !blocked);
         return visible && !blocked ? { visible: true, geometry: layout() } : { visible: false };
     };
     const submit = next => {
@@ -107,6 +111,7 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
     });
     const close = async () => {
         const old = child; child = null; pending = false; request = null;
+        setNativeBrowserZoomActive(element, false);
         if (old) enqueueSceneLayout.forget(old.label);
         element.removeAttribute('data-native-browser-visible');
         element.removeAttribute('data-native-browser-pending');
@@ -129,6 +134,7 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         const b = layout().bounds;
         const view = new Webview(getCurrentWindow(), prefix + crypto.randomUUID(), {
             url, ...b, visible: false, focus: false, dragDropEnabled: false,
+            zoomHotkeysEnabled: true,
         });
         const stops = [];
         try {
@@ -140,6 +146,8 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
             if (disposed) { await close(); return; }
             binding = await installBrowserContextMenu(view, synchronize, fail).catch(error => { fail(error); return null; });
             if (disposed) { await close(); return; }
+            // Leave the composition wheel handler uninstalled so native zoom
+            // stays enabled and wheel input reaches WebView2 directly.
             await apply(sample());
             if (!disposed) onReady(view.label);
         } catch (error) { await close(); throw error; }
@@ -156,6 +164,7 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         },
         async dispose() {
             disposed = true; cancelFrame(tick);
+            setNativeBrowserZoomActive(element, false);
             element.removeAttribute('data-native-browser-visible');
             element.removeAttribute('data-native-browser-pending');
             return serial(close).catch(error => console.error('Browser cleanup failed', error));

@@ -30,11 +30,10 @@ const TN_TextField = ({
 
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const placeholderColor = theme === 'light' ? 'rgba(35, 43, 105, 0.4)' : 'rgba(212, 207, 191, 0.4)';
+  const textColor = 'var(--tn-text)';
 
-  const accentColor = 'var(--tn-accent, #E8890D)';
-  const glowColor = 'color-mix(in srgb, var(--brand-accent) 40%, transparent)';
+  const accentColor = 'var(--tn-accent)';
+  const glowColor = 'color-mix(in srgb, var(--tn-accent) 40%, transparent)';
 
   const handleClear = () => {
     if (onChange) {
@@ -46,7 +45,7 @@ const TN_TextField = ({
   };
 
   return (
-    <div data-tn-ui style={{ width: width, position: 'relative' }}>
+    <div data-tn-ui data-tn-text-field data-theme={theme} style={{ width: width, position: 'relative' }}>
       <motion.div
         animate={{
           y: isFocused ? -2 : 0,
@@ -101,7 +100,7 @@ const TN_TextField = ({
         >
           {/* 左側のアイコン */}
           {icon && (
-            <div style={{ display: 'flex', alignItems: 'center', color: textColor, opacity: 0.7 }}>
+            <div style={{ display: 'flex', alignItems: 'center', color: textColor }}>
               {icon}
             </div>
           )}
@@ -122,7 +121,7 @@ const TN_TextField = ({
               background: 'transparent',
               outline: 'none',
               color: textColor,
-              fontWeight: 'var(--font-weight-ui, 800)',
+              fontWeight: 'var(--font-weight-ui, 700)',
               fontSize: isSmall ? '13px' : '15px',
               lineHeight: isSmall ? '20px' : '24px',
               fontFamily: 'var(--font-family-ui)',
@@ -174,17 +173,6 @@ const TN_TextField = ({
         </div>
       </motion.div>
 
-      {/* プレースホルダーのカスタムスタイルと disabled スタイル */}
-      <style>{`
-        input::placeholder {
-          color: ${placeholderColor} !important;
-          opacity: 1;
-        }
-        input:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-      `}</style>
     </div>
   );
 };

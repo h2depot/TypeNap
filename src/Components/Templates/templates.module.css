@@ -13,7 +13,7 @@
     border-radius: 12px;
     background: var(--tn-bg, var(--light-base));
 }
-.stackRow[data-dragging] { z-index: 2; border-color: var(--tn-accent, #E8890D); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+.stackRow[data-dragging] { z-index: 2; border-color: var(--tn-accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
 .pickerAddButton {
     display: flex;
     align-items: center;

@@ -1,8 +1,8 @@
 .flow-design-system {
   --flow-base: var(--light-base, #E5E5E5);
   --flow-surface: var(--light-surface, #C9C9C9);
-  --flow-text: var(--dark-base, #1A1A1A);
-  --flow-muted: #505050;
+  --flow-text: var(--ui-text-primary-light);
+  --flow-muted: var(--ui-text-secondary-light);
   --flow-border: #999999;
   --flow-selected: var(--brand-indigo, #232B69);
   color-scheme: light;
@@ -16,13 +16,13 @@
   overflow: hidden;
   color: var(--flow-text);
   font-family: var(--font-family-ui, sans-serif);
-  font-weight: 400;
+  font-weight: var(--font-weight-ui);
 }
 .flow-design-system[data-theme='dark'] {
   --flow-base: var(--dark-base, #1A1A1A);
   --flow-surface: var(--dark-surface, #363636);
-  --flow-text: var(--light-base, #E5E5E5);
-  --flow-muted: var(--brand-neutral, #D4CFBF);
+  --flow-text: var(--ui-text-primary-dark);
+  --flow-muted: var(--ui-text-secondary-dark);
   --flow-border: #626262;
   --flow-selected: var(--brand-neutral, #D4CFBF);
   color-scheme: dark;

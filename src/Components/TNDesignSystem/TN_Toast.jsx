@@ -22,7 +22,7 @@ export const TN_Toast = ({ id, message, type = 'info', onClose, theme: themeOver
   const glowColors = {
     success: '#85916D',
     info: '#246A84',
-    warning: '#E8890D',
+    warning: 'var(--status-warning)',
     error: '#A04940',
   };
 
@@ -33,7 +33,7 @@ export const TN_Toast = ({ id, message, type = 'info', onClose, theme: themeOver
     ? 'var(--light-base, #E5E5E5)'
     : 'var(--dark-base, #1A1A1A)';
 
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = theme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)';
   const borderBgColor = theme === 'light' ? 'rgba(35, 43, 105, 0.15)' : 'rgba(212, 207, 191, 0.15)';
 
   // Choose corresponding icon and float animation per type
@@ -93,7 +93,7 @@ export const TN_Toast = ({ id, message, type = 'info', onClose, theme: themeOver
   }
 
   return (
-    <motion.div data-tn-ui data-browser-overlay
+    <motion.div data-tn-ui data-theme={theme} data-browser-overlay
       layout
       initial={{ opacity: 0, y: 40, scale: 0.9, x: 20 }}
       animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
@@ -117,9 +117,10 @@ export const TN_Toast = ({ id, message, type = 'info', onClose, theme: themeOver
         border: `2px solid ${borderBgColor}`,
         borderRadius: '18px',
         color: textColor,
+        // Preserve the former 0x15 / 0x25 alpha with both hex and CSS variable colors.
         boxShadow: theme === 'light'
-          ? `0 8px 24px rgba(0,0,0,0.08), 0 0 12px ${glowColor}15`
-          : `0 12px 36px rgba(0,0,0,0.3), 0 0 16px ${glowColor}25`,
+          ? `0 8px 24px rgba(0,0,0,0.08), 0 0 12px color-mix(in srgb, ${glowColor} 8.24%, transparent)`
+          : `0 12px 36px rgba(0,0,0,0.3), 0 0 16px color-mix(in srgb, ${glowColor} 14.51%, transparent)`,
         overflow: 'hidden',
         pointerEvents: 'auto',
       }}
@@ -158,7 +159,7 @@ export const TN_Toast = ({ id, message, type = 'info', onClose, theme: themeOver
         style={{
           flex: 1,
           fontSize: '14px',
-          fontWeight: 'var(--font-weight-ui, 800)',
+          fontWeight: 'var(--font-weight-ui, 700)',
           lineHeight: 1.4,
           textAlign: 'left',
           paddingRight: '6px',

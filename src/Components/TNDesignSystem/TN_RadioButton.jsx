@@ -9,10 +9,10 @@ const TN_RadioButton = ({ checked = false, onChange, label, theme: themeOverride
   /* color settings for light/dark theme */
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = 'var(--tn-text)';
 
   /* accent color for checked state */
-  const accentColor = '#85916D';
+  const accentColor = 'var(--tn-selection-bg)';
 
   // Radio box size
   const boxSize = size === 'small' ? '20px' : size === 'large' ? '28px' : '24px';
@@ -37,10 +37,10 @@ const TN_RadioButton = ({ checked = false, onChange, label, theme: themeOverride
   };
 
   // Match the marker to the themed border, like the toggle thumb.
-  const activeIconColor = borderColor;
+  const activeIconColor = textColor;
 
   return (
-    <div data-tn-ui
+    <div data-tn-ui data-theme={theme}
       role="radio"
       aria-checked={checked}
       aria-disabled={disabled}
@@ -141,7 +141,7 @@ const TN_RadioButton = ({ checked = false, onChange, label, theme: themeOverride
           style={{
             color: textColor,
             fontSize: labelFontSize,
-            fontWeight: 'var(--font-weight-ui, 800)',
+            fontWeight: 'var(--font-weight-ui, 700)',
             transition: 'color 0.25s ease',
           }}
         >

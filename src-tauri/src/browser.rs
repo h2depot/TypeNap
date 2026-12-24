@@ -64,6 +64,15 @@ pub struct BrowserSceneLayout {
     #[serde(flatten)]
     update: BrowserSceneUpdate,
     label: String,
+    zoom: Option<BrowserContentZoom>,
+}
+
+#[cfg(windows)]
+#[derive(serde::Deserialize)]
+struct BrowserContentZoom {
+    x: f64,
+    y: f64,
+    scale: f32,
 }
 
 #[cfg(windows)]
@@ -114,6 +123,39 @@ fn scene_controller(
 
 #[cfg(windows)]
 #[tauri::command]
+pub async fn browser_trackpad_zoom_install(
+    caller: Webview,
+    app: AppHandle,
+    label: String,
+) -> Result<(), String> {
+    use tauri::Emitter;
+
+    parent_only(&caller)?;
+    let view = child(&app, &label)?;
+    if view.window().label() != caller.window().label() {
+        return Err("Browser belongs to another window".into());
+    }
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    view.with_webview(move |platform| {
+        let result =
+            wry::set_composition_wheel_handler(&platform.controller(), move |point, delta, pinch| {
+                let _ = app.emit_to(
+                    "main",
+                    "browser-trackpad-wheel",
+                    serde_json::json!({
+                        "label": label, "x": point.x, "y": point.y,
+                        "deltaX": delta.x, "deltaY": delta.y, "pinch": pinch,
+                    }),
+                );
+            });
+        let _ = tx.try_send(result.map_err(|e| e.to_string()));
+    })
+    .map_err(|e| e.to_string())?;
+    rx.recv().await.ok_or("Browser zoom setup callback closed")?
+}
+
+#[cfg(windows)]
+#[tauri::command]
 pub async fn browser_scene_layout(
     caller: Webview,
     app: AppHandle,
@@ -128,6 +170,18 @@ pub async fn browser_scene_layout(
         let view = child(&app, &layout.label)?;
         if view.window().label() != caller.window().label() {
             return Err("Browser belongs to another window".into());
+        }
+        let zoom = layout.zoom.unwrap_or(BrowserContentZoom {
+            x: 0.0,
+            y: 0.0,
+            scale: 1.0,
+        });
+        if ![zoom.x, zoom.y]
+            .iter()
+            .all(|v| v.is_finite() && v.abs() <= 2_000_000.0)
+            || !(1.0..=3.0).contains(&zoom.scale)
+        {
+            return Err("Invalid browser content zoom".into());
         }
         let scale = match &layout.update {
             BrowserSceneUpdate::Position {
@@ -160,30 +214,37 @@ pub async fn browser_scene_layout(
                 }
             }
         };
-        prepared.push((view, layout.update, scale));
+        let zoom_offset =
+            wry::dpi::PhysicalPosition::new((zoom.x * scale) as f32, (zoom.y * scale) as f32);
+        prepared.push((view, layout.update, scale, zoom_offset, zoom.scale));
     }
+    let Some((scene_view, ..)) = prepared.first() else {
+        return Ok(());
+    };
+    let scene_view = scene_view.clone();
     let (tx, mut rx) = tauri::async_runtime::channel(1);
-    let main = caller.clone();
     caller
         .run_on_main_thread(move || {
             // One UI task owns begin, every page update and the final Commit.
             // No executor/UI handshake can insert a render turn mid-frame.
             let result = scene_transaction::apply(
                 || {
-                    scene_controller(&main, |controller| {
+                    scene_controller(&scene_view, |controller| {
                         wry::begin_composition_scene(controller).map_err(|e| e.to_string())
                     })
                 },
                 prepared,
-                |(view, update, scale)| {
+                |(view, update, scale, zoom_offset, content_scale)| {
                     scene_controller(&view, move |controller| match update {
                         BrowserSceneUpdate::Position { position, .. } => {
-                            wry::set_composition_position(
+                            wry::set_composition_transform(
                                 controller,
                                 wry::dpi::PhysicalPosition::new(
                                     position.x * scale,
                                     position.y * scale,
                                 ),
+                                zoom_offset,
+                                content_scale,
                             )
                             .map_err(|e| e.to_string())
                         }
@@ -195,13 +256,15 @@ pub async fn browser_scene_layout(
                             layout.viewport.as_ref(),
                             &layout.overlays,
                             scale,
+                            zoom_offset,
+                            content_scale,
                             layout.interactive,
                             false,
                         ),
                     })
                 },
                 || {
-                    scene_controller(&main, |controller| {
+                    scene_controller(&scene_view, |controller| {
                         wry::end_composition_scene(controller).map_err(|e| e.to_string())
                     })
                 },
@@ -284,6 +347,8 @@ async fn apply_browser_layout(
                 viewport.as_ref(),
                 &overlays,
                 scale,
+                wry::dpi::PhysicalPosition::new(0.0, 0.0),
+                1.0,
                 interactive,
                 commit,
             );

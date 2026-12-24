@@ -1,9 +1,12 @@
 # TypeNap fonts
 
-Nunito Sans is used for Latin text, with M PLUS 1p for Japanese. Both use the actual 800 (ExtraBold) font face; synthetic bold is disabled in App.css.
+Nunito Sans is used for Latin text, with M PLUS 1p for Japanese. All UI text, including headings and emphasis, uses the actual 700 (Bold) font face through the shared `--font-weight-ui` property. Synthetic bold is disabled in App.css. Writing content and color emoji keep their own font settings.
 
-Downloaded from Google Fonts on 2026-09-30:
+The unused 800 (ExtraBold) assets were downloaded from Google Fonts on 2026-09-30:
 https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@800&family=Nunito+Sans:wght@800&display=swap
+
+The 700 (Bold) faces were downloaded from Google Fonts on 2026-12-22:
+https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@700&family=Nunito+Sans:wght@700&display=swap
 
 The font files are bundled locally, so runtime network access is not required. Each family is distributed under the accompanying SIL Open Font License.
 

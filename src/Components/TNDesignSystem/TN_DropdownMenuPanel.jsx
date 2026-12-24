@@ -96,7 +96,7 @@ export default function TN_DropdownMenuPanel({ items, search, title, emptyLabel,
       </div>
       {!items.length && <div role="status" className={styles.empty}>{emptyLabel ?? '候補がありません。'}</div>}
     </motion.div>
-    {activeItem?.submenu && !activeItem.disabled && <TN_FloatingLayer anchorRef={anchorRef} interactive placement="right" popupWidth={sizing.submenuWidth}>
+    {activeItem?.submenu && !activeItem.disabled && <TN_FloatingLayer anchorRef={anchorRef} interactive placement="right" popupWidth={sizing.submenuWidth} theme={theme}>
       <div id={submenuId}>
         <TN_DropdownMenuPanel {...activeItem.submenu} size={size} panelRef={submenuRef} theme={theme} owner={owner} onSelect={onSelect} side
           onBack={() => { anchorRef.current?.focus(); setActiveIndex(null); }} />

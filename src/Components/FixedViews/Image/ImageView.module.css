@@ -45,7 +45,7 @@
 .card:disabled { cursor: wait; }
 .selected .card { box-shadow: 0 0 0 3px var(--tn-accent), var(--tn-shadow); }
 .selected .thumbnail { position: relative; }
-.selected .thumbnail::after { content: ''; position: absolute; inset: 0; background: rgba(232, 137, 13, 0.12); pointer-events: none; }
+.selected .thumbnail::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--ui-accent) 12%, transparent); pointer-events: none; }
 .checkControl { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; opacity: 0; pointer-events: none; cursor: pointer; transition: opacity 0.16s ease; }
 .item:hover .checkControl, .item:focus-within .checkControl, .selectionMode .checkControl { opacity: 0.75; pointer-events: auto; }
 .item .checkControl:hover, .item .checkControl:focus-within, .item.selected .checkControl { opacity: 1; }

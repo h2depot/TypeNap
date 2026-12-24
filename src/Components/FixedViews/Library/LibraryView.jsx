@@ -289,7 +289,7 @@ export default function LibraryView() {
 
                             return (
                                 <div key={key}>
-                                    <div style={{ fontSize: '12px', opacity: 0.6, marginBottom: '4px' }}>{label}</div>
+                                    <div style={{ fontSize: '12px', color: 'var(--tn-subtext)', marginBottom: '4px' }}>{label}</div>
                                     <div style={{ fontSize: '14px', wordBreak: 'break-all', whiteSpace: 'pre-wrap' }}>{displayValue}</div>
                                 </div>
                             );
@@ -323,7 +323,6 @@ export default function LibraryView() {
                             fontSize: '14px',
                             fontWeight: 'var(--font-weight-ui)',
                             color: 'var(--tn-text)',
-                            opacity: 0.8
                         }}>
                             {t("library.rename.label")}
                         </label>

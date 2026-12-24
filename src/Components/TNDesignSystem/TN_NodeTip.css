@@ -18,6 +18,7 @@
 .TN-node-tip-layer--interactive[data-side='top']::before { left: 0; right: 0; top: 100%; height: 12px; }
 .TN-node-tip__actions { display: flex; flex-shrink: 0; justify-content: flex-end; }
 .TN-node-tip {
+  --node-tip-subtext: var(--ui-text-secondary-dark);
   box-sizing: border-box;
   min-height: 0;
   width: 100%;
@@ -25,8 +26,8 @@
   padding: 18px 20px;
   border: 1px solid rgba(212, 207, 191, .2);
   border-radius: 6px;
-  background: rgba(30, 30, 32, .8);
-  color: #d4cfbf;
+  background: rgba(30, 30, 32, .9);
+  color: var(--ui-text-primary-dark);
   box-shadow: 0 8px 28px #0003;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -34,6 +35,6 @@
   font-family: 'M PLUS 1p', sans-serif;
   overflow-wrap: anywhere;
 }
-.TN-node-tip[data-theme='light'] { background: rgba(250, 249, 245, .82); color: #232b69; border-color: rgba(35, 43, 105, .14); box-shadow: 0 8px 28px #232b691a; }
+.TN-node-tip[data-theme='light'] { --node-tip-subtext: var(--ui-text-secondary-light); background: rgba(250, 249, 245, .82); color: var(--ui-text-primary-light); border-color: rgba(35, 43, 105, .14); box-shadow: 0 8px 28px #232b691a; }
 .TN-node-tip__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.5; }
-.TN-node-tip__summary { margin: 8px 0 0; font-size: 12px; line-height: 1.8; opacity: .8; white-space: pre-wrap; }
+.TN-node-tip__summary { margin: 8px 0 0; font-size: 12px; line-height: 1.8; color: var(--node-tip-subtext); white-space: pre-wrap; }

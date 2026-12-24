@@ -78,8 +78,7 @@ export default function AddTabContent({ onComplete }) {
                 <label style={{
                     fontSize: '14px',
                     fontWeight: 'var(--font-weight-ui)',
-                    color: currentTheme === 'light' ? '#232b69' : '#D4CFBF',
-                    opacity: 0.8
+                    color: currentTheme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)',
                 }}>
                     {t("story.create.nameLabel")}
                 </label>
@@ -100,8 +99,7 @@ export default function AddTabContent({ onComplete }) {
                 <label style={{
                     fontSize: '14px',
                     fontWeight: 'var(--font-weight-ui)',
-                    color: currentTheme === 'light' ? '#232b69' : '#D4CFBF',
-                    opacity: 0.8
+                    color: currentTheme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)',
                 }}>
                     {t("story.cover.color")}
                 </label>
@@ -115,8 +113,7 @@ export default function AddTabContent({ onComplete }) {
                 <label style={{
                     fontSize: '14px',
                     fontWeight: 'var(--font-weight-ui)',
-                    color: currentTheme === 'light' ? '#232b69' : '#D4CFBF',
-                    opacity: 0.8
+                    color: currentTheme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)',
                 }}>
                     {t("background.chooseImage")}
                 </label>

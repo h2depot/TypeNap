@@ -159,7 +159,7 @@
     color: var(--tn-subtext);
     font: inherit;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: var(--font-weight-ui);
     line-height: 20px;
     text-align: left;
     cursor: pointer;
@@ -175,13 +175,14 @@
 }
 
 .overviewIconButton[aria-pressed='true'] {
-    background: var(--nav-selected-bg, #232B69);
-    color: #E5E5E5;
+    background: var(--tn-selection-bg);
+    color: var(--tn-text);
+    box-shadow: inset 0 0 0 1px var(--tn-selection-border);
 }
 
 :global([data-theme='dark']) .overviewIconButton[aria-pressed='true'] {
-    background: var(--nav-selected-bg, #D4CFBF);
-    color: #1A1A1A;
+    background: var(--tn-selection-bg);
+    color: var(--tn-text);
 }
 
 .contentsNavButton[aria-pressed='true'] {
@@ -207,7 +208,7 @@
 
 .synopsisHeading {
     font-size: 15px;
-    opacity: 0.8;
+    color: var(--tn-text);
     font-weight: var(--font-weight-ui);
     align-self: flex-start;
     text-align: left;
@@ -370,7 +371,7 @@
 .flowViewContent[data-loading='true'] { opacity: 0; }
 .flowViewError { margin: auto; padding: 24px; color: var(--tn-text); }
 
-.hideCoverText[aria-pressed="true"] { outline: 3px solid var(--tn-focus, #E8890D); outline-offset: 3px; }
+.hideCoverText[aria-pressed="true"] { outline: 3px solid var(--tn-focus); outline-offset: 3px; }
 
 .restoreLayout {
     display: flex;
@@ -386,7 +387,7 @@
 .createDialogActions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; flex-wrap: wrap; }
 .flowViewSectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 4px; width: 100%; padding: 0 6px 0 14px; box-sizing: border-box; color: var(--tn-subtext); font-size: 11px; }
 .flowViewSectionToggle { display: inline-flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 8px; min-height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-.flowViewSectionToggle:hover { color: #E8890D; }
+.flowViewSectionToggle:hover { color: var(--tn-text); }
 .flowViewSectionTriangle { flex-shrink: 0; width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; border-left: 6px solid currentColor; transform: rotate(0deg); transition: transform 150ms ease; }
 .flowViewSectionTriangle[data-expanded='true'] { transform: rotate(90deg); }
 .flowViewList, .flowViewCollapsedList { display: flex; flex-direction: column; gap: 12px; width: 100%; }

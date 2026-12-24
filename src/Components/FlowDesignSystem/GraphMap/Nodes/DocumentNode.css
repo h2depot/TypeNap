@@ -29,7 +29,7 @@
   inset: 0;
   z-index: 1;
   box-sizing: border-box;
-  border: 4px solid #e8890d;
+  border: 4px solid var(--ui-accent);
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
@@ -86,7 +86,7 @@
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  border: 4px solid #e8890d;
+  border: 4px solid var(--ui-accent);
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
@@ -120,7 +120,7 @@
   color: #000;
   font-family: 'Nunito Sans', 'M PLUS 1p', sans-serif;
   font-size: 8cqw;
-  font-weight: var(--font-weight-ui, 800);
+  font-weight: var(--font-weight-ui, 700);
   line-height: 1.4;
   text-overflow: ellipsis;
   overflow: hidden;

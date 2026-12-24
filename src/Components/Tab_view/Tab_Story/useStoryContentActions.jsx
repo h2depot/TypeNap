@@ -254,7 +254,6 @@ export default function useStoryContentActions({ story_name, workspace, isActive
                             fontSize: '14px',
                             fontWeight: 'var(--font-weight-ui)',
                             color: 'var(--tn-text)',
-                            opacity: 0.8
                         }}>
                             {t("story.files.renameLabel")}
                         </label>
@@ -318,7 +317,7 @@ export default function useStoryContentActions({ story_name, workspace, isActive
                 {backupHistory.length > 0 && (
                     <div className={styles.restoreLayout}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                            <span style={{ fontSize: '14px', opacity: 0.8, color: 'var(--tn-text)' }}>
+                            <span style={{ fontSize: '14px', color: 'var(--tn-text)' }}>
                                 {t("story.restore.generationLabel")}
                             </span>
                             <TN_Dropdown
@@ -329,7 +328,7 @@ export default function useStoryContentActions({ story_name, workspace, isActive
                             />
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                            <span style={{ fontSize: '14px', opacity: 0.8, color: 'var(--tn-text)' }}>
+                            <span style={{ fontSize: '14px', color: 'var(--tn-subtext)' }}>
                                 {t("story.restore.generation", { current: selectedGenerationPosition + 1, total: selectedGenerationEntries.length })}
                             </span>
                             <span style={{ fontSize: '14px', fontWeight: 'var(--font-weight-ui)', color: 'var(--tn-text)' }}>

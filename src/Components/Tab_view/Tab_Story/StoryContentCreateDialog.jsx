@@ -63,7 +63,7 @@ export default function StoryContentCreateDialog({ story_name, workspace, isOpen
     </div>}>
     <form id="new-content-form" onSubmit={create} className={styles.createDialogForm}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <label htmlFor="new-content-name" style={{ fontSize: '14px', fontWeight: 'var(--font-weight-ui)', color: 'var(--tn-text)', opacity: 0.8 }}>
+        <label htmlFor="new-content-name" style={{ fontSize: '14px', fontWeight: 'var(--font-weight-ui)', color: 'var(--tn-text)' }}>
           {t('story.contentTypes.nameLabel', { type: typeLabel })}
         </label>
         <TN_TextField id="new-content-name" value={name} onChange={event => setName(event.target.value)}

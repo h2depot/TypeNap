@@ -15,7 +15,7 @@ export default function GraphEdge({ id, sourceX, sourceY, targetX, targetY, sour
       <defs>
         <marker id={markerId} viewBox="0 0 24 24" refX="18" refY="11.5" markerWidth="36" markerHeight="36" markerUnits="userSpaceOnUse" orient="auto-start-reverse" overflow="visible">
           {/* SVG follows the path's endpoint tangent automatically; the start marker reverses it. */}
-          <path d="M17.2099 9.81878C18.2634 10.6987 18.2634 12.3013 17.2099 13.1812L9.68526 19.4665C7.95576 20.9111 5.39664 19.1897 6.12838 17.0739L7.81015 12.2113C7.96964 11.7501 7.96964 11.2498 7.81015 10.7887L6.12839 5.92605C5.39664 3.81028 7.95576 2.08889 9.68526 3.53352L17.2099 9.81878Z" fill={style?.stroke ?? 'var(--brand-accent)'} />
+          <path d="M17.2099 9.81878C18.2634 10.6987 18.2634 12.3013 17.2099 13.1812L9.68526 19.4665C7.95576 20.9111 5.39664 19.1897 6.12838 17.0739L7.81015 12.2113C7.96964 11.7501 7.96964 11.2498 7.81015 10.7887L6.12839 5.92605C5.39664 3.81028 7.95576 2.08889 9.68526 3.53352L17.2099 9.81878Z" fill={style?.stroke ?? 'var(--ui-accent)'} />
         </marker>
       </defs>
       <BaseEdge

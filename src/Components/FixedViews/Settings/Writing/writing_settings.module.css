@@ -42,7 +42,7 @@
     margin: 0;
     color: var(--tn-subtext);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: var(--font-weight-ui);
     line-height: 16px;
 }
 
@@ -66,7 +66,7 @@
 
 .editorOptions { display: grid; gap: 22px; }
 .editorOption { display: grid; justify-items: start; gap: 8px; min-width: 0; }
-.optionLabel { font-size: 12px; font-weight: 700; color: var(--tn-text); }
+.optionLabel { font-size: 12px; font-weight: var(--font-weight-ui); color: var(--tn-text); }
 .optionHint { font-size: 11px; line-height: 1.7; color: var(--tn-subtext); }
 .editorToggle { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 

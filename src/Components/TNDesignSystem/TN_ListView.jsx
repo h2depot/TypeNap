@@ -5,9 +5,9 @@ import './TN_ListView.css';
 import { RightGraterThan } from '../../assets/IconList';
 
 /**
- * TN_ListView - Minimal list with separators between rows.
+ * TN_ListView - Grouped rows, or a plain surface for content/column lists.
  */
-export const TN_ListView = ({ children, theme: themeOverride, width = '100%', maxWidth = '800px', gap = '0px', style, ...props }) => {
+export const TN_ListView = ({ children, theme: themeOverride, variant = 'boxed', width = '100%', maxWidth = '800px', gap = '0px', style, ...props }) => {
   const theme = useTNTheme(themeOverride);
   // React.Children を使用して、すべての子要素 (TN_ListItem) に theme を自動で伝搬させる
   const childrenWithTheme = React.Children.map(children, (child) => {
@@ -20,6 +20,7 @@ export const TN_ListView = ({ children, theme: themeOverride, width = '100%', ma
   return (
     <div data-tn-ui
       data-tn-list-view
+      data-variant={variant}
       data-theme={theme}
       style={{
         width: width,
@@ -44,9 +45,6 @@ export const TN_ListView = ({ children, theme: themeOverride, width = '100%', ma
 export const TN_ListItem = ({ icon, title, description, control, onClick, interactive = false, disabled = false, theme: themeOverride, ...props }) => {
   const theme = useTNTheme(themeOverride);
   const isClickable = !!onClick && !disabled;
-
-  const textColor = theme === 'light' ? '#232B69' : '#D4CFBF';
-  const subTextColor = theme === 'light' ? 'rgba(35, 43, 105, 0.65)' : 'rgba(212, 207, 191, 0.65)';
 
   return (
     <div data-tn-ui
@@ -102,24 +100,14 @@ export const TN_ListItem = ({ icon, title, description, control, onClick, intera
         )}
 
         {/* テキストスロット (タイトル & サブタイトル) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
+        <div data-tn-list-label>
           {title && (
-            <span data-tn-list-title style={{
-              fontSize: '15px',
-              fontWeight: 'var(--font-weight-ui, 800)',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}>
+            <span data-tn-list-title>
               {title}
             </span>
           )}
           {description && (
-            <span style={{
-              fontSize: '13px',
-              color: subTextColor,
-              lineHeight: 1.6,
-            }}>
+            <span data-tn-list-description>
               {description}
             </span>
           )}
@@ -146,7 +134,7 @@ export const TN_ListItem = ({ icon, title, description, control, onClick, intera
         {isClickable && (
           <div
             data-tn-list-chevron
-            style={{ color: textColor, display: 'flex', alignItems: 'center' }}
+            style={{ display: 'flex', alignItems: 'center' }}
           >
             <RightGraterThan size={18} />
           </div>

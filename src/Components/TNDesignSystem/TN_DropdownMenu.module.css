@@ -1,7 +1,7 @@
 .panel {
   --dropdown-bg: var(--light-base, #E5E5E5);
-  --dropdown-text: var(--brand-indigo, #232B69);
-  --dropdown-muted: #555A72;
+  --dropdown-text: var(--ui-text-primary-light);
+  --dropdown-muted: var(--ui-text-secondary-light);
   --dropdown-hover: rgba(35, 43, 105, 0.08);
   --dropdown-border: rgba(35, 43, 105, 0.14);
   position: absolute;
@@ -23,15 +23,15 @@
   color: var(--dropdown-text);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
   font-family: var(--font-family-ui, sans-serif);
-  font-weight: 400;
+  font-weight: var(--font-weight-ui);
   user-select: none;
   pointer-events: auto;
   -webkit-app-region: no-drag;
 }
 .panel[data-theme='dark'] {
   --dropdown-bg: var(--dark-base, #1A1A1A);
-  --dropdown-text: var(--brand-neutral, #D4CFBF);
-  --dropdown-muted: #B8B4A8;
+  --dropdown-text: var(--ui-text-primary-dark);
+  --dropdown-muted: var(--ui-text-secondary-dark);
   --dropdown-hover: rgba(212, 207, 191, 0.08);
   --dropdown-border: rgba(212, 207, 191, 0.14);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);

@@ -24,6 +24,8 @@ export function observeAppBackground(shell, measure) {
             const node = target.parentElement && !target.closest ? target.parentElement : target;
             if (node.closest?.('.app-frame-background')) return false;
             if (type === 'attributes' && attributeName === 'style' && node.matches?.('[data-tab-transition-veil]')) return false;
+            if (type === 'attributes' && attributeName === 'style' &&
+                node.matches?.('[data-content-zoom]') && !node.querySelector('[data-app-background]')) return false;
             if (node.matches?.('[data-tab-indicator]') && type === 'attributes' &&
                 ['style', 'hidden', 'data-ready', 'data-following'].includes(attributeName)) return false;
             return true;

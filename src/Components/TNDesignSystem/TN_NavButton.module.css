@@ -31,13 +31,9 @@
 }
 
 .button[data-selected='true'] .surface {
-  background: var(--nav-selected-bg, #232B69);
-  color: #E5E5E5;
-}
-
-:global([data-theme='dark']) .button[data-selected='true'] .surface {
-  background: var(--nav-selected-bg, #D4CFBF);
-  color: #1A1A1A;
+  background: var(--tn-selection-bg);
+  color: var(--tn-text);
+  box-shadow: inset 0 0 0 1px var(--tn-selection-border);
 }
 
 .button:disabled {

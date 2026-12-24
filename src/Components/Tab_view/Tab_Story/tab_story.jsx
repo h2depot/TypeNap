@@ -65,10 +65,6 @@ export default function Tab_Story({ story_name, tabId, isActive = true, isVisibl
             && (view.startsWith('content:') || view.startsWith('folder:'))) setView('root');
     }, [catalogReady, persistence.status, selectedNode, view]);
     useEffect(() => {
-        if (catalogReady && persistence.status === 'ready' && !persistence.blocked && nodes !== session.navigation)
-            dispatchSession({ type: 'navigation', nodes });
-    }, [nodes, session.navigation, catalogReady, persistence.status, persistence.blocked, dispatchSession]);
-    useEffect(() => {
         let active = true;
         setCatalogReady(false);
         getStoryInfo(story_name).then(info => { if (active) { updateStoryInfo(story_name, info); setCatalogReady(true); } }).catch(() => {});

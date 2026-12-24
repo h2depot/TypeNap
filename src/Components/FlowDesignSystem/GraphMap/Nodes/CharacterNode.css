@@ -6,7 +6,7 @@
   width: calc(100% * 300 / 311);
   height: calc(100% * 477.778 / 489);
   box-sizing: border-box;
-  border: 4px solid #e8890d;
+  border: 4px solid var(--ui-accent);
   border-radius: 2.935187% / 1.843023%;
   pointer-events: none;
   opacity: 0;

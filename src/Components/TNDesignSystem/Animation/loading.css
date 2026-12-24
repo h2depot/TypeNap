@@ -4,7 +4,7 @@
   z-index: 18;
   display: grid;
   place-items: center;
-  color: #d4cfbf;
+  color: var(--tn-text);
   pointer-events: none;
 }
 

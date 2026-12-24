@@ -72,7 +72,7 @@ const TN_URLField = ({
   };
 
   return (
-    <div data-tn-ui style={{ width: width, position: 'relative', boxSizing: 'border-box' }}>
+    <div data-tn-ui data-tn-text-field style={{ width: width, position: 'relative', boxSizing: 'border-box' }}>
       <motion.div
         animate={{
           y: 0,
@@ -132,7 +132,7 @@ const TN_URLField = ({
           }}
         >
           {icon && (
-            <div style={{ display: 'flex', alignItems: 'center', color: textColor, opacity: 0.7 }}>
+            <div style={{ display: 'flex', alignItems: 'center', color: textColor }}>
               {icon}
             </div>
           )}
@@ -158,7 +158,7 @@ const TN_URLField = ({
               border: 'none',
               background: 'transparent',
               outline: 'none',
-              color: (!isFocused && value) ? 'var(--tn-placeholder, rgba(128,128,128,0.6))' : textColor,
+              color: textColor,
               fontWeight: 'var(--font-weight-ui)',
               fontSize: '13px',
               lineHeight: '20px',
@@ -203,11 +203,10 @@ const TN_URLField = ({
                   flex: '0 0 18px',
                   width: '18px',
                   height: '18px',
-                  color: isBookmarked ? 'var(--tn-star-active, #f59e0b)' : textColor,
-                  opacity: isBookmarked ? 1 : isHovered ? 0.75 : 0.35,
+                  color: isBookmarked ? '#F5B700' : textColor,
+                  opacity: disabled || bookmarkDisabled ? 0.45 : 1,
                   outline: 'none',
                   transition: 'color 0.2s ease, opacity 0.2s ease',
-                  filter: isBookmarked ? 'drop-shadow(0 0 4px rgba(245, 158, 11, 0.45))' : 'none',
                 }}
                 aria-label={isBookmarked ? t("common.removeBookmark", "ブックマークを解除") : t("common.addBookmark", "ブックマークに追加")}
               >
@@ -222,16 +221,6 @@ const TN_URLField = ({
         </div>
       </motion.div>
 
-      <style>{`
-        .ghost-url-field-input::placeholder {
-          color: var(--tn-placeholder) !important;
-          opacity: 1;
-        }
-        .ghost-url-field-input:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-      `}</style>
     </div>
   );
 };

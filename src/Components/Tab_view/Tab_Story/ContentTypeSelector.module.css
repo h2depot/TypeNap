@@ -19,12 +19,12 @@
 .option:hover { transform: translateY(-2px); border-color: var(--tn-subtext); }
 .option:active { transform: translateY(0) scale(0.98); }
 .selected {
-    border-color: #E8890D;
-    background: rgba(232, 137, 13, 0.09);
-    box-shadow: 0 4px 14px rgba(232, 137, 13, 0.08), inset 0 0 0 1px rgba(232, 137, 13, 0.2);
+    border-color: var(--tn-selection-border);
+    background: var(--tn-selection-bg);
+    box-shadow: inset 0 0 0 1px var(--tn-selection-border);
     transform: translateY(-2px);
 }
-.selected:hover { border-color: #E8890D; }
+.selected:hover { border-color: var(--tn-selection-border); }
 .heading { display: flex; align-items: center; gap: 10px; width: 100%; }
 .icon {
     display: flex;
@@ -36,7 +36,7 @@
     background: var(--tn-hover-bg, rgba(128, 128, 128, 0.08));
     transition: color 240ms ease, background-color 240ms ease, transform 240ms ease;
 }
-.selected .icon { color: #E8890D; background: rgba(232, 137, 13, 0.13); transform: rotate(-4deg); }
+.selected .icon { color: var(--tn-text); background: var(--tn-hover-bg); }
 .title { font-size: 14px; font-weight: var(--font-weight-ui); }
 .indicator {
     display: flex;
@@ -47,8 +47,8 @@
     flex: 0 0 18px;
     margin-left: auto;
     border-radius: 50%;
-    color: #1a1a1a;
-    background: #E8890D;
+    color: var(--tn-on-emphasis);
+    background: var(--tn-text);
     opacity: 0;
     transform: scale(0.6);
     transition: opacity 200ms ease, transform 240ms ease;

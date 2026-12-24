@@ -49,6 +49,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(windows)] browser::browser_layout,
             #[cfg(windows)] browser::browser_scene_layout,
+            #[cfg(windows)] browser::browser_trackpad_zoom_install,
             #[cfg(windows)] context_menu::browser_context_menu_install,
             #[cfg(windows)] context_menu::browser_context_menu_finish,
             #[cfg(windows)] context_menu::browser_context_menu_uninstall,

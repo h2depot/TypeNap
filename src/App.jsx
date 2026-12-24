@@ -38,7 +38,7 @@ import {
   normalizeInitializationError,
 } from "./store/initializerInterface";
 
-import { normalizeBackgroundPath, backgroundShellColor, backgroundContentColor } from "./Constants/colors";
+import { normalizeBackgroundPath, backgroundContentColor } from "./Constants/colors";
 import { getAccentColor } from './Constants/accentColors';
 
 function App() {
@@ -147,11 +147,11 @@ function App() {
 
   useEffect(() => {
     const accent = getAccentColor(accentColor);
-    document.documentElement.style.setProperty('--brand-accent', accent.value);
-    document.documentElement.style.setProperty('--tn-accent-contrast', accent.foreground);
+    document.documentElement.style.setProperty('--ui-accent', accent.value);
+    document.documentElement.style.setProperty('--ui-accent-contrast', accent.foreground);
     return () => {
-      document.documentElement.style.removeProperty('--brand-accent');
-      document.documentElement.style.removeProperty('--tn-accent-contrast');
+      document.documentElement.style.removeProperty('--ui-accent');
+      document.documentElement.style.removeProperty('--ui-accent-contrast');
     };
   }, [accentColor]);
 
@@ -227,10 +227,9 @@ function App() {
             style={{
               width: '100%',
               height: '100vh',
-              backgroundColor: !usesNativeBrowser() && isBgColor ? backgroundShellColor(bgImagePath) : undefined,
-              '--app-shell-color': isBgColor ? backgroundShellColor(bgImagePath) : undefined,
+              '--app-content-color': isBgColor ? backgroundContentColor(bgImagePath) : 'var(--app-default-content)',
               '--app-bg-image': bgImagePath && !isBgColor ? `url("${convertFileSrc(bgImagePath)}")` : 'none',
-              '--app-workspace-bg': isBgColor ? backgroundContentColor(bgImagePath) : bgImagePath ? 'var(--app-glass-content)' : 'var(--app-default-content)',
+              '--app-workspace-bg': bgImagePath && !isBgColor ? 'var(--app-glass-content)' : 'var(--app-content-color)',
             }}
           >
             {usesNativeBrowser() && <AppFrameBackground imageUrl={bgImagePath && !isBgColor ? convertFileSrc(bgImagePath) : undefined} />}

@@ -36,7 +36,7 @@
     display: flex;
     align-items: center;
     gap: 2px;
-    background: var(--tn-option-bg);
+    background: var(--tn-bg);
     border-radius: 8px;
     padding: 3px 6px;
     border: 1px solid var(--tn-stroke);
@@ -96,7 +96,7 @@
     font-size: 12px;
     line-height: 16px;
     white-space: nowrap;
-    color: var(--tb-text);
+    color: var(--tn-text);
     background: transparent;
     cursor: pointer;
 }
@@ -111,8 +111,7 @@
 }
 
 .searchIcon {
-    color: var(--tb-text, #aaa);
-    opacity: 0.6;
+    color: var(--tn-text);
     margin-right: 4px;
 }
 
@@ -120,7 +119,7 @@
     background: transparent;
     border: none;
     outline: none;
-    color: var(--tb-text, #fff);
+    color: var(--tn-text);
     font-size: 12px;
     line-height: 20px;
     width: 112px;
@@ -130,13 +129,13 @@
 }
 
 .searchInput::placeholder {
-    color: var(--tb-placeholder, #aaa);
+    color: var(--tn-subtext);
+    opacity: 1;
 }
 
 .searchResultText {
     font-size: 12px;
-    color: var(--tb-text, #aaa);
-    opacity: 0.6;
+    color: var(--tn-subtext);
     margin: 0 4px;
     white-space: nowrap;
 }
@@ -144,21 +143,20 @@
 .icon_btn {
     background: none;
     border: none;
-    color: var(--tb-text, #aaa);
+    color: var(--tn-text);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 2px;
     border-radius: 50%;
-    opacity: 0.7;
     transition: background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
 }
 
 .icon_btn:hover {
     opacity: 1;
     background-color: rgba(255, 255, 255, 0.1);
-    color: var(--tb-text, #fff);
+    color: var(--tn-text);
 }
 
 .icon_btn:disabled {
@@ -168,15 +166,14 @@
 
 .icon_btn:disabled:hover {
     background-color: transparent;
-    color: var(--tb-text, #aaa);
+    color: var(--tn-text);
 }
 
 .charLength {
     margin-right: 16px;
     font-size: 13px;
     font-weight: var(--font-weight-ui);
-    color: var(--tb-text, #aaa);
-    opacity: 0.8;
+    color: var(--tn-subtext);
 }
 
 .pageCount {
@@ -191,7 +188,6 @@
     border-radius: 20px;
     font-size: 14px;
     font-weight: var(--font-weight-ui);
-    opacity: 0.9;
     background: transparent;
     border: 1px solid transparent;
     cursor: pointer;

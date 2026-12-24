@@ -1,16 +1,16 @@
-/* Google Fonts, weight 800. Bundled locally for offline desktop use. */
+/* Google Fonts, weight 700. Bundled locally for offline desktop use. */
 @font-face {
   font-family: 'M PLUS 1p';
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
   font-display: swap;
-  src: url(./MPLUS1p-ExtraBold.ttf) format('truetype');
+  src: url(./MPLUS1p-Bold.ttf) format('truetype');
 }
 @font-face {
   font-family: 'Nunito Sans';
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
   font-stretch: normal;
   font-display: swap;
-  src: url(./NunitoSans-ExtraBold.ttf) format('truetype');
+  src: url(./NunitoSans-Bold.ttf) format('truetype');
 }

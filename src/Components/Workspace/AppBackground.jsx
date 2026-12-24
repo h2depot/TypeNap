@@ -36,6 +36,7 @@ export function AppFrameBackground({ imageUrl }) {
         return observeAppBackground(shell, update);
     }, []);
     const { width = window.innerWidth, height = window.innerHeight, viewport = null, surfaces = [] } = geometry || {};
+    const framePath = shellFramePath(width, height, viewport);
     return <svg ref={ref} className="app-frame-background" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
         <defs>
             <filter id={`${id}-blur`} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
@@ -54,7 +55,8 @@ export function AppFrameBackground({ imageUrl }) {
             </pattern>
         </defs>
         {surfaces.map((rect, index) => <rect key={index} {...rect} fill={`url(#${id}-content)`} />)}
-        <path d={shellFramePath(width, height, viewport)} fill={`url(#${id}-paint)`} />
+        <path d={framePath} fill={`url(#${id}-paint)`} />
+        {imageUrl && <path d={framePath} className="app-frame-background__shade" />}
     </svg>;
 }
 

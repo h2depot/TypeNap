@@ -5,7 +5,7 @@ export function createSceneLayoutQueue(send, schedule = queueMicrotask) {
     const pending = new Map();
     const applied = new Map();
     const holds = new Set();
-    const shape = ({ label: _label, bounds: { x: _x, y: _y, ...size }, ...geometry }) => JSON.stringify({ size, ...geometry });
+    const shape = ({ label: _label, zoom: _zoom, bounds: { x: _x, y: _y, ...size }, ...geometry }) => JSON.stringify({ size, ...geometry });
     let scheduled = false, busy = false, successful = true;
     const isIdle = () => !holds.size && !busy && !scheduled && !pending.size;
     const requestFlush = () => {
@@ -19,7 +19,8 @@ export function createSceneLayoutQueue(send, schedule = queueMicrotask) {
         try {
             await send('browser_scene_layout', { layouts: batch.map(({ layout, cache }) => {
                 if (layout.bounds && cache.shape === shape(layout)) {
-                    return { label: layout.label, position: { x: layout.bounds.x, y: layout.bounds.y }, pixelRatio: layout.pixelRatio };
+                    return { label: layout.label, position: { x: layout.bounds.x, y: layout.bounds.y },
+                        pixelRatio: layout.pixelRatio, ...(layout.zoom && { zoom: layout.zoom }) };
                 }
                 return layout;
             }) });

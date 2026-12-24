@@ -5,6 +5,9 @@
 //! DirectComposition hosting for native child panes. The HWND owns input only;
 //! WebView2 contributes its visual tree through RootVisualTarget.
 use super::composition_scene::Scene;
+use super::composition_direct_manipulation::{DirectManipulation, ManipulationSample, DM_TIMER};
+use super::composition_pinch::PinchZoom;
+use super::composition_wheel_trace as wheel_trace;
 use super::*;
 use std::{
   cell::{Cell, RefCell},
@@ -12,9 +15,11 @@ use std::{
   rc::{Rc, Weak},
 };
 use windows::Win32::{Graphics::DirectComposition::*, UI::Input::KeyboardAndMouse::*};
+use windows::Win32::UI::Input::Pointer::GetPointerType;
 
 const SUBCLASS_ID: usize = 0x57434f4d;
 const WM_MOUSELEAVE: u32 = 0x02a3;
+type WheelHandler = Box<dyn Fn(PhysicalPosition<i32>, PhysicalPosition<i32>, bool)>;
 
 pub(super) struct CompositionHost {
   hwnd: HWND,
@@ -31,12 +36,16 @@ pub(super) struct State {
   pub viewport_clip: IDCompositionRectangleClip,
   clip: IDCompositionRectangleClip,
   content: IDCompositionVisual,
+  content_transform: IDCompositionScaleTransform,
   pub composition: ICoreWebView2CompositionController,
   pub controller: ICoreWebView2Controller,
   cursor_token: Option<i64>,
   pub layout: Cell<Option<CompositionLayout>>,
   overlays: RefCell<Vec<CompositionOverlay>>,
   hovering: Cell<bool>,
+  wheel_handler: RefCell<Option<WheelHandler>>,
+  pinch_zoom: Option<Rc<PinchZoom>>,
+  direct_manipulation: Option<DirectManipulation>,
 }
 
 thread_local! {
@@ -60,7 +69,7 @@ fn host_state(controller: &ICoreWebView2Controller) -> Result<(HWND, Rc<State>)>
 }
 
 /// Apply a layout to a composition child on its owning UI thread. The host is
-/// fixed to the viewport; translation and viewport clipping share one Commit.
+/// fixed to the viewport; the visual transform and clipping share one Commit.
 pub fn set_composition_layout(
   controller: &ICoreWebView2Controller,
   layout: CompositionLayout,
@@ -70,9 +79,11 @@ pub fn set_composition_layout(
   }
   let (hwnd, state) = host_state(controller)?;
   let previous = state.layout.get();
-  let translation_only = previous.is_some_and(|old| {
+  let transform_only = previous.is_some_and(|old| {
     CompositionLayout {
       content_offset: layout.content_offset,
+      zoom_offset: layout.zoom_offset,
+      content_scale: layout.content_scale,
       ..old
     } == layout
   });
@@ -89,7 +100,7 @@ pub fn set_composition_layout(
         .checked_add(layout.content_size.height as i32)
         .ok_or_else(|| windows::core::Error::from(E_INVALIDARG))?,
     };
-    let bounds_changed = if translation_only {
+    let bounds_changed = if transform_only {
       previous.is_none_or(|old| {
         old.content_size != layout.content_size
           || old.content_offset.x.round() != layout.content_offset.x.round()
@@ -119,7 +130,7 @@ pub fn set_composition_layout(
       )?;
       controller.NotifyParentWindowPositionChanged()?;
     }
-    if !translation_only {
+    if !transform_only {
       // This aliased ancestor must include every pixel touched by the soft
       // rounded viewport; otherwise it can discard that pixel's partial coverage.
       let [clip_left, clip_top, clip_right, clip_bottom] = layout.raster_clip_bounds();
@@ -139,10 +150,19 @@ pub fn set_composition_layout(
       state.layer.SetOffsetY2(layout.host_origin.y as f32)?;
       state.scene.invalidate_clip();
     }
-    state.content.SetOffsetX2(layout.content_offset.x)?;
-    state.content.SetOffsetY2(layout.content_offset.y)?;
+    if previous.is_none_or(|old| old.content_scale != layout.content_scale) {
+      state.content_transform.SetScaleX2(layout.content_scale)?;
+      state.content_transform.SetScaleY2(layout.content_scale)?;
+    }
+    // DirectComposition applies the visual's offset before its transform.
+    let origin = layout.visual_origin();
+    state.content.SetOffsetX2(origin.x / layout.content_scale)?;
+    state.content.SetOffsetY2(origin.y / layout.content_scale)?;
   }
   state.layout.set(Some(layout));
+  if let Some(dm) = &state.direct_manipulation {
+    dm.resize(layout.host_size.width, layout.host_size.height)?;
+  }
   unsafe {
     // The visual can leave a stationary pointer while the HWND stays fixed.
     let mut point = POINT::default();
@@ -156,11 +176,13 @@ pub fn set_composition_layout(
   Ok(())
 }
 
-/// Translate an initialized page without touching size, clips or overlays.
+/// Transform an initialized page without changing its layout size or clips.
 /// The position is in parent-client physical pixels, as in CompositionLayout.
-pub fn set_composition_position(
+pub fn set_composition_transform(
   controller: &ICoreWebView2Controller,
   position: PhysicalPosition<f64>,
+  zoom_offset: PhysicalPosition<f32>,
+  content_scale: f32,
 ) -> Result<()> {
   let (_, state) = host_state(controller)?;
   let mut layout = state
@@ -171,7 +193,24 @@ pub fn set_composition_position(
     (position.x - layout.host_origin.x as f64) as f32,
     (position.y - layout.host_origin.y as f64) as f32,
   );
+  layout.zoom_offset = zoom_offset;
+  layout.content_scale = content_scale;
   set_composition_layout(controller, layout)
+}
+
+pub fn set_composition_wheel_handler(
+  controller: &ICoreWebView2Controller,
+  handler: impl Fn(PhysicalPosition<i32>, PhysicalPosition<i32>, bool) + 'static,
+) -> Result<()> {
+  let (_, state) = host_state(controller)?;
+  unsafe {
+    let settings = controller.CoreWebView2()?.Settings()?;
+    if let Ok(settings) = settings.cast::<ICoreWebView2Settings5>() {
+      settings.SetIsPinchZoomEnabled(false)?;
+    }
+  }
+  state.wheel_handler.replace(Some(Box::new(handler)));
+  Ok(())
 }
 
 pub fn set_composition_overlays(
@@ -182,6 +221,10 @@ pub fn set_composition_overlays(
   let (_, state) = host_state(controller)?;
   state.overlays.replace(overlays);
   if state.interactive.replace(interactive) != interactive {
+    if !interactive {
+      if let Some(dm) = &state.direct_manipulation { dm.cancel(); }
+      if let Some(zoom) = &state.pinch_zoom { zoom.cancel_pending(); }
+    }
     state.scene.invalidate_clip();
   }
   Ok(())
@@ -220,7 +263,7 @@ pub(super) fn resize_parent(
 }
 
 /// Convert a WebView-local physical point (for example a context-menu anchor)
-/// into host-client coordinates using the same translation as the visual.
+/// into host-client coordinates using the same transform as the visual.
 pub fn webview_to_host_point(
   controller: &ICoreWebView2Controller,
   point: PhysicalPosition<i32>,
@@ -267,6 +310,7 @@ impl State {
 
 impl Drop for State {
   fn drop(&mut self) {
+    if let Some(dm) = &self.direct_manipulation { dm.close(); }
     // Also closes a controller when visual-tree construction fails midway.
     unsafe {
       self.scene.detach(self);
@@ -318,8 +362,15 @@ impl CompositionHost {
       layer.AddVisual(&rounded, false, None)?;
       let content = scene.device.CreateVisual()?;
       content.SetBorderMode(DCOMPOSITION_BORDER_MODE_HARD)?;
+      let content_transform = scene.device.CreateScaleTransform()?;
+      content.SetTransform(&content_transform)?;
       rounded.AddVisual(&content, false, None)?;
       composition.SetRootVisualTarget(&content)?;
+      let pinch_zoom = if cfg!(feature = "composition-scene") && !is_main {
+        Some(PinchZoom::new(&controller)?)
+      } else {
+        None
+      };
       let mut state = Rc::new(State {
         scene,
         hwnd,
@@ -330,12 +381,18 @@ impl CompositionHost {
         clip,
         viewport_clip,
         content,
+        content_transform,
         composition,
         controller,
         cursor_token: None,
         layout: Cell::new(None),
         overlays: RefCell::new(Vec::new()),
         hovering: Cell::new(false),
+        wheel_handler: RefCell::new(None),
+        pinch_zoom,
+        direct_manipulation: if cfg!(feature = "composition-scene") && !is_main {
+          Some(DirectManipulation::new(hwnd)?)
+        } else { None },
       });
       let mut token = 0;
       let cursor_scene = Rc::downgrade(&state.scene);
@@ -390,6 +447,8 @@ impl CompositionHost {
   pub fn set_visible(&self, visible: bool) -> Result<()> {
     self.state.visible.set(visible);
     if !visible {
+      if let Some(dm) = &self.state.direct_manipulation { dm.cancel(); }
+      if let Some(zoom) = &self.state.pinch_zoom { zoom.cancel_pending(); }
       unsafe {
         let _ = self.state.leave();
       }
@@ -404,6 +463,8 @@ impl CompositionHost {
 
 impl Drop for CompositionHost {
   fn drop(&mut self) {
+    if let Some(dm) = &self.state.direct_manipulation { dm.close(); }
+    if let Some(zoom) = &self.state.pinch_zoom { zoom.close(); }
     unsafe {
       let _ = RemoveWindowSubclass(self.hwnd, Some(input_proc), SUBCLASS_ID);
       let _ = HOSTS.try_with(|hosts| hosts.borrow_mut().remove(&(self.hwnd.0 as isize)));
@@ -424,6 +485,41 @@ unsafe extern "system" fn input_proc(
   let pointer = data as *const State;
   Rc::increment_strong_count(pointer);
   let source = Rc::from_raw(pointer);
+  let wheel_trace_id = if matches!(msg, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
+    wheel_trace::raw(hwnd.0 as usize, msg, wparam.0, GetMessageTime())
+  } else { 0 };
+  if msg == WM_TIMER && wparam.0 == DM_TIMER {
+    if let (Some(dm), Some(zoom)) = (&source.direct_manipulation, &source.pinch_zoom) {
+      match dm.tick(zoom.generation()) {
+        Ok(Some(ManipulationSample::Pinch(point, scale, id))) => zoom.scale(point, scale, id),
+        Ok(Some(ManipulationSample::Scroll(point, delta, id))) => zoom.scroll(point, delta, id),
+        Ok(None) => {},
+        Err(error) => {
+          wheel_trace::direct("dm_error", format_args!("stage=update error={error}"));
+          eprintln!("Direct Manipulation update failed: {error}"); dm.cancel();
+        }
+      }
+    }
+    return LRESULT(0);
+  }
+  if msg == DM_POINTERHITTEST {
+    wheel_trace::direct("dm_hittest", format_args!("hwnd={:#x} pointer={} visible={} interactive={}",
+      hwnd.0 as usize, wparam.0 & 0xffff, source.visible.get(), source.interactive.get()));
+    if let (Some(dm), Some(zoom), Some(layout)) = (&source.direct_manipulation, &source.pinch_zoom, source.layout.get()) {
+      let id = (wparam.0 & 0xffff) as u32;
+      let mut kind = PT_POINTER;
+      let mut point = POINT::default();
+      if GetPointerType(id, &mut kind).is_ok() && kind == PT_TOUCHPAD
+        && GetCursorPos(&mut point).is_ok() && ScreenToClient(source.scene.hwnd, &mut point).as_bool()
+        && source.hit(PhysicalPosition::new(point.x, point.y)) {
+        let anchor = layout.webview_point(PhysicalPosition::new(point.x - layout.host_origin.x, point.y - layout.host_origin.y));
+        if let Err(error) = dm.contact(id, anchor, zoom.generation()) {
+          eprintln!("Direct Manipulation contact failed: {error}"); dm.cancel();
+        }
+        return LRESULT(0);
+      }
+    }
+  }
   if msg == WM_SETFOCUS {
     let _ = source
       .controller
@@ -431,6 +527,18 @@ unsafe extern "system" fn input_proc(
     return LRESULT(0);
   }
   if msg == WM_NCHITTEST {
+    if cfg!(feature = "composition-scene") && !source.is_main {
+      let mut point = POINT {
+        x: lparam.0 as i16 as i32,
+        y: (lparam.0 >> 16) as i16 as i32,
+      };
+      // Let Windows route input to the shell outside the interactive page.
+      if ScreenToClient(source.scene.hwnd, &mut point).as_bool()
+        && !source.hit(PhysicalPosition::new(point.x, point.y))
+      {
+        return LRESULT(HTTRANSPARENT as isize);
+      }
+    }
     return LRESULT(HTCLIENT as isize);
   }
   if msg == WM_MOUSELEAVE {
@@ -479,8 +587,35 @@ unsafe extern "system" fn input_proc(
     }
     let _ = ScreenToClient(source.scene.hwnd, &mut point);
     let Some(target) = source.scene.hit(PhysicalPosition::new(point.x, point.y)) else {
+      wheel_trace::event(wheel_trace_id, "route_drop", format_args!("reason=no_interactive_target"));
       return LRESULT(0);
     };
+    let keys = (wparam.0 & 0xffff) as i32;
+    if msg == WM_MOUSEWHEEL && keys & COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_CONTROL.0 != 0
+      && target.direct_manipulation.is_some() {
+      wheel_trace::event(wheel_trace_id, "route_suppressed", format_args!("reason=direct_manipulation_is_pinch_source"));
+      return LRESULT(0);
+    }
+    if matches!(msg, WM_MOUSEWHEEL | WM_MOUSEHWHEEL) {
+      let pinch = msg == WM_MOUSEWHEEL && keys & COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_CONTROL.0 != 0;
+      let zoomed = target.layout.get().is_some_and(|layout| layout.content_scale > 1.0);
+      if let Some(handler) = target.wheel_handler.borrow().as_ref().filter(|_| pinch || zoomed) {
+        wheel_trace::event(wheel_trace_id, "route_legacy", format_args!("pinch={pinch} zoomed={zoomed}"));
+        // Preserve sub-detent Win32 deltas and use the DOM direction on both axes.
+        let delta = i32::from((wparam.0 >> 16) as i16);
+        let delta = if msg == WM_MOUSEHWHEEL {
+          PhysicalPosition::new(delta, 0)
+        } else {
+          PhysicalPosition::new(0, -delta)
+        };
+        handler(
+          PhysicalPosition::new(point.x, point.y),
+          delta,
+          pinch,
+        );
+        return LRESULT(0);
+      }
+    }
     if msg == WM_MOUSEMOVE {
       let previous = source.scene.hover.replace(Rc::downgrade(&target)).upgrade();
       if let Some(previous) = previous.filter(|old| !Rc::ptr_eq(old, &target)) {
@@ -510,7 +645,6 @@ unsafe extern "system" fn input_proc(
       let _ = SetFocus(Some(target.hwnd));
       SetCapture(hwnd);
     }
-    let keys = (wparam.0 & 0xffff) as i32;
     if matches!(
       msg,
       WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP | WM_XBUTTONUP
@@ -535,6 +669,7 @@ unsafe extern "system" fn input_proc(
     } else {
       0
     };
+    wheel_trace::event(wheel_trace_id, "route_webview2", format_args!("mouse_data={mouse_data}"));
     let _ = target.composition.SendMouseInput(
       COREWEBVIEW2_MOUSE_EVENT_KIND(msg as i32),
       COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS(keys),

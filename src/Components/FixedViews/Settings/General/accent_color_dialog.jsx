@@ -14,7 +14,8 @@ function AccentColorPicker({ onClose }) {
     const accent = getAccentColor(selectedColor);
 
     return (
-        <div className={styles.content} style={{ '--brand-accent': accent.value, '--tn-accent': accent.value, '--tn-focus': accent.value, '--tn-accent-contrast': accent.foreground }}>
+        <div className={styles.content} data-accent-scope
+            style={{ '--ui-accent': accent.value, '--ui-accent-contrast': accent.foreground }}>
             <p className={styles.description}>{t('settings.accentColor.description')}</p>
             <fieldset className={styles.picker}>
                 <legend>{t('settings.accentColor.choose')}</legend>

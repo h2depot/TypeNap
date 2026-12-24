@@ -6,10 +6,10 @@
     --TN_card-spine: linear-gradient(to right, #0004, #0001 60%, #ffffff08 85%, #0002);
     --TN_card-edge-bg: rgba(0, 0, 0, 0.2);
     --TN_card-edge-border: 1px solid rgba(255, 255, 255, 0.04);
-    --TN_text: #D4CFBF;
-    --TN_subtext: #a6a397;
+    --TN_text: var(--ui-text-primary-dark);
+    --TN_subtext: var(--ui-text-secondary-dark);
     --TN_card-title-shadow: 0 0 1px rgba(255, 255, 255, 0.1);
-    --TN_hover-highlight: var(--tn-accent);
+    --TN_hover-highlight: var(--TN_text);
     --TN_hover-bg: rgba(255, 255, 255, 0.08);
 }
 
@@ -21,10 +21,10 @@
     --TN_card-spine: linear-gradient(to right, #00000014, #00000005 60%, #ffffff40 85%, #0000000f);
     --TN_card-edge-bg: rgba(0, 0, 0, 0.04);
     --TN_card-edge-border: 1px solid rgba(255, 255, 255, 0.2);
-    --TN_text: #232b69;
-    --TN_subtext: #626681;
+    --TN_text: var(--ui-text-primary-light);
+    --TN_subtext: var(--ui-text-secondary-light);
     --TN_card-title-shadow: 0 0 1px rgba(0, 0, 0, 0.05);
-    --TN_hover-highlight: var(--tn-accent);
+    --TN_hover-highlight: var(--TN_text);
     --TN_hover-bg: rgba(35, 43, 105, 0.06);
 }
 
@@ -91,7 +91,7 @@
 }
 
 .TN_book-preview-with-title .TN_book-cover-button:is(:hover, :focus-visible) .TN_book-preview-title {
-    color: var(--TN_accent);
+    color: var(--TN_text);
 }
 
 .TN_book-preview-with-title .TN_book-cover-button:hover .TN_book-cover {
@@ -170,7 +170,7 @@
     top: 60px;
     font-size: 16px;
     line-height: 1.3;
-    font-weight: var(--font-weight-ui, 800);
+    font-weight: var(--font-weight-ui, 700);
     letter-spacing: -0.01em;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -187,7 +187,7 @@
 }
 
 .TN_book-item:hover .TN_book-cover {
-    outline-color: var(--TN_accent, #E8890D);
+    outline-color: var(--TN_accent);
 }
 
 .TN_book-item:active:not(:has(.TN_book-meta-more:active)) .TN_book-cover {
@@ -216,7 +216,7 @@
 
 .TN_book-meta-title {
     font-size: 13px;
-    font-weight: var(--font-weight-ui, 800);
+    font-weight: var(--font-weight-ui, 700);
     letter-spacing: -0.01em;
     white-space: nowrap;
     overflow: hidden;
@@ -231,7 +231,7 @@
 
 .TN_book-meta-sub {
     font-size: 10px;
-    font-weight: var(--font-weight-ui, 800);
+    font-weight: var(--font-weight-ui, 700);
     letter-spacing: 0.02em;
     transition: color 0.3s ease;
     color: var(--TN_subtext);
@@ -248,7 +248,7 @@
     border-radius: 6px;
     cursor: pointer;
     transition: all 0.3s ease;
-    color: var(--TN_subtext);
+    color: var(--TN_text);
 }
 
 .TN_book-meta-more:hover {
@@ -258,5 +258,5 @@
 
 .TN_book-item[data-tn-theme='light'] .TN_book-meta-more:hover {
     color: var(--TN_text);
-    background: color-mix(in srgb, var(--brand-accent) 18%, transparent);
+    background: var(--TN_hover-bg);
 }

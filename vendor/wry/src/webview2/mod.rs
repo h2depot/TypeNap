@@ -3,12 +3,16 @@
 // SPDX-License-Identifier: MIT
 
 mod composition;
+mod composition_direct_manipulation;
 mod composition_layout;
+mod composition_pinch;
 mod composition_scene;
+mod composition_wheel_trace;
 mod drag_drop;
 pub use composition::{
   begin_composition_scene, commit_composition_scene, end_composition_scene, set_composition_layout,
-  set_composition_overlays, set_composition_position, webview_to_host_point,
+  set_composition_overlays, set_composition_transform, set_composition_wheel_handler,
+  webview_to_host_point,
 };
 pub use composition_layout::{CompositionLayout, CompositionOverlay};
 mod util;
@@ -126,7 +130,10 @@ impl InnerWebView {
   ) -> Result<Self> {
     let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
 
-    let hwnd = Self::create_container_hwnd(parent, &attributes, is_child)?;
+    // Tauri builds main as a child HWND too. Keep its standard WebView2 controller.
+    let native_shell = cfg!(feature = "composition-scene") && attributes.id == Some("main");
+    let use_composition = !native_shell && (is_child || cfg!(feature = "composition-scene"));
+    let hwnd = Self::create_container_hwnd(parent, &attributes, is_child, use_composition)?;
 
     let drop_handler = attributes.drag_drop_handler.take();
     let bounds = attributes.bounds;
@@ -135,9 +142,11 @@ impl InnerWebView {
       .id
       .map(|id| id.to_string())
       .unwrap_or_else(|| (hwnd.0 as isize).to_string());
-    // Tauri's unstable multi-WebView runtime builds even `main` as WindowChild.
-    // Composition roles must follow the application label, not HWND ownership.
-    let is_shell = !is_child || (cfg!(feature = "composition-scene") && id == "main");
+    let is_shell = !is_child || native_shell;
+    if is_shell && cfg!(feature = "composition-scene") {
+      // Transparent portions of the shell reveal the native pages below it.
+      attributes.transparent = true;
+    }
 
     let background_color = if attributes.transparent {
       Some((0, 0, 0, 0))
@@ -150,7 +159,7 @@ impl InnerWebView {
     } else {
       Self::create_environment(&attributes, pl_attrs.clone())?
     };
-    let composition = if is_child || cfg!(feature = "composition-scene") {
+    let composition = if use_composition {
       match composition::CompositionHost::new(
         parent,
         hwnd,
@@ -173,10 +182,6 @@ impl InnerWebView {
     } else {
       Self::create_controller(hwnd, &env, attributes.incognito, background_color)?
     };
-    if is_shell && cfg!(feature = "composition-scene") {
-      // The shell's transparent DOM holes reveal page visuals in the same scene.
-      attributes.transparent = true;
-    }
     let webview = Self::init_webview(
       parent,
       hwnd,
@@ -224,6 +229,7 @@ impl InnerWebView {
     parent: HWND,
     attributes: &WebViewAttributes,
     is_child: bool,
+    use_composition: bool,
   ) -> Result<HWND> {
     unsafe extern "system" fn default_window_proc(
       hwnd: HWND,
@@ -293,7 +299,7 @@ impl InnerWebView {
       CreateWindowExW(
         // Composition supplies the pixels; an HWND redirection bitmap would
         // leave another moving/cached surface underneath the visual tree.
-        if is_child || cfg!(feature = "composition-scene") {
+        if use_composition {
           WS_EX_NOREDIRECTIONBITMAP
         } else {
           WINDOW_EX_STYLE::default()

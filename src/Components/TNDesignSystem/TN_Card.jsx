@@ -4,10 +4,10 @@ import { motion } from 'framer-motion';
 
 const TN_Card = ({ children, title, theme: themeOverride, style = {} }) => {
   const theme = useTNTheme(themeOverride);
-  const accentColor = 'var(--tn-accent, #E8890D)';
+  const accentColor = 'var(--tn-accent)';
 
   return (
-    <motion.div data-tn-ui
+    <motion.div data-tn-ui data-theme={theme}
       initial="initial"
       animate="animate"
       whileHover="hover"
@@ -28,7 +28,7 @@ const TN_Card = ({ children, title, theme: themeOverride, style = {} }) => {
         boxShadow: theme === 'light'
           ? '0 8px 32px 0 rgba(31, 38, 135, 0.15)'
           : '0 8px 32px 0 rgba(31, 38, 135, 0.15)',
-        color: theme === 'light' ? '#232b69' : '#D4CFBF',
+        color: theme === 'light' ? 'var(--ui-text-primary-light)' : 'var(--ui-text-primary-dark)',
         maxWidth: '300px',
         margin: '16px',
         display: 'flex',
@@ -60,8 +60,8 @@ const TN_Card = ({ children, title, theme: themeOverride, style = {} }) => {
       />
 
       <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        {title && <h3 style={{ margin: 0, fontSize: '20px', color: theme === 'light' ? '#232b69' : 'var(--tn-accent, #E8890D)' }}>{title}</h3>}
-        <div style={{ fontSize: '15px', lineHeight: '1.6', opacity: 0.9 }}>
+        {title && <h3 style={{ margin: 0, fontSize: '20px', color: 'inherit' }}>{title}</h3>}
+        <div style={{ fontSize: '15px', lineHeight: '1.6' }}>
           {children}
         </div>
       </div>

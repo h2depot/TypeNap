@@ -163,7 +163,7 @@ const NomalContextMenu = ({ renderSubmenu = props => <TabLauncher {...props} /> 
                                 >
                                     {Icon && <Icon size={16} style={{ flexShrink: 0 }} aria-hidden="true" />}
                                     {item.checked && <span aria-hidden="true">✓</span>}{item.label}
-                                    {item.shortcut && <span style={{ marginLeft: "auto", opacity: 0.65 }}>{item.shortcut}</span>}
+                                    {item.shortcut && <span style={{ marginLeft: "auto", color: "var(--tn-subtext)" }}>{item.shortcut}</span>}
                                     {item.submenu && <RightArrow size={16} style={{ marginLeft: "auto" }} aria-hidden="true" />}
                                 </button>
                             );

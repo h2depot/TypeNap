@@ -54,7 +54,7 @@ const TN_ImageOption = memo(function TN_ImageOption({
               inset: 0,
               borderRadius: "8px",
               padding: "2px",
-              background: "var(--brand-accent)",
+              background: "var(--tn-accent)",
               WebkitMask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
               WebkitMaskComposite: "xor",
               maskComposite: "exclude",

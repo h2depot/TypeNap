@@ -2,6 +2,7 @@
 .app-frame-background { position: absolute; inset: 0; z-index: -1; }
 .app-frame-background__base { fill: var(--app-shell-color, var(--app-default-shell)); }
 .app-frame-background__glass { fill: var(--app-glass-shell); }
+.app-frame-background__shade { fill: var(--app-shell-shade); }
 .app-frame-background__content { fill: var(--app-workspace-bg, var(--tb-container-bg)); }
 .app-surface { display: none; position: absolute; inset: 0; }
 [data-native-shell] .app-surface { display: block; }

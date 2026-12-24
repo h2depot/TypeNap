@@ -14,7 +14,7 @@
     color: rgb(53 49 43 / 55%);
     font-family: var(--font-family-ui);
     font-size: min(12px, calc(.5 * var(--line-step)));
-    font-weight: 400;
+    font-weight: var(--font-weight-ui);
     font-variant-numeric: tabular-nums;
     line-height: 1;
     writing-mode: horizontal-tb;

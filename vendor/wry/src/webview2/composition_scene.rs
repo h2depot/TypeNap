@@ -42,7 +42,8 @@ impl Scene {
     }
     let scene = unsafe {
       let device: IDCompositionDevice = DCompositionCreateDevice2(None)?;
-      let target = device.CreateTargetForHwnd(hwnd, true)?;
+      // The standard shell WebView is a child HWND above the page visuals.
+      let target = device.CreateTargetForHwnd(hwnd, !cfg!(feature = "composition-scene"))?;
       let root = device.CreateVisual()?;
       let clip = device.CreateRectangleClip()?;
       root.SetClip(&clip)?;

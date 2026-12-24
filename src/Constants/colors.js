@@ -8,7 +8,8 @@ export const SOLID_PALETTE_COLORS = [
     "#232B69",
 ];
 
-// Backgrounds have paired opaque shell/content colours; covers keep their palette.
+// Backgrounds tint an opaque content surface; shell and selected tab derive
+// from that surface in App.css. Covers keep their original palette.
 export const BACKGROUND_PALETTE_COLORS = [
     "var(--theme-red)", "var(--theme-green)", "var(--theme-blue)",
 ];
@@ -29,9 +30,9 @@ export function normalizeBackgroundPath(path = "") {
 }
 
 export function backgroundShellColor(path) {
-    return `color-mix(in srgb, ${path} var(--app-color-shell-weight), var(--app-color-mix))`;
+    return `color-mix(in srgb, ${backgroundContentColor(path)} var(--app-shell-content-weight), black)`;
 }
 
 export function backgroundContentColor(path) {
-    return `color-mix(in srgb, ${path} var(--app-color-content-weight), var(--app-color-mix))`;
+    return `color-mix(in srgb, ${path} var(--app-color-content-weight), var(--app-content-base))`;
 }

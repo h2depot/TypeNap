@@ -33,7 +33,7 @@ const TN_DropdownMenu = ({ trigger, items = [], theme: themeOverride, placement 
     };
   }, [isOpen, owner]);
 
-  return <div data-tn-ui ref={menuRef} style={{ position: 'relative', display: 'inline-flex', zIndex: isOpen ? 50 : undefined }}>
+  return <div data-tn-ui data-theme={theme} ref={menuRef} style={{ position: 'relative', display: 'inline-flex', zIndex: isOpen ? 50 : undefined }}>
     {trigger && <div onClick={event => { event.stopPropagation(); setIsOpen(open => !open); }}
       onKeyDown={event => {
         if (event.key === 'ArrowDown' && !event.target.closest('[disabled]')) {
@@ -44,7 +44,7 @@ const TN_DropdownMenu = ({ trigger, items = [], theme: themeOverride, placement 
       {isValidElement(trigger) ? cloneElement(trigger, { 'aria-haspopup': 'menu', 'aria-expanded': isOpen }) : trigger}
     </div>}
     <AnimatePresence>
-      {isOpen && <TN_FloatingLayer anchorRef={menuRef} interactive placement={placement}>
+      {isOpen && <TN_FloatingLayer anchorRef={menuRef} interactive placement={placement} theme={theme}>
         <TN_DropdownMenuPanel items={items} theme={theme} owner={owner} panelRef={popupRef} size={size}
           onSelect={(item, event) => { item.onClick?.(event); setIsOpen(false); focusTrigger(); }} />
       </TN_FloatingLayer>}

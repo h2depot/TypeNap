@@ -28,7 +28,7 @@ function TreeRow({ node, views, selected, expanded, onToggle, onOpen, onMenu, di
       onClick={() => onToggle(node.id)}><RightGraterThan size={13} style={{ transform: expanded ? 'rotate(90deg)' : undefined }} /></button>
       : <span className={styles.chevronSpace} />}
     <motion.button type="button" {...attributes} {...listeners} role="button" aria-label={name}
-      className={styles.open} whileHover={{ x: 2 }} whileTap={{ scale: 0.98 }}
+      className={styles.open}
       onPointerDownCapture={() => { suppressClickUntil.current = 0 }}
       onKeyDownCapture={event => { if (!isDragging && [' ', 'Enter'].includes(event.key)) suppressClickUntil.current = 0 }}
       onClick={() => { if (Date.now() < suppressClickUntil.current) { suppressClickUntil.current = 0; return } onOpen(node) }}>

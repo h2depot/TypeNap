@@ -9,10 +9,10 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
   /* color settings for light/dark theme */
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = 'var(--tn-text)';
 
   /* accent color for checked state */
-  const accentColor = '#85916D';
+  const accentColor = 'var(--tn-selection-bg)';
 
   // Checkbox box size
   const boxSize = size === 'small' ? '20px' : size === 'large' ? '28px' : '24px';
@@ -38,7 +38,7 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
   };
 
   return (
-    <div data-tn-ui
+    <div data-tn-ui data-theme={theme}
       role="checkbox"
       aria-checked={checked}
       aria-disabled={disabled}
@@ -122,7 +122,7 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
                     display: 'flex',
                     justifyContent: 'center',
                     alignItems: 'center',
-                    color: '#232b69', // Dark marker on the checked fill
+                    color: textColor,
                   }}
                 >
                   <Check size={checkIconSize} />
@@ -139,7 +139,7 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
           style={{
             color: textColor,
             fontSize: labelFontSize,
-            fontWeight: 'var(--font-weight-ui, 800)',
+            fontWeight: 'var(--font-weight-ui, 700)',
             transition: 'color 0.25s ease',
           }}
         >

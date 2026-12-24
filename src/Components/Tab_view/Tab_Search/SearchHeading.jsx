@@ -18,7 +18,7 @@ export default function SearchHeading() {
     return (
         <h1 className={styles.searchHeading} style={{
             width: `${width * 1.5}px`,
-            color: theme === 'dark' ? '#D4CFBF' : '#232B69',
+            color: theme === 'dark' ? 'var(--ui-text-primary-dark)' : 'var(--ui-text-primary-light)',
         }}>
             <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Search with ${engine}`}>
                 <g fill="currentColor">

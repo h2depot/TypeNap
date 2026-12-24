@@ -37,7 +37,7 @@ export default function StoryFolderList({ folder, nodes, flowViews, query, conte
 
   return <>
     {filtering && <div className={styles.results} role="status">{t('story.files.resultCount', { count: matches, total })}</div>}
-    {rows.length > 0 ? <TN_ListView className={styles.list} maxWidth="100%" role="list" aria-label={folder?.name ?? t('workspaceTree.title')}>
+    {rows.length > 0 ? <TN_ListView variant="plain" className={styles.list} maxWidth="100%" role="list" aria-label={folder?.name ?? t('workspaceTree.title')}>
       <ColumnHeader />
       {rows.map(({ node, name, depth, expanded: isExpanded, childCount }) => <TN_ListItem key={node.id}
         className={styles.row} role="listitem" data-resource-id={node.id} data-depth={depth}

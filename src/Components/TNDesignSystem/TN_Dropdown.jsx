@@ -39,9 +39,9 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
 
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = 'var(--tn-text)';
 
-  const accentColor = 'var(--tn-accent, #E8890D)';
+  const accentColor = 'var(--tn-accent)';
 
   const handleEscape = (event) => {
     if (event.key !== 'Escape' || !expanded || event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -52,7 +52,7 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
   };
 
   return (
-    <div data-tn-ui ref={dropdownRef} onKeyDown={handleEscape} style={{ position: 'relative', width, maxWidth: '100%' }}>
+    <div data-tn-ui data-theme={theme} ref={dropdownRef} onKeyDown={handleEscape} style={{ position: 'relative', width, maxWidth: '100%' }}>
       {/* Main Button */}
       <motion.div
         role="button"
@@ -113,15 +113,15 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
             justifyContent: 'space-between',
             alignItems: 'center',
             color: textColor,
-            fontWeight: 'var(--font-weight-ui, 800)',
+            fontWeight: 'var(--font-weight-ui, 700)',
             fontSize: `${14 * scale}px`,
             lineHeight: `${24 * scale}px`,
           }}
         >
-          <span>{isEmpty ? t('common.noOptions') : selectedOption ? selectedOption.label : placeholder}</span>
+          <span style={{ color: selectedOption ? textColor : 'var(--tn-subtext)' }}>{isEmpty ? t('common.noOptions') : selectedOption ? selectedOption.label : placeholder}</span>
           {!isEmpty && <motion.span
             animate={{ rotate: expanded ? 180 : 0 }}
-            style={{ fontSize: `${12 * scale}px` }}
+            style={{ fontSize: `${12 * scale}px`, color: 'var(--tn-subtext)' }}
           >
             ▼
           </motion.span>}
@@ -131,7 +131,7 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
       {/* Dropdown Menu */}
       <AnimatePresence>
         {expanded && (
-          <TN_FloatingLayer anchorRef={dropdownRef} interactive>
+          <TN_FloatingLayer anchorRef={dropdownRef} interactive theme={theme}>
           <motion.div
             ref={popupRef}
             onKeyDown={handleEscape}
@@ -190,9 +190,9 @@ const TN_Dropdown = ({ options, value, onChange, placeholder = "Select option", 
                   cursor: 'pointer',
                   fontSize: `${14 * scale}px`,
                   lineHeight: `${24 * scale}px`,
-                  color: value === option.value ? bgColor : textColor,
+                  color: value === option.value ? 'var(--tn-on-emphasis)' : textColor,
                   backgroundColor: value === option.value ? borderColor : 'transparent',
-                  fontWeight: 'var(--font-weight-ui, 800)',
+                  fontWeight: 'var(--font-weight-ui, 700)',
                   transition: 'all 0.2s ease'
                 }}
               >

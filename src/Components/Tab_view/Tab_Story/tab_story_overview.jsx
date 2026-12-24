@@ -173,7 +173,6 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
                             fontSize: '14px',
                             fontWeight: 'var(--font-weight-ui)',
                             color: 'var(--tn-text)',
-                            opacity: 0.8
                         }}>
                             {t("background.chooseImage")}
                         </label>

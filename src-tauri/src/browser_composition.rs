@@ -37,6 +37,8 @@ fn composition_layout(
             (bounds.width * scale).ceil().max(1.0) as u32,
             (bounds.height * scale).ceil().max(1.0) as u32,
         ),
+        zoom_offset: PhysicalPosition::new(0.0, 0.0),
+        content_scale: 1.0,
         clip_origin: relative(clip.x, clip.y),
         clip_size: PhysicalSize::new((clip.width * scale) as f32, (clip.height * scale) as f32),
         viewport_origin: relative(viewport_rect.x, viewport_rect.y),
@@ -61,10 +63,14 @@ pub(super) fn apply(
     viewport: Option<&BrowserViewport>,
     overlays: &[BrowserOverlay],
     scale: f64,
+    zoom_offset: PhysicalPosition<f32>,
+    content_scale: f32,
     interactive: bool,
     commit: bool,
 ) -> Result<(), String> {
-    let layout = composition_layout(bounds, host, clip, viewport, scale);
+    let mut layout = composition_layout(bounds, host, clip, viewport, scale);
+    layout.zoom_offset = zoom_offset;
+    layout.content_scale = content_scale;
     let dx = host.x * scale - layout.host_origin.x as f64;
     let dy = host.y * scale - layout.host_origin.y as f64;
     let overlays = overlays
@@ -113,6 +119,8 @@ mod tests {
             host_size: PhysicalSize::new(1000, 600),
             content_offset: PhysicalPosition::new(-250.5, 0.0),
             content_size: PhysicalSize::new(1000, 600),
+            zoom_offset: PhysicalPosition::new(0.0, 0.0),
+            content_scale: 1.0,
             clip_origin: PhysicalPosition::new(0.0, 0.0),
             clip_size: PhysicalSize::new(1000.0, 600.0),
             viewport_origin: PhysicalPosition::new(0.0, 0.0),
@@ -185,6 +193,20 @@ mod tests {
         let host_point = geometry.host_point(anchor);
         assert_eq!(host_point, PhysicalPosition::new(350, 100));
         assert_eq!(geometry.webview_point(host_point), anchor);
+    }
+
+    #[test]
+    fn zoomed_input_and_menu_anchors_follow_the_visual_inside_the_same_clip() {
+        let mut geometry = layout();
+        geometry.content_offset = PhysicalPosition::new(-25.0, 20.0);
+        geometry.zoom_offset = PhysicalPosition::new(-400.0, -50.0);
+        geometry.content_scale = 2.0;
+        let page_point = PhysicalPosition::new(710, 290);
+        let host_point = PhysicalPosition::new(995, 550);
+        assert!(geometry.contains_host_point(host_point));
+        assert!(!geometry.contains_host_point(PhysicalPosition::new(1000, 550)));
+        assert_eq!(geometry.webview_point(host_point), page_point);
+        assert_eq!(geometry.host_point(page_point), host_point);
     }
 
     #[test]

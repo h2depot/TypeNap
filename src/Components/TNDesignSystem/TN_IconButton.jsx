@@ -11,10 +11,10 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
   /* color settings for light/dark theme */
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
   const borderColor = theme === 'light' ? '#232b69' : '#D4CFBF';
-  const textColor = theme === 'light' ? '#232b69' : '#D4CFBF';
+  const textColor = 'var(--tn-text)';
 
   /* accent color for light/dark theme */
-  const accentColor = 'var(--tn-accent, #E8890D)';
+  const accentColor = 'var(--tn-accent)';
 
   // Inner button styling based on variants
   let buttonBgColor = bgColor;
@@ -23,7 +23,7 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
 
   if (isPrimary) {
     buttonBgColor = borderColor;
-    buttonTextColor = bgColor;
+    buttonTextColor = 'var(--tn-on-emphasis)';
     borderBgColor = bgColor;
   } else if (isTransparent) {
     buttonBgColor = 'transparent';
@@ -55,7 +55,7 @@ const TN_IconButton = ({ icon, onClick, variant = 'secondary', size = 'medium', 
   };
 
   return (
-    <motion.button data-tn-ui
+    <motion.button data-tn-ui data-theme={theme}
       type={type}
       onClick={disabled ? undefined : onClick}
       initial={subtle ? false : "initial"}

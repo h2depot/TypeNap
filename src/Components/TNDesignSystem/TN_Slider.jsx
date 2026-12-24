@@ -63,7 +63,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
   };
 
   return (
-    <div data-tn-ui
+    <div data-tn-ui data-theme={theme}
       role="slider"
       tabIndex={0}
       aria-valuemin={min}
@@ -92,7 +92,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
         style={{
           width: '100%',
           height: `${8 * scale}px`,
-          background: 'color-mix(in srgb, var(--brand-accent) 10%, transparent)',
+          background: 'color-mix(in srgb, var(--tn-accent) 10%, transparent)',
           borderRadius: '10px',
           position: 'relative',
         }}
@@ -102,7 +102,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
           style={{
             width: fillWidth,
             height: '100%',
-            background: 'var(--tn-accent, #E8890D)',
+            background: 'var(--tn-accent)',
             borderRadius: '10px'
           }}
         />
@@ -135,7 +135,7 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
           <motion.div
             initial={{ opacity: 0, y: 0, scale: 0.5 }}
             animate={{
-              opacity: isDragging ? 1 : 0.8,
+              opacity: 1,
               y: (isDragging ? -45 : -35) * scale,
               scale: isDragging ? 1.2 : 1,
               rotate: isDragging ? [0, 5, -5, 0] : 0
@@ -148,17 +148,15 @@ const TN_Slider = ({ min = 0, max = 100, value: propValue, defaultValue = 50, on
               position: 'absolute',
               width: `${32 * scale}px`,
               height: `${32 * scale}px`,
-              background: theme === 'light'
-                ? '#232b69'
-                : '#D4CFBF',
+              background: 'var(--tn-text)',
               borderRadius: '50% 50% 50% 5px',
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              color: theme === 'light' ? '#D4CFBF' : '#232b69',
+              color: 'var(--tn-on-emphasis)',
               fontSize: `${12 * scale}px`,
-              fontWeight: 'var(--font-weight-ui, 800)',
-              boxShadow: '0 4px 15px color-mix(in srgb, var(--brand-accent) 40%, transparent)',
+              fontWeight: 'var(--font-weight-ui, 700)',
+              boxShadow: '0 4px 15px color-mix(in srgb, var(--tn-accent) 40%, transparent)',
               transform: 'rotate(-45deg)',
             }}
           >

@@ -11,3 +11,14 @@
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* Scope UI hints to their own themed field; never restyle writing editors. */
+[data-tn-text-field] input::placeholder {
+  color: var(--tn-placeholder);
+  opacity: 1;
+}
+
+[data-tn-text-field] input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

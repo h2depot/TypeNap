@@ -1,9 +1,11 @@
 import './TN_Selection.css';
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTNTheme } from './theme';
 
 // Escape ancestor stacking contexts and overflow clipping while retaining React context.
-export default function TN_FloatingLayer({ anchorRef, children, interactive = false, placement = 'auto', popupWidth = 320 }) {
+export default function TN_FloatingLayer({ anchorRef, children, interactive = false, placement = 'auto', popupWidth = 320, theme: themeOverride, onAnchorMeasure }) {
+  const theme = useTNTheme(themeOverride);
   const layerRef = useRef(null);
 
   useLayoutEffect(() => {
@@ -14,6 +16,7 @@ export default function TN_FloatingLayer({ anchorRef, children, interactive = fa
       if (anchor && layer) {
         layer.querySelectorAll('[data-tn-popup-panel]').forEach(panel => { panel.dataset.browserOverlay = ''; });
         const rect = anchor.getBoundingClientRect();
+        onAnchorMeasure?.(rect);
         if (placement === 'right') {
           const width = Math.min(popupWidth, window.innerWidth - 24);
           const height = Math.min(420, window.innerHeight - 24);
@@ -52,10 +55,10 @@ export default function TN_FloatingLayer({ anchorRef, children, interactive = fa
     };
     update();
     return () => cancelAnimationFrame(frame);
-  }, [anchorRef, placement, popupWidth]);
+  }, [anchorRef, placement, popupWidth, onAnchorMeasure]);
 
   return createPortal(
-    <div data-tn-ui ref={layerRef} data-tn-floating-layer
+    <div data-tn-ui data-theme={theme} ref={layerRef} data-tn-floating-layer
       onClick={interactive ? (event) => event.stopPropagation() : undefined}
       style={{ position: 'fixed', zIndex: 11000, pointerEvents: 'none' }}>
       {children}

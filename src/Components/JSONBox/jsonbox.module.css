@@ -17,11 +17,11 @@
 .menuToggle:hover { color: var(--tn-text); background: var(--tn-hover-bg); }
 .lockControl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; }
 .lockLabel { font-size: 12px; }
-.lockControl small { width: 100%; color: var(--tn-subtext); font-size: 10px; font-weight: 400; line-height: 1.6; }
+.lockControl small { width: 100%; color: var(--tn-subtext); font-size: 10px; font-weight: var(--font-weight-ui); line-height: 1.6; }
 .menuItem { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: 10px; background: transparent; color: var(--tn-text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; }
 .menuItem:hover:not(:disabled), .menuItem:focus-visible { background: var(--tn-surface-active); }
 .menuItem:disabled { opacity: .4; cursor: default; }
-.menuNumber { color: var(--tn-subtext); font-size: 10px; font-weight: 400; }
+.menuNumber { color: var(--tn-subtext); font-size: 10px; font-weight: var(--font-weight-ui); }
 .menuCount { margin-left: auto; color: var(--tn-subtext); font-size: 11px; }
 .menuDivider { height: 1px; margin: 10px 12px; background: var(--tn-stroke); }
 .propertiesTarget { scroll-margin-top: 24px; border-radius: 8px; }
@@ -31,7 +31,7 @@
 .sortableMenuItem .menuItem { flex: 1; min-width: 0; padding-left: 4px; }
 .sortableTemplate[data-dragging], .sortableMenuItem[data-dragging] { z-index: 20; cursor: grabbing; opacity: .5; }
 .insertZone { padding: 0; min-height: 14px; }
-.insertLine { display: flex; align-items: center; justify-content: center; gap: 6px; opacity: 0; transition: opacity 140ms ease; color: #e68a3f; }
+.insertLine { display: flex; align-items: center; justify-content: center; gap: 6px; opacity: 0; transition: opacity 140ms ease; color: var(--tn-text); }
 .insertLine::before, .insertLine::after { content: ''; height: 1px; flex: 1; background: currentColor; }
 .insertLine button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid currentColor; border-radius: 5px; background: var(--tb-container-bg); color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
 .insertLine button:hover { background: color-mix(in srgb, #e68a3f 12%, var(--tb-container-bg)); }
@@ -46,7 +46,7 @@
 .body .documentFrame[data-locked="true"] { background: var(--tn-border); border-color: transparent; }
 .document { box-sizing: border-box; width: 100%; min-width: 0; padding: 40px 48px; border-radius: 18px; background: var(--tb-container-bg); color: var(--tb-text); }
 .title, .summary { box-sizing: border-box; width: 100%; border: 0; background: transparent; color: var(--tn-text); font: inherit; }
-.title { font-size: clamp(26px, 3vw, 36px); font-weight: 700; margin: 0; }
+.title { font-size: clamp(26px, 3vw, 36px); font-weight: var(--font-weight-ui); margin: 0; }
 .overviewRow { display: flex; align-items: flex-start; gap: 24px; margin-bottom: 16px; }
 .overviewFields { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 12px; }
 .titleRow { display: flex; align-items: center; min-height: 56px; gap: 12px; }
@@ -69,7 +69,7 @@
 .definitionEditor { display: grid; gap: 12px; }
 .definitionMetadata { padding: 0; }
 .definitionFields { min-width: 0; margin-top: 12px; padding: 20px; border: 1px solid var(--tn-stroke); border-radius: 12px; }
-.definitionHeading { margin: 0; color: var(--tn-text); font-size: 14px; font-weight: var(--font-weight-ui, 800); }
+.definitionHeading { margin: 0; color: var(--tn-text); font-size: 14px; font-weight: var(--font-weight-ui, 700); }
 .definitionSectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--tn-stroke); }
 .definitionCount { color: var(--tn-subtext); font-size: 12px; }
 @media (max-width: 480px) {
@@ -79,11 +79,11 @@
 .properties { margin: 36px 0; }
 .section-heading h2 { margin: 0; font-size: 20px; letter-spacing: .04em; }
 .sectionToggle { display: inline-flex; align-items: center; gap: 12px; padding: 6px 0; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
-.sectionToggle:hover { color: var(--brand-accent); }
+.sectionToggle:hover { color: var(--ui-accent); }
 .sectionTriangle { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid currentColor; transform: rotate(0deg); transition: transform 180ms ease; }
 .sectionTriangle[data-expanded="true"] { transform: rotate(90deg); }
 .property { display: grid; grid-template-columns: minmax(90px, 30%) minmax(0, 1fr) 28px; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--tn-stroke); }
-.property-label { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: 700; }
+.property-label { white-space: pre-wrap; overflow-wrap: anywhere; font-weight: var(--font-weight-ui); }
 .workspace .property-label textarea { font-family: var(--font-family-ui); font-weight: var(--font-weight-ui); }
 .property-value { min-width: 0; }
 .property-input { box-sizing: border-box; display: block; width: 100%; min-width: 0; padding: 7px 0; border: 0; background: transparent; color: var(--tn-text); font: inherit; line-height: 1.6; resize: none; overflow: hidden; overflow-wrap: anywhere; }
