@@ -221,6 +221,7 @@ fn conflicts_invalid_paths_corruption_and_wrong_kinds_keep_existing_errors() {
     assert!(storage::load::<ObjectDocument>(|| Ok(fixture.library()), &info).is_err());
 }
 
+#[cfg(windows)]
 #[test]
 fn save_failure_stages_preserve_the_existing_ipc_error_contract() {
     use std::os::windows::fs::OpenOptionsExt;
@@ -276,20 +277,12 @@ fn save_failure_stages_preserve_the_existing_ipc_error_contract() {
 fn image_redirects_are_normalized_on_load_and_save_without_touching_other_fields() {
     let fixture = Fixture::new();
     let info = fixture.create(ContentType::World, "Images", &[]).unwrap();
-    fs::create_dir_all(fixture.0.join("Image")).unwrap();
-    let old = fixture
-        .0
-        .join("Image/user/old.png")
-        .to_string_lossy()
-        .replace('\\', "/");
-    let new = fixture
-        .0
-        .join("Image/user/new.png")
-        .to_string_lossy()
-        .replace('\\', "/");
+    fs::create_dir_all(fixture.0.join("Assets/Image")).unwrap();
+    let old = fixture.0.join("Image/user/old.png").to_string_lossy().into_owned();
+    let new = "Image/user/new.png";
     fs::write(
-        fixture.0.join("Image/.renames.json"),
-        json!({(old.to_lowercase()): new}).to_string(),
+        fixture.0.join("Assets/Image/.renames.json"),
+        json!({"image/user/old.png": new}).to_string(),
     )
     .unwrap();
     let value = json!({"imagePaths": [old], "notes": old});

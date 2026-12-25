@@ -605,11 +605,12 @@ fn available_rev_name(parent: &Path, name: &str) -> String {
 
     let mut rev_count = 1;
     loop {
-        let candidate = if rev_count == 1 {
-            format!("{}_rev", name)
+        let suffix = if rev_count == 1 {
+            "_rev".to_string()
         } else {
-            format!("{}_rev_{}", name, rev_count)
+            format!("_rev_{rev_count}")
         };
+        let candidate = crate::utils::title::with_suffix(name, &suffix);
         if !parent.join(&candidate).exists() {
             return candidate;
         }
@@ -628,11 +629,7 @@ fn available_rev_path(parent: &Path, file_name: &str) -> Result<PathBuf, String>
                     1 => "_rev".into(),
                     _ => format!("_rev_{count}"),
                 };
-                let mut title = original_title.clone();
-                while title.encode_utf16().count() + suffix.len() > 100 {
-                    title.pop();
-                }
-                info.name = format!("{title}{suffix}");
+                info.name = crate::utils::title::with_suffix(&original_title, &suffix);
                 let mut collision = false;
                 for entry in fs::read_dir(parent).map_err(|e| e.to_string())? {
                     let entry = entry.map_err(|e| e.to_string())?;
@@ -671,11 +668,7 @@ fn available_rev_path(parent: &Path, file_name: &str) -> Result<PathBuf, String>
             1 => "_rev".to_string(),
             _ => format!("_rev_{rev_count}"),
         };
-        let mut shortened = title.to_string();
-        while shortened.encode_utf16().count() + suffix.len() > 100 {
-            shortened.pop();
-        }
-        let candidate_title = format!("{shortened}{suffix}");
+        let candidate_title = crate::utils::title::with_suffix(title, &suffix);
         if document_name::find_title(parent, &candidate_title)?.is_none() {
             let candidate_stem = document_name::renamed_stem(stem, &candidate_title)?;
             return Ok(parent.join(format!("{candidate_stem}.txt")));

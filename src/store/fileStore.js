@@ -6,7 +6,7 @@ import { useStatsStore } from "./saving/stats";
 import i18next from "./languageController";
 import { initializationErrorMessage, normalizeInitializationError } from "./initializerInterface";
 import { withImageReferenceWrite } from './imageReferenceWrites.js';
-import { normalizeImagePath } from '../utils/imagePaths.js';
+import { normalizeImagePath, setImageAppDataPath } from '../utils/imagePaths.js';
 import { withFlowStoryMutation } from '../Components/FlowDesignSystem/flowPersistence.js';
 
 const showErrorToast = (message, error) => {
@@ -53,6 +53,7 @@ export const useFileStore = create((set, get) => ({
     fetchBasePath: async () => {
         try {
             const basePath = await invoke("get_base_path");
+            setImageAppDataPath(basePath);
             set({ basePath });
         } catch (error) {
             showErrorToast(operationFailed("getBasePath"), error);
@@ -340,7 +341,6 @@ export const useFileStore = create((set, get) => ({
     initialize: async () => {
         try {
             set({ initializationError: null });
-            await get().fetchBasePath();
             await get().fetchStoryList();
             await get().fetchWholeTxtList();
             set({ isReady: true });

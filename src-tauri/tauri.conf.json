@@ -37,7 +37,8 @@
       "assetProtocol": {
         "enable": true,
         "scope": [
-          "$APPDATA/Image/**/*"
+          "$APPDATA/Assets/Image/presets/*",
+          "$APPDATA/Assets/Image/user/*"
         ]
       }
     }

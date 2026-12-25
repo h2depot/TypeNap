@@ -1,3 +1,4 @@
+mod asset_storage;
 pub mod atomic_file;
 pub mod backup_manager;
 pub mod image_manager;

@@ -5098,6 +5098,7 @@ dependencies = [
  "battery",
  "chrono",
  "json-patch 4.2.0",
+ "libc",
  "reqwest 0.12.28",
  "rodio",
  "scraper",

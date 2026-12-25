@@ -1,11 +1,23 @@
-use std::ffi::OsStr;
 use std::fmt;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
-use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use windows_sys::Win32::Storage::FileSystem::{MoveFileExW, ReplaceFileW, MOVEFILE_WRITE_THROUGH};
+
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use self::windows::Windows as Platform;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+mod unix;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+use self::unix::Unix as Platform;
+
+trait AtomicReplace {
+    fn replace(temporary: &Path, destination: &Path, allow_create: bool) -> io::Result<()>;
+    fn move_no_replace(source: &Path, destination: &Path) -> io::Result<()>;
+}
 
 static TEMP_FILE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -104,35 +116,34 @@ fn write_text_inner(
     allow_create: bool,
 ) -> Result<(), AtomicWriteError> {
     let temporary_path = temporary_path(destination)?;
-    let result = write_and_replace(
-        &temporary_path,
-        destination,
-        content.as_bytes(),
-        allow_create,
-    );
-
+    let temporary_file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary_path)
+        .map_err(|source| AtomicWriteError::CreateTemporary {
+            path: temporary_path.clone(),
+            source,
+        })?;
+    let result =
+        write_temporary(temporary_file, &temporary_path, content.as_bytes()).and_then(|()| {
+            Platform::replace(&temporary_path, destination, allow_create).map_err(|source| {
+                AtomicWriteError::ReplaceDestination {
+                    path: destination.to_path_buf(),
+                    source,
+                }
+            })
+        });
     if result.is_err() {
         let _ = fs::remove_file(&temporary_path);
     }
-
     result
 }
 
-fn write_and_replace(
+fn write_temporary(
+    mut temporary_file: fs::File,
     temporary_path: &Path,
-    destination: &Path,
     content: &[u8],
-    allow_create: bool,
 ) -> Result<(), AtomicWriteError> {
-    let mut temporary_file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(temporary_path)
-        .map_err(|source| AtomicWriteError::CreateTemporary {
-            path: temporary_path.to_path_buf(),
-            source,
-        })?;
-
     temporary_file
         .write_all(content)
         .map_err(|source| AtomicWriteError::WriteTemporary {
@@ -145,93 +156,23 @@ fn write_and_replace(
         .map_err(|source| AtomicWriteError::SyncTemporary {
             path: temporary_path.to_path_buf(),
             source,
-        })?;
-    drop(temporary_file);
-
-    replace_file(temporary_path, destination, allow_create)
+        })
 }
 
 fn temporary_path(destination: &Path) -> Result<PathBuf, AtomicWriteError> {
     let parent = destination
         .parent()
         .ok_or(AtomicWriteError::InvalidDestination)?;
-    let file_name = destination
+    destination
         .file_name()
-        .and_then(OsStr::to_str)
         .ok_or(AtomicWriteError::InvalidDestination)?;
     let sequence = TEMP_FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
 
-    Ok(parent.join(format!(
-        ".{file_name}.{}.{}.tmp",
-        std::process::id(),
-        sequence
-    )))
+    Ok(parent.join(format!(".typenap-{}.{}.tmp", std::process::id(), sequence)))
 }
 
-fn replace_file(
-    temporary_path: &Path,
-    destination: &Path,
-    allow_create: bool,
-) -> Result<(), AtomicWriteError> {
-    let temporary_wide = wide_path(temporary_path);
-    let destination_wide = wide_path(destination);
-
-    for attempt in 0..5 {
-        let result = unsafe {
-            ReplaceFileW(
-                destination_wide.as_ptr(),
-                temporary_wide.as_ptr(),
-                std::ptr::null(),
-                0,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-            )
-        };
-        if result != 0 {
-            return Ok(());
-        }
-        let mut source = io::Error::last_os_error();
-        // Windows indexers/readers can briefly hold a file during rapid saves.
-        // Retry only errors that leave the original destination in place.
-        if attempt < 4 && matches!(source.raw_os_error(), Some(32 | 33 | 1175)) {
-            std::thread::sleep(std::time::Duration::from_millis(10 << attempt));
-            continue;
-        }
-        if allow_create && source.raw_os_error() == Some(2) {
-            let created = unsafe {
-                MoveFileExW(
-                    temporary_wide.as_ptr(),
-                    destination_wide.as_ptr(),
-                    MOVEFILE_WRITE_THROUGH,
-                )
-            };
-            if created != 0 {
-                return Ok(());
-            }
-            source = io::Error::last_os_error();
-        }
-        return Err(AtomicWriteError::ReplaceDestination {
-            path: destination.to_path_buf(),
-            source,
-        });
-    }
-
-    unreachable!("each replacement attempt returns or retries")
-}
-
-fn wide_path(path: &Path) -> Vec<u16> {
-    path.as_os_str().encode_wide().chain(Some(0)).collect()
-}
-
-// Unlike fs::rename on Windows, never replace a racing destination.
 pub fn move_no_replace(source: &Path, destination: &Path) -> io::Result<()> {
-    let source_wide = wide_path(source);
-    let destination_wide = wide_path(destination);
-    if unsafe { MoveFileExW(source_wide.as_ptr(), destination_wide.as_ptr(), MOVEFILE_WRITE_THROUGH) } != 0 {
-        Ok(())
-    } else {
-        Err(io::Error::last_os_error())
-    }
+    Platform::move_no_replace(source, destination)
 }
 
 #[cfg(test)]
@@ -254,6 +195,31 @@ mod tests {
         }
         assert_eq!(fs::read_dir(&root).unwrap().count(), 1);
         assert_eq!(root.parent(), Some(std::env::temp_dir().as_path()));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn move_no_replace_preserves_existing_directories_and_files() {
+        let root =
+            std::env::temp_dir().join(format!("typenap-atomic-move-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&root).unwrap();
+        let source_dir = root.join("source");
+        let target_dir = root.join("target");
+        fs::create_dir(&source_dir).unwrap();
+        fs::create_dir(&target_dir).unwrap();
+        assert!(move_no_replace(&source_dir, &target_dir).is_err());
+        assert!(source_dir.is_dir() && target_dir.is_dir());
+        fs::remove_dir(&target_dir).unwrap();
+        move_no_replace(&source_dir, &target_dir).unwrap();
+        assert!(!source_dir.exists() && target_dir.is_dir());
+
+        let source_file = root.join("source.txt");
+        let target_file = root.join("target.txt");
+        fs::write(&source_file, "source").unwrap();
+        fs::write(&target_file, "target").unwrap();
+        assert!(move_no_replace(&source_file, &target_file).is_err());
+        assert_eq!(fs::read_to_string(source_file).unwrap(), "source");
+        assert_eq!(fs::read_to_string(target_file).unwrap(), "target");
         fs::remove_dir_all(root).unwrap();
     }
 }

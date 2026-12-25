@@ -40,7 +40,7 @@ pub fn inspect(story_name: &str, path: &Path) -> Option<ContentsInfo> {
 }
 
 pub fn file_name(kind: ContentType, name: &str, id: &str) -> Result<String, String> {
-    path_gate::validate_name(name)?;
+    crate::utils::title::validate_title(name)?;
     Ok(format!(
         "{}_{}_{}.{}",
         kind.prefix(),

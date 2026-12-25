@@ -1,4 +1,4 @@
-use crate::utils::path_gate;
+use crate::utils::{path_gate, title};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -30,7 +30,7 @@ pub fn validate_stem(stem: &str) -> Result<(), String> {
 }
 
 pub fn renamed_stem(stem: &str, title: &str) -> Result<String, String> {
-    path_gate::validate_name(title)?;
+    title::validate_title(title)?;
     Ok(match split(stem) {
         Some((_, id)) => format!("text_{title}_{id}"),
         None => title.to_string(),
@@ -112,7 +112,7 @@ pub fn ensure_text_ids(root: &Path, backup_root: &Path, story_name: &str) -> Res
             .file_stem()
             .and_then(|s| s.to_str())
             .ok_or("Invalid text file name")?;
-        path_gate::validate_name(name)?;
+        title::validate_title(name)?;
         let id = unused_id(&ids, Uuid::new_v4);
         ids.push(id);
         let new_stem = format!("text_{name}_{id}");
@@ -217,7 +217,7 @@ pub fn create(
     story_name: &str,
     title: &str,
 ) -> Result<PathBuf, String> {
-    path_gate::validate_name(title)?;
+    title::validate_title(title)?;
     let story = path_gate::story_dir(root, story_name)?;
     if find_title(&story, title)?.is_some() {
         return Err("Text already exists".to_string());

@@ -58,8 +58,7 @@ fn normalized(name: &str) -> String {
     name.trim().to_lowercase()
 }
 
-// Copying a copy continues the same sequence. Reserve room for the suffix even
-// when the original already uses the full Windows name length allowance.
+// Copying a copy continues the same sequence.
 fn next_name(original: &str, occupied: &HashSet<String>) -> Result<String, String> {
     path_gate::validate_name(original)?;
     let base = original
@@ -69,15 +68,7 @@ fn next_name(original: &str, occupied: &HashSet<String>) -> Result<String, Strin
         .map_or(original, |(base, _)| base);
     for number in 1..=u32::MAX {
         let suffix = format!(" ({number})");
-        let mut length = 0;
-        let prefix: String = base
-            .chars()
-            .take_while(|ch| {
-                length += ch.len_utf16();
-                length <= 100 - suffix.len()
-            })
-            .collect();
-        let candidate = format!("{prefix}{suffix}");
+        let candidate = crate::utils::title::with_suffix(base, &suffix);
         path_gate::validate_name(&candidate)?;
         if !occupied.contains(&normalized(&candidate)) {
             return Ok(candidate);
@@ -525,8 +516,9 @@ mod tests {
             next_name("Original (3)", &occupied).unwrap(),
             "Original (2)"
         );
-        let name = next_name(&"羊".repeat(100), &HashSet::new()).unwrap();
-        assert_eq!(name.encode_utf16().count(), 100);
+        let original = crate::utils::title::with_suffix(&"羊".repeat(100), "");
+        let name = next_name(&original, &HashSet::new()).unwrap();
+        assert!(crate::utils::title::validate_title(&name).is_ok());
         assert!(name.ends_with(" (1)"));
         assert!(
             next_name(&"🐑".repeat(50), &HashSet::new())

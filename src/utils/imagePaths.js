@@ -1,14 +1,33 @@
 export const MAX_OBJECT_IMAGES = 3;
 let imageRenames = {};
+let appDataPath = '';
 const imageKey = path => path.replaceAll('\\', '/').toLowerCase();
+const managedPathPattern = /^(?:Assets\/Image|Image|BgImage)\/(user|presets)\/([^/\\]+)$/i;
+
+export function setImageAppDataPath(path) {
+    appDataPath = path.replace(/[\\/]+$/, '');
+}
+
+export function resolveImageFilePath(path) {
+    const managed = managedPathPattern.exec(path);
+    if (!managed) return path;
+    if (!appDataPath || managed[2] === '.' || managed[2] === '..') return '';
+    const separator = appDataPath.includes('\\') ? '\\' : '/';
+    return [appDataPath, 'Assets', 'Image', managed[1].toLowerCase(), managed[2]].join(separator);
+}
 
 export function registerImageRenames(renames) { imageRenames = { ...renames }; }
 
-// Keep references saved by older versions usable after the directory migration.
+// Keep managed image references relative before following any rename redirects.
 export function normalizeImagePath(path) {
-    let current = typeof path === 'string'
-        ? path.replace(/([\\/])BgImage([\\/])(?=user[\\/]|presets[\\/])/gi, '$1Image$2')
-        : '';
+    if (typeof path !== 'string') return '';
+    const slashedPath = path.replaceAll('\\', '/');
+    const root = imageKey(appDataPath);
+    const relative = root && imageKey(path).startsWith(root + '/')
+        ? slashedPath.slice(appDataPath.length + 1)
+        : slashedPath;
+    const managed = managedPathPattern.exec(relative);
+    let current = managed ? `Image/${managed[1].toLowerCase()}/${managed[2]}` : path;
     for (let index = 0; index <= Object.keys(imageRenames).length; index++) {
         const next = imageRenames[imageKey(current)];
         if (!next) return current;

@@ -31,6 +31,7 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
     const [savingColor, setSavingColor] = useState(false);
     useEffect(() => setEditedTitle(story_name), [story_name, isTitleDialogOpen]);
     const [isCoverDialogOpen, setIsCoverDialogOpen] = useState(false);
+    const [loadingCoverImages, setLoadingCoverImages] = useState(false);
     const [coverDraft, setEditedCoverColor] = useState("");
     const editedCoverColor = normalizeImagePath(coverDraft);
 
@@ -73,8 +74,19 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
     };
 
     useEffect(() => {
-        fetchImageList();
-    }, [fetchImageList]);
+        if (!isActive || !isCoverDialogOpen) return;
+        let active = true;
+        setLoadingCoverImages(true);
+        fetchImageList().catch(console.error).finally(() => {
+            if (active) setLoadingCoverImages(false);
+        });
+        return () => { active = false; };
+    }, [fetchImageList, isActive, isCoverDialogOpen]);
+
+    const openCoverDialog = () => {
+        setEditedCoverColor(workspace.cover);
+        setIsCoverDialogOpen(true);
+    };
 
     const handleAddImageClick = async (e) => {
         if (e) e.preventDefault();
@@ -108,7 +120,7 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
         <div className={styles.overviewCover}>
             <TN_BookCard_Preview title={story_name} coverColor={workspace.cover} textColor={workspace.coverTextColor}
                 tooltip={t('story.cover.chooseImage')}
-                onClick={() => { setEditedCoverColor(workspace.cover); setIsCoverDialogOpen(true); }} />
+                onClick={openCoverDialog} />
             <div className={styles.overviewFields}>
                 <span>{t('story.overview.textColor')}</span>
                 <TN_ColorPalette aria-label={t('story.overview.textColor')}
@@ -124,7 +136,7 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
                             disabled={savingColor} onClick={() => saveTextColor('transparent')} />
                     </TN_Tooltip>
                 </TN_ColorPalette>
-                <TN_Button variant="secondary" onClick={() => { setEditedCoverColor(workspace.cover); setIsCoverDialogOpen(true); }}>{t('story.cover.chooseImage')}</TN_Button>
+                <TN_Button variant="secondary" onClick={openCoverDialog}>{t('story.cover.chooseImage')}</TN_Button>
             </div>
         </div>
         <form onSubmit={handleSaveTitle} className={styles.overviewFields}>
@@ -176,8 +188,10 @@ export default function TabStoryOverview({ story_name, workspace, isTitleDialogO
                         }}>
                             {t("background.chooseImage")}
                         </label>
-                        {isCoverDialogOpen && <ImageCollectionPicker images={wholeImageList} selectedPath={editedCoverColor}
-                            onSelect={setEditedCoverColor} onImport={handleAddImageClick} />}
+                        {isActive && isCoverDialogOpen && (loadingCoverImages
+                            ? <p role="status">{t('common.loading')}</p>
+                            : <ImageCollectionPicker images={wholeImageList} selectedPath={editedCoverColor}
+                                onSelect={setEditedCoverColor} onImport={handleAddImageClick} />)}
 
                     </div>
 

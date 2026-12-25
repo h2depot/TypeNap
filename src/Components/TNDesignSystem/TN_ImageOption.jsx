@@ -1,6 +1,6 @@
 import './TN_Selection.css';
 import React, { memo, useMemo } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { photoSource } from "../../assets/photoImages.js";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
@@ -15,7 +15,7 @@ const TN_ImageOption = memo(function TN_ImageOption({
   dimmed = false,
 }) {
   const { t } = useTranslation();
-  const imageSrc = useMemo(() => image.path ? convertFileSrc(image.path) : "", [image.path]);
+  const imageSrc = useMemo(() => photoSource(image.path), [image.path]);
 
   return (
     <button data-tn-ui

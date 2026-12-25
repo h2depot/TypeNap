@@ -1,71 +1,82 @@
 //! Image rename preflight, persistent path redirects and recoverable transactions.
-use super::image_manager::is_supported_image_file;
+use super::asset_storage::{self, IMAGE};
+use super::image_manager::{image_reference, is_supported_image_file};
 use crate::utils::path_gate;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-#[cfg(test)]
-use std::path::PathBuf;
 use std::{
     collections::BTreeMap,
     fs,
     io::Write,
-    path::{Component, Path},
+    path::{Component, Path, PathBuf},
 };
 
-const REDIRECT_FILE: &str = "Image/.renames.json";
-const TRANSACTION_DIR: &str = "Image/.rename-transaction";
+const REDIRECT_FILE: &str = ".renames.json";
+const TRANSACTION_DIR: &str = ".rename-transaction";
 pub type Redirects = BTreeMap<String, String>;
 
 fn path_key(path: &str) -> String {
     path.replace('\\', "/").to_lowercase()
 }
 
+fn managed_reference(app_data: &Path, path: &str) -> Result<Option<String>, String> {
+    let normalized = path.replace('\\', "/");
+    let Some((directory, name)) = normalized.rsplit_once('/') else {
+        return Ok(None);
+    };
+    let root = path_key(&app_data.to_string_lossy());
+    let directory = path_key(directory);
+    let relative = directory
+        .strip_prefix(&format!("{root}/"))
+        .unwrap_or(&directory);
+    let Some((category, collection)) = relative.rsplit_once('/') else {
+        return Ok(None);
+    };
+    let managed_category = match category.split_once('/') {
+        Some((root, category)) => {
+            root.eq_ignore_ascii_case(asset_storage::ROOT)
+                && category.eq_ignore_ascii_case(IMAGE.directory)
+        }
+        None => category.eq_ignore_ascii_case(IMAGE.directory) || category == "bgimage",
+    };
+    if !managed_category || !matches!(collection, "user" | "presets") {
+        return Ok(None);
+    }
+    validate_source_name(name)?;
+    Ok(Some(image_reference(collection, name)))
+}
+
 pub fn redirects(app_data: &Path) -> Result<Redirects, String> {
-    let bytes = match fs::read(app_data.join(REDIRECT_FILE)) {
+    let bytes = match fs::read(IMAGE.root(app_data).join(REDIRECT_FILE)) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
         Err(error) => return Err(error.to_string()),
     };
     let aliases: Redirects = serde_json::from_slice(&bytes)
         .map_err(|error| format!("Invalid image rename redirects: {error}"))?;
-    let root = format!(
-        "{}/",
-        path_key(&app_data.join("Image/user").to_string_lossy())
-    );
-    for (old, new) in &aliases {
-        for path in [old.as_str(), new.as_str()] {
-            let normalized = path_key(path);
-            let name = normalized
-                .strip_prefix(&root)
-                .ok_or("Image redirect leaves the user collection")?;
-            validate_source_name(name)?;
-            if !is_supported_image_file(Path::new(name)) {
-                return Err("Invalid image redirect format".into());
-            }
+    let user_reference = |path: &str| {
+        let relative = managed_reference(app_data, path)?
+            .filter(|path| path.starts_with("Image/user/"))
+            .ok_or("Image redirect leaves the user collection")?;
+        if !is_supported_image_file(Path::new(&relative)) {
+            return Err("Invalid image redirect format".into());
         }
+        Ok::<_, String>(relative)
+    };
+    let mut relative_aliases = Redirects::new();
+    for (old, new) in aliases {
+        relative_aliases.insert(path_key(&user_reference(&old)?), user_reference(&new)?);
     }
-    for path in aliases.keys() {
-        resolve_with(app_data, &aliases, path)?;
+    for path in relative_aliases.keys() {
+        resolve_with(app_data, &relative_aliases, path)?;
     }
-    Ok(aliases)
+    Ok(relative_aliases)
 }
 
 pub fn resolve_with(app_data: &Path, redirects: &Redirects, path: &str) -> Result<String, String> {
-    let mut current = super::image_manager::migrated_image_path(app_data, path);
-    let legacy_root = format!(
-        "{}/",
-        path_key(&app_data.join("BgImage/user").to_string_lossy())
-    );
-    if path_key(path).starts_with(&legacy_root) {
-        if let Some(name) = path.replace('\\', "/").rsplit('/').next() {
-            validate_source_name(name)?;
-            current = app_data
-                .join("Image/user")
-                .join(name)
-                .to_string_lossy()
-                .into_owned();
-        }
-    }
+    let Some(mut current) = managed_reference(app_data, path)? else {
+        return Ok(path.to_owned());
+    };
     for _ in 0..=redirects.len() {
         let Some(next) = redirects.get(&path_key(&current)) else {
             return Ok(current);
@@ -82,11 +93,11 @@ pub fn resolve_reference(app_data: &Path, path: &str) -> Result<String, String> 
     resolve_with(app_data, &redirects(app_data)?, path)
 }
 
-pub fn import_name_reserved(app_data: &Path, path: &Path) -> Result<bool, String> {
+pub(super) fn import_name_reserved(app_data: &Path, reference: &str) -> Result<bool, String> {
     let aliases = redirects(app_data)?;
-    let name = path.to_string_lossy();
-    Ok((aliases.contains_key(&path_key(&name)) && !path.exists())
-        || path_key(&resolve_with(app_data, &aliases, &name)?) != path_key(&name))
+    let key = path_key(reference);
+    Ok((aliases.contains_key(&key) && !app_data.join(asset_storage::ROOT).join(reference).exists())
+        || path_key(&resolve_with(app_data, &aliases, reference)?) != key)
 }
 
 pub fn normalize_object_references(app_data: &Path, value: &mut Value) -> Result<(), String> {
@@ -128,7 +139,7 @@ struct JournalFile {
     existed: bool,
 }
 
-fn checked_path(app_data: &Path, relative: &str) -> Result<std::path::PathBuf, String> {
+fn checked_path(app_data: &Path, image_root: &Path, relative: &str) -> Result<PathBuf, String> {
     let relative_path = Path::new(relative);
     if relative_path
         .components()
@@ -137,7 +148,7 @@ fn checked_path(app_data: &Path, relative: &str) -> Result<std::path::PathBuf, S
         return Err("Invalid image transaction path".into());
     }
     if relative != "settings.json"
-        && relative != REDIRECT_FILE
+        && app_data.join(relative_path) != image_root.join(REDIRECT_FILE)
         && !relative_path.starts_with("TypeNap_Library")
         && !relative_path.starts_with("Backup")
     {
@@ -174,27 +185,40 @@ fn write_journal(directory: &Path, journal: &Journal) -> Result<(), String> {
     .map_err(|error| error.to_string())
 }
 
-fn cleanup_transaction(app_data: &Path) -> Result<(), String> {
-    let directory = app_data.join(TRANSACTION_DIR);
+fn cleanup_transaction(image_root: &Path) -> Result<(), String> {
+    let directory = image_root.join(TRANSACTION_DIR);
     if !directory.exists() {
         return Ok(());
     }
-    let image_root = fs::canonicalize(app_data.join("Image")).map_err(|error| error.to_string())?;
+    let image_root = fs::canonicalize(image_root).map_err(|error| error.to_string())?;
     let resolved = fs::canonicalize(&directory).map_err(|error| error.to_string())?;
     if resolved.parent() != Some(image_root.as_path())
-        || resolved.file_name() != Some(std::ffi::OsStr::new(".rename-transaction"))
+        || resolved.file_name() != Some(std::ffi::OsStr::new(TRANSACTION_DIR))
     {
         return Err("Invalid image recovery directory".into());
     }
     fs::remove_dir_all(directory).map_err(|error| error.to_string())
 }
 
-// Prepared operations roll back. A committed operation only needs temporary cleanup.
+pub(super) fn has_pending_transaction(app_data: &Path) -> bool {
+    IMAGE.root(app_data).join(TRANSACTION_DIR).exists()
+}
+
+pub(super) fn is_internal_path(app_data: &Path, path: &Path) -> bool {
+    let image_root = IMAGE.root(app_data);
+    path == image_root.join(REDIRECT_FILE) || path.starts_with(image_root.join(TRANSACTION_DIR))
+}
+
 pub fn recover(app_data: &Path) -> Result<(), String> {
-    let directory = app_data.join(TRANSACTION_DIR);
+    recover_in(app_data, &IMAGE.root(app_data))
+}
+
+// Prepared operations roll back. A committed operation only needs temporary cleanup.
+pub(super) fn recover_in(app_data: &Path, image_root: &Path) -> Result<(), String> {
+    let directory = image_root.join(TRANSACTION_DIR);
     let manifest = directory.join("manifest.json");
     if !manifest.exists() {
-        return cleanup_transaction(app_data);
+        return cleanup_transaction(image_root);
     }
     let journal: Journal =
         serde_json::from_slice(&fs::read(&manifest).map_err(|error| error.to_string())?)
@@ -205,10 +229,10 @@ pub fn recover(app_data: &Path) -> Result<(), String> {
     validate_source_name(&journal.old_name)?;
     path_gate::validate_name(&journal.new_name)?;
     if journal.committed {
-        return cleanup_transaction(app_data);
+        return cleanup_transaction(image_root);
     }
     for (index, entry) in journal.files.iter().enumerate().rev() {
-        let path = checked_path(app_data, &entry.path)?;
+        let path = checked_path(app_data, image_root, &entry.path)?;
         let after = fs::read(directory.join(format!("{index}.after")))
             .map_err(|error| error.to_string())?;
         let before = if entry.existed {
@@ -241,8 +265,9 @@ pub fn recover(app_data: &Path) -> Result<(), String> {
             fs::remove_file(path).map_err(|error| error.to_string())?;
         }
     }
-    let old = app_data.join("Image/user").join(&journal.old_name);
-    let new = app_data.join("Image/user").join(&journal.new_name);
+    let user_dir = image_root.join("user");
+    let old = user_dir.join(&journal.old_name);
+    let new = user_dir.join(&journal.new_name);
     let moving = directory.join("image.moving");
     let original = fs::read(directory.join("image.before")).map_err(|error| error.to_string())?;
     if moving.exists() {
@@ -252,7 +277,7 @@ pub fn recover(app_data: &Path) -> Result<(), String> {
         super::atomic_file::move_no_replace(&moving, &old).map_err(|error| error.to_string())?;
     } else {
         let case_only = path_key(&old.to_string_lossy()) == path_key(&new.to_string_lossy());
-        let actual_old_name = fs::read_dir(app_data.join("Image/user"))
+        let actual_old_name = fs::read_dir(user_dir)
             .map_err(|error| error.to_string())?
             .filter_map(Result::ok)
             .any(|entry| entry.file_name() == std::ffi::OsStr::new(&journal.old_name));
@@ -272,7 +297,7 @@ pub fn recover(app_data: &Path) -> Result<(), String> {
             return Err("Original image changed during recovery".into());
         }
     }
-    cleanup_transaction(app_data)
+    cleanup_transaction(image_root)
 }
 
 #[derive(Serialize)]
@@ -369,14 +394,18 @@ fn execute_with_hook(
     }
     aliases.insert(path_key(&plan.old_path), plan.new_path.clone());
     aliases.insert(path_key(&plan.new_path), plan.new_path.clone());
+    let image_root = IMAGE.root(app_data);
     updates.insert(
-        app_data.join(REDIRECT_FILE),
+        image_root.join(REDIRECT_FILE),
         serde_json::to_string_pretty(&aliases).map_err(|error| error.to_string())?,
     );
-    let directory = app_data.join(TRANSACTION_DIR);
+    let directory = image_root.join(TRANSACTION_DIR);
+    let user_dir = image_root.join("user");
+    let old_file = user_dir.join(img_name);
+    let new_file = user_dir.join(&plan.new_name);
     fs::create_dir(&directory).map_err(|error| error.to_string())?;
     let prepare = (|| {
-        let original = fs::read(&plan.old_path).map_err(|error| error.to_string())?;
+        let original = fs::read(&old_file).map_err(|error| error.to_string())?;
         write_synced(&directory.join("image.before"), &original)?;
         let mut files = Vec::new();
         for (index, (path, after)) in updates.iter().enumerate() {
@@ -385,7 +414,7 @@ fn execute_with_hook(
                 .map_err(|error| error.to_string())?
                 .to_string_lossy()
                 .replace('\\', "/");
-            checked_path(app_data, &relative)?;
+            checked_path(app_data, &image_root, &relative)?;
             let existed = path.exists();
             if existed {
                 write_synced(
@@ -412,23 +441,17 @@ fn execute_with_hook(
     let mut journal = match prepare {
         Ok(journal) => journal,
         Err(error) => {
-            let _ = cleanup_transaction(app_data);
+            let _ = cleanup_transaction(&image_root);
             return Err(error);
         }
     };
     let commit = (|| {
         step(0)?;
-        super::atomic_file::move_no_replace(
-            Path::new(&plan.old_path),
-            &directory.join("image.moving"),
-        )
-        .map_err(|error| error.to_string())?;
+        super::atomic_file::move_no_replace(&old_file, &directory.join("image.moving"))
+            .map_err(|error| error.to_string())?;
         step(1)?;
-        super::atomic_file::move_no_replace(
-            &directory.join("image.moving"),
-            Path::new(&plan.new_path),
-        )
-        .map_err(|error| error.to_string())?;
+        super::atomic_file::move_no_replace(&directory.join("image.moving"), &new_file)
+            .map_err(|error| error.to_string())?;
         for (index, (path, after)) in updates.iter().enumerate() {
             super::atomic_file::write_text_or_create(path, after)
                 .map_err(|error| error.to_string())?;
@@ -447,7 +470,7 @@ fn execute_with_hook(
     }
     let _ = step(usize::MAX);
     // A committed manifest is retained if cleanup is temporarily blocked.
-    if let Err(error) = cleanup_transaction(app_data) {
+    if let Err(error) = cleanup_transaction(&image_root) {
         eprintln!("Image transaction cleanup deferred: {error}");
     }
     Ok(ImageRenameResult {
@@ -498,7 +521,9 @@ pub fn plan(app_data: &Path, img_name: &str, new_name: &str) -> Result<ImageRena
     validate_source_name(img_name)?;
     let new_name = new_name.trim();
     path_gate::validate_name(new_name)?;
-    let user_dir = app_data.join("Image").join("user");
+    // Image references also have to be valid in portable asset URLs and rename journals.
+    validate_source_name(new_name)?;
+    let user_dir = IMAGE.root(app_data).join("user");
     let old = user_dir.join(img_name);
     let new = user_dir.join(new_name);
     if !is_supported_image_file(&old) {
@@ -533,8 +558,8 @@ pub fn plan(app_data: &Path, img_name: &str, new_name: &str) -> Result<ImageRena
     }
 
     let mut result = ImageRenamePlan {
-        old_path: old.to_string_lossy().into_owned(),
-        new_path: new.to_string_lossy().into_owned(),
+        old_path: image_reference("user", img_name),
+        new_path: image_reference("user", new_name),
         new_name: new_name.into(),
         changes_required: old != new,
         references: Vec::new(),
@@ -567,7 +592,7 @@ pub fn plan(app_data: &Path, img_name: &str, new_name: &str) -> Result<ImageRena
     Ok(result)
 }
 
-fn validate_source_name(name: &str) -> Result<(), String> {
+pub(super) fn validate_source_name(name: &str) -> Result<(), String> {
     // Imported filenames can be longer than the new-name limit. Still reject
     // paths, streams and Windows-special components rather than stripping them.
     if name.is_empty()
@@ -694,12 +719,8 @@ fn scan_file(app_data: &Path, path: &Path, scope: Scope, result: &mut ImageRenam
 }
 
 fn refers_to(app_data: &Path, value: &str, old_path: &str) -> bool {
-    let legacy = app_data
-        .join("BgImage/user")
-        .join(Path::new(old_path).file_name().unwrap_or_default());
-    let normalize = |path: &str| path.replace('\\', "/").to_lowercase();
-    normalize(value) == normalize(old_path)
-        || normalize(value) == normalize(&legacy.to_string_lossy())
+    managed_reference(app_data, value)
+        .is_ok_and(|path| path.is_some_and(|path| path_key(&path) == path_key(old_path)))
 }
 
 fn image_pointers(
@@ -1013,20 +1034,24 @@ mod tests {
         fn new() -> Self {
             let root =
                 std::env::temp_dir().join(format!("typenap-image-rename-{}", uuid::Uuid::new_v4()));
-            fs::create_dir_all(root.join("Image/user")).unwrap();
-            fs::write(root.join("Image/user/photo.png"), b"original image").unwrap();
-            Self(root)
+            let fixture = Self(root);
+            fs::create_dir_all(fixture.image_root().join("user")).unwrap();
+            fs::write(fixture.image_file("photo.png"), b"original image").unwrap();
+            fixture
         }
-        fn write(&self, path: &str, value: Value) {
+        fn write(&self, path: impl AsRef<Path>, value: Value) {
             let path = self.0.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(path, serde_json::to_vec(&value).unwrap()).unwrap();
         }
+        fn image_root(&self) -> PathBuf {
+            IMAGE.root(&self.0)
+        }
+        fn image_file(&self, name: &str) -> PathBuf {
+            self.image_root().join("user").join(name)
+        }
         fn image(&self) -> String {
-            self.0
-                .join("Image/user/photo.png")
-                .to_string_lossy()
-                .into_owned()
+            self.image_file("photo.png").to_string_lossy().into_owned()
         }
     }
     impl Drop for Fixture {
@@ -1065,10 +1090,10 @@ mod tests {
         assert!(result.requires_runtime_sync);
         assert_eq!(fs::read(fixture.0.join("settings.json")).unwrap(), before);
         assert_eq!(
-            fs::read(fixture.0.join("Image/user/photo.png")).unwrap(),
+            fs::read(fixture.image_file("photo.png")).unwrap(),
             b"original image"
         );
-        assert!(!Path::new(&result.new_path).exists());
+        assert!(!fixture.image_file(&result.new_name).exists());
         assert!(result
             .references
             .iter()
@@ -1197,13 +1222,12 @@ mod tests {
     #[test]
     fn validates_names_extensions_collisions_and_user_collection_boundaries() {
         let fixture = Fixture::new();
-        fs::write(fixture.0.join("Image/user/existing.png"), b"another image").unwrap();
+        fs::write(fixture.image_file("existing.png"), b"another image").unwrap();
         for name in [
             "",
             "../escape.png",
             "dir/escape.png",
             "C:\\escape.png",
-            "CON.png",
             "bad?.png",
             "photo.jpg",
             "new",
@@ -1213,6 +1237,8 @@ mod tests {
                 "accepted {name}"
             );
         }
+        #[cfg(windows)]
+        assert!(plan(&fixture.0, "photo.png", "CON.png").is_err());
         for name in [
             "../photo.png",
             "..\\photo.png",
@@ -1277,8 +1303,18 @@ mod tests {
         let old = fixture.image();
         let result = execute(&fixture.0, "photo.png", "renamed.png", || Ok(())).unwrap();
         assert!(!Path::new(&old).exists());
-        assert_eq!(fs::read(&result.new_path).unwrap(), b"original image");
-        assert!(!fixture.0.join(TRANSACTION_DIR).exists());
+        assert_eq!(result.new_path, "Image/user/renamed.png");
+        assert_eq!(
+            fs::read(fixture.image_file("renamed.png")).unwrap(),
+            b"original image"
+        );
+        let aliases: Redirects = serde_json::from_slice(
+            &fs::read(fixture.image_root().join(REDIRECT_FILE)).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(aliases["image/user/photo.png"], "Image/user/renamed.png");
+        assert!(aliases.keys().all(|path| path.starts_with("image/user/")));
+        assert!(!has_pending_transaction(&fixture.0));
         assert!(
             plan(&fixture.0, "renamed.png", "next.png")
                 .unwrap()
@@ -1354,9 +1390,9 @@ mod tests {
                 "failure boundary {failure} was not exercised"
             );
             assert_eq!(fs::read(fixture.image()).unwrap(), b"original image");
-            assert!(!fixture.0.join("Image/user/renamed.png").exists());
-            assert!(!fixture.0.join(REDIRECT_FILE).exists());
-            assert!(!fixture.0.join(TRANSACTION_DIR).exists());
+            assert!(!fixture.image_file("renamed.png").exists());
+            assert!(!fixture.image_root().join(REDIRECT_FILE).exists());
+            assert!(!has_pending_transaction(&fixture.0));
             for (file, before) in originals {
                 assert_eq!(fs::read(file).unwrap(), before);
             }
@@ -1382,16 +1418,54 @@ mod tests {
                 );
             });
             assert!(interrupted.is_err());
-            assert!(fixture.0.join(TRANSACTION_DIR).exists());
+            assert!(has_pending_transaction(&fixture.0));
             recover(&fixture.0).unwrap();
             recover(&fixture.0).unwrap();
             assert_eq!(
-                fixture.0.join("Image/user/renamed.png").exists(),
+                fixture.image_file("renamed.png").exists(),
                 boundary == usize::MAX
             );
             assert_eq!(Path::new(&fixture.image()).exists(), boundary != usize::MAX);
-            assert!(!fixture.0.join(TRANSACTION_DIR).exists());
+            assert!(!has_pending_transaction(&fixture.0));
         }
+    }
+
+    #[test]
+    fn migration_recovers_legacy_rename_journal_before_moving_images() {
+        let fixture = Fixture::new();
+        let legacy = fixture.0.join("Image");
+        fs::rename(fixture.image_root(), &legacy).unwrap();
+        fs::rename(legacy.join("user/photo.png"), legacy.join("user/renamed.png")).unwrap();
+        let transaction = legacy.join(TRANSACTION_DIR);
+        fs::create_dir(&transaction).unwrap();
+        fs::write(transaction.join("image.before"), b"original image").unwrap();
+        let alias_json = r#"{"image/user/photo.png":"Image/user/renamed.png"}"#;
+        fs::write(legacy.join(REDIRECT_FILE), alias_json).unwrap();
+        fs::write(transaction.join("0.after"), alias_json).unwrap();
+        write_journal(
+            &transaction,
+            &Journal {
+                version: 1,
+                committed: false,
+                old_name: "photo.png".into(),
+                new_name: "renamed.png".into(),
+                files: vec![JournalFile {
+                    path: "Image/.renames.json".into(),
+                    existed: false,
+                }],
+            },
+        )
+        .unwrap();
+
+        super::super::image_manager::migrate_image_directory(&fixture.0).unwrap();
+        assert_eq!(
+            fs::read(fixture.image_file("photo.png")).unwrap(),
+            b"original image"
+        );
+        assert!(!fixture.image_file("renamed.png").exists());
+        assert!(!legacy.exists());
+        assert!(!has_pending_transaction(&fixture.0));
+        assert!(redirects(&fixture.0).unwrap().is_empty());
     }
 
     #[test]
@@ -1405,10 +1479,10 @@ mod tests {
             result.new_path
         );
         let back = execute(&fixture.0, "SECOND.PNG", "photo.png", || Ok(())).unwrap();
-        assert_eq!(path_key(&back.new_path), path_key(&original));
+        assert_eq!(back.new_path, "Image/user/photo.png");
         assert_eq!(
             path_key(&resolve_reference(&fixture.0, &result.new_path).unwrap()),
-            path_key(&original)
+            path_key(&back.new_path)
         );
     }
 
@@ -1416,10 +1490,10 @@ mod tests {
     fn a_reserved_old_name_cannot_be_taken_by_a_different_image() {
         let fixture = reference_fixture();
         execute(&fixture.0, "photo.png", "renamed.png", || Ok(())).unwrap();
-        fs::write(fixture.0.join("Image/user/other.png"), b"other").unwrap();
+        fs::write(fixture.image_file("other.png"), b"other").unwrap();
         assert!(execute(&fixture.0, "other.png", "photo.png", || Ok(())).is_err());
         assert_eq!(
-            fs::read(fixture.0.join("Image/user/other.png")).unwrap(),
+            fs::read(fixture.image_file("other.png")).unwrap(),
             b"other"
         );
     }
@@ -1427,7 +1501,7 @@ mod tests {
     #[test]
     fn destination_created_after_preflight_is_preserved_on_failure() {
         let fixture = reference_fixture();
-        let target = fixture.0.join("Image/user/renamed.png");
+        let target = fixture.image_file("renamed.png");
         let result = execute_with_hook(
             &fixture.0,
             "photo.png",
@@ -1443,7 +1517,7 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(fs::read(target).unwrap(), b"racing image");
         assert_eq!(fs::read(fixture.image()).unwrap(), b"original image");
-        assert!(!fixture.0.join(TRANSACTION_DIR).exists());
+        assert!(!has_pending_transaction(&fixture.0));
     }
 
     #[test]
@@ -1461,7 +1535,7 @@ mod tests {
         .is_err());
         assert_eq!(attempts.get(), 2);
         assert!(Path::new(&fixture.image()).exists());
-        fixture.write(REDIRECT_FILE, serde_json::json!({ (fixture.image().replace('\\', "/").to_lowercase()): "C:/outside/private.png" }));
+        fixture.write(fixture.image_root().join(REDIRECT_FILE), serde_json::json!({ (fixture.image().replace('\\', "/").to_lowercase()): "C:/outside/private.png" }));
         assert!(redirects(&fixture.0).is_err());
     }
 }

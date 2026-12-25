@@ -1,7 +1,7 @@
 use super::{
-    image_manager,
+    asset_storage, backup_manager,
     contents_info::{ContentType, ContentsInfo},
-    document_name, backup_manager,
+    document_name, image_rename,
 };
 use crate::utils::{path_gate, time_manager};
 use serde::{Deserialize, Serialize};
@@ -47,10 +47,6 @@ pub fn get_backup_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
 
 pub fn get_necropolis_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(get_backup_root_path(app)?.join("Necropolis"))
-}
-
-pub fn get_image_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    image_manager::get_image_path(app)
 }
 
 fn get_story_info_path(library_path: &Path, story_name: &str) -> Result<PathBuf, String> {
@@ -132,8 +128,8 @@ fn read_story_info(library_path: &Path, story_name: &str) -> StoryInfo {
         story_info.story_name = story_name.to_string();
     }
     if let Some(app_data) = library_path.parent() {
-        story_info.cover = super::image_rename::resolve_reference(app_data, &story_info.cover)
-            .unwrap_or_else(|_| image_manager::migrated_image_path(app_data, &story_info.cover));
+        story_info.cover = image_rename::resolve_reference(app_data, &story_info.cover)
+            .unwrap_or(story_info.cover);
     }
     if story_info.created_at == 0 {
         story_info.created_at = if story_info.last_update > 0 {
@@ -176,8 +172,8 @@ fn collect_story_chapters(story_path: &Path) -> (Vec<String>, usize) {
 
 fn write_story_info(library_path: &Path, story_info: &StoryInfo) -> Result<(), String> {
     if let Some(app_data) = library_path.parent() {
-        if app_data.join("Image/.rename-transaction").exists() {
-            super::image_rename::recover(app_data)?;
+        if image_rename::has_pending_transaction(app_data) {
+            image_rename::recover(app_data)?;
             return Err("An interrupted image rename was recovered; retry this operation".into());
         }
     }
@@ -330,6 +326,7 @@ pub async fn create_story(
     story_name: String,
     cover_color: String,
 ) -> Result<(), String> {
+    crate::utils::title::validate_title(&story_name)?;
     let _guard = backup_manager::CONTENT_WRITE_LOCK.lock().map_err(|error| error.to_string())?;
     let library_path = get_library_path(&app)?;
     let backup_path = get_backup_path(&app)?;
@@ -370,6 +367,7 @@ pub async fn rename_story(
     old_story_name: String,
     new_story_name: String,
 ) -> Result<(), String> {
+    crate::utils::title::validate_title(&new_story_name)?;
     let _guard = backup_manager::CONTENT_WRITE_LOCK.lock().map_err(|e| e.to_string())?;
     let library_path = get_library_path(&app)?;
     let backup_path = get_backup_path(&app)?;
@@ -412,7 +410,6 @@ pub async fn scan(app: tauri::AppHandle) -> Result<Vec<String>, String> {
     let library_path = get_library_path(&app)?;
     let alive_backup_path = get_backup_path(&app)?;
     let necropolis_path = get_necropolis_path(&app)?;
-    let image_path = get_image_path(&app)?;
     let mut path_list = Vec::new();
 
     scan_dir(
@@ -421,7 +418,6 @@ pub async fn scan(app: tauri::AppHandle) -> Result<Vec<String>, String> {
         &library_path,
         &alive_backup_path,
         &necropolis_path,
-        &image_path,
         &mut path_list,
     );
 
@@ -434,13 +430,15 @@ fn scan_dir(
     library_path: &Path,
     alive_backup_path: &Path,
     necropolis_path: &Path,
-    image_path: &Path,
     path_list: &mut Vec<String>,
 ) {
     if let Ok(entries) = fs::read_dir(dir_path) {
         for entry in entries.flatten() {
             let path = entry.path();
 
+            if image_rename::is_internal_path(app_data_dir, &path) {
+                continue;
+            }
             if path.is_dir() {
                 scan_dir(
                     &path,
@@ -448,7 +446,6 @@ fn scan_dir(
                     library_path,
                     alive_backup_path,
                     necropolis_path,
-                    image_path,
                     path_list,
                 );
                 continue;
@@ -460,7 +457,6 @@ fn scan_dir(
                 library_path,
                 alive_backup_path,
                 necropolis_path,
-                image_path,
             ) {
                 path_list.push(path.to_string_lossy().into_owned());
             }
@@ -474,7 +470,6 @@ fn is_expected_scan_file(
     library_path: &Path,
     alive_backup_path: &Path,
     necropolis_path: &Path,
-    image_path: &Path,
 ) -> bool {
     if path == app_data_dir.join("settings.json")
         || path == app_data_dir.join("stats.json")
@@ -519,12 +514,7 @@ fn is_expected_scan_file(
                 .is_some_and(|name| name == "metadata.json" || name == "manifest.json");
     }
 
-    if path.starts_with(image_path) {
-        if path == image_path.join(".renames.json") || path.starts_with(image_path.join(".rename-transaction")) { return true; }
-        return image_manager::is_supported_image_file(path);
-    }
-
-    false
+    asset_storage::is_managed_file(app_data_dir, path)
 }
 
 // Deletes the specified unmanaged files and directories.

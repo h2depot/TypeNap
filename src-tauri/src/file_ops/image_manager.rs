@@ -1,5 +1,7 @@
+use super::asset_storage::{self, IMAGE};
 use serde::Serialize;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::path::BaseDirectory;
@@ -14,17 +16,14 @@ pub struct ImageInfo {
     last_update: Option<u64>,
 }
 
-pub fn get_image_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
-    let app_data_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    Ok(app_data_dir.join("Image"))
-}
-
 pub fn init_images(app: &tauri::AppHandle) -> Result<(), String> {
     let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let _guard = super::backup_manager::CONTENT_WRITE_LOCK
+        .lock()
+        .map_err(|error| error.to_string())?;
     migrate_image_directory(&app_data)?;
-    super::image_rename::recover(&app_data)?;
     super::image_rename::redirects(&app_data)?;
-    let image_path = get_image_path(app)?;
+    let image_path = IMAGE.root(&app_data);
     let preset_dir = image_path.join("presets");
     let user_dir = image_path.join("user");
 
@@ -40,7 +39,9 @@ pub fn init_images(app: &tauri::AppHandle) -> Result<(), String> {
         let entry = entry.map_err(|e| e.to_string())?;
         let source_path = entry.path();
 
-        if !source_path.is_file() {
+        if !entry.file_type().map_err(|e| e.to_string())?.is_file()
+            || !is_supported_image_file(&source_path)
+        {
             continue;
         }
 
@@ -59,30 +60,28 @@ pub fn add_user_image(app: tauri::AppHandle, img_path: PathBuf) -> Result<ImageI
     let _guard = super::backup_manager::CONTENT_WRITE_LOCK
         .lock()
         .map_err(|error| error.to_string())?;
-    super::image_rename::recover(
-        &app.path()
-            .app_data_dir()
-            .map_err(|error| error.to_string())?,
-    )?;
-    import_user_image(&get_image_path(&app)?.join("user"), &img_path)
+    let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    super::image_rename::recover(&app_data)?;
+    import_user_image(&app_data, &img_path)
 }
 
-fn import_user_image(user_dir: &Path, img_path: &Path) -> Result<ImageInfo, String> {
+fn import_user_image(app_data: &Path, img_path: &Path) -> Result<ImageInfo, String> {
     if !img_path.is_file() {
         return Err("Image file not found".into());
     }
     if !is_supported_image_file(img_path) {
         return Err("Unsupported image format (PNG, JPEG or WebP required)".into());
     }
-    let img_name = img_path.file_name().ok_or("Image file name not found")?;
+    let img_name = img_path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or("Image file name must be valid Unicode")?;
+    super::image_rename::validate_source_name(img_name)?;
+    let user_dir = IMAGE.root(app_data).join("user");
     let mut new_path = user_dir.join(img_name);
-    fs::create_dir_all(user_dir).map_err(|e| e.to_string())?;
-    let reserved = user_dir
-        .parent()
-        .and_then(Path::parent)
-        .map(|root| super::image_rename::import_name_reserved(root, &new_path))
-        .transpose()?
-        .unwrap_or(false);
+    fs::create_dir_all(&user_dir).map_err(|e| e.to_string())?;
+    let reserved =
+        super::image_rename::import_name_reserved(app_data, &image_reference("user", img_name))?;
     if !reserved
         && new_path.exists()
         && fs::read(img_path).map_err(|e| e.to_string())?
@@ -114,6 +113,10 @@ fn user_image_info(path: &Path) -> ImageInfo {
     image_info(path, "user")
 }
 
+pub(super) fn image_reference(collection: &str, name: &str) -> String {
+    format!("{}/{collection}/{name}", IMAGE.directory)
+}
+
 fn image_info(path: &Path, kind: &str) -> ImageInfo {
     let metadata = path.metadata().ok();
     let timestamp = |time: std::io::Result<SystemTime>| {
@@ -122,14 +125,16 @@ fn image_info(path: &Path, kind: &str) -> ImageInfo {
             .ok()
             .map(|value| value.as_secs())
     };
+    let name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    let collection = if kind == "preset" { "presets" } else { "user" };
     ImageInfo {
-        name: path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned(),
+        path: image_reference(collection, &name),
+        name,
         kind: kind.into(),
-        path: path.to_string_lossy().into_owned(),
         created_at: metadata
             .as_ref()
             .and_then(|value| timestamp(value.created())),
@@ -150,14 +155,10 @@ pub fn delete_user_image(app: tauri::AppHandle, img_name: &str) -> Result<(), St
         .app_data_dir()
         .map_err(|error| error.to_string())?;
     super::image_rename::recover(&app_data)?;
-    let img_name = Path::new(img_name)
-        .file_name()
-        .ok_or_else(|| "Image file name not found".to_string())?;
-    let user_dir = get_image_path(&app)?.join("user");
-    let target_path = PathBuf::from(super::image_rename::resolve_reference(
-        &app_data,
-        &user_dir.join(img_name).to_string_lossy(),
-    )?);
+    super::image_rename::validate_source_name(img_name)?;
+    let reference =
+        super::image_rename::resolve_reference(&app_data, &image_reference("user", img_name))?;
+    let target_path = app_data.join(asset_storage::ROOT).join(reference);
     if target_path.is_file() {
         fs::remove_file(target_path).map_err(|e| e.to_string())?;
     }
@@ -231,107 +232,124 @@ pub fn get_image_renames(app: tauri::AppHandle) -> Result<super::image_rename::R
 // Returns all preset and user images.
 #[tauri::command]
 pub async fn get_whole_image_list(app: tauri::AppHandle) -> Result<Vec<ImageInfo>, String> {
-    let image_path = get_image_path(&app)?;
-    let mut image_list = Vec::new();
-
-    collect_image_list(&image_path.join("presets"), "preset", &mut image_list)?;
-    collect_image_list(&image_path.join("user"), "user", &mut image_list)?;
-
-    image_list.sort_by(|a, b| a.kind.cmp(&b.kind).then_with(|| a.name.cmp(&b.name)));
-
-    Ok(image_list)
+    let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let _guard = super::backup_manager::CONTENT_WRITE_LOCK
+            .lock()
+            .map_err(|error| error.to_string())?;
+        let mut image_list = Vec::new();
+        collect_image_list(&app_data, "presets", "preset", &mut image_list)?;
+        collect_image_list(&app_data, "user", "user", &mut image_list)?;
+        image_list.sort_by(|a, b| a.kind.cmp(&b.kind).then_with(|| a.name.cmp(&b.name)));
+        Ok(image_list)
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 fn collect_image_list(
-    dir_path: &Path,
+    app_data: &Path,
+    collection: &str,
     kind: &str,
     image_list: &mut Vec<ImageInfo>,
 ) -> Result<(), String> {
-    if !dir_path.exists() {
-        return Ok(());
-    }
-
-    for entry in fs::read_dir(dir_path).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let path = entry.path();
-
-        if !path.is_file() || !is_supported_image_file(&path) {
-            continue;
+    for path in IMAGE
+        .list_files(app_data, collection)
+        .map_err(|e| e.to_string())?
+    {
+        if path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| super::image_rename::validate_source_name(name).is_ok())
+        {
+            image_list.push(image_info(&path, kind));
         }
-
-        image_list.push(image_info(&path, kind));
     }
 
     Ok(())
 }
 
-pub fn is_supported_image_file(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            matches!(
-                extension.to_ascii_lowercase().as_str(),
-                "png" | "jpg" | "jpeg" | "webp"
-            )
-        })
+pub(super) fn is_supported_image_file(path: &Path) -> bool {
+    IMAGE.supports(path)
 }
 
-// Moves the existing collection without overwriting either side on a collision.
-fn migrate_image_directory(app_data: &Path) -> Result<(), String> {
-    let legacy = app_data.join("BgImage");
-    let destination = app_data.join("Image");
-    if !legacy.exists() {
-        return Ok(());
-    }
-    if !destination.exists() {
-        return fs::rename(legacy, destination).map_err(|e| e.to_string());
-    }
-    for kind in ["presets", "user"] {
-        let source = legacy.join(kind);
-        if !source.exists() {
-            continue;
-        }
-        let target = destination.join(kind);
-        fs::create_dir_all(&target).map_err(|e| e.to_string())?;
-        for entry in fs::read_dir(&source).map_err(|e| e.to_string())? {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let from = entry.path();
-            let to = target.join(entry.file_name());
-            if !entry.file_type().map_err(|e| e.to_string())?.is_file() {
-                return Err(format!(
-                    "Unexpected image directory entry: {}",
-                    from.display()
-                ));
-            }
-            if !to.exists() {
-                fs::rename(from, to).map_err(|e| e.to_string())?;
-            } else if fs::read(&from).map_err(|e| e.to_string())?
-                == fs::read(&to).map_err(|e| e.to_string())?
-            {
-                fs::remove_file(from).map_err(|e| e.to_string())?;
-            } else {
-                return Err(format!(
-                    "Image migration found different files named {}",
-                    to.display()
-                ));
-            }
-        }
-        fs::remove_dir(source).map_err(|e| e.to_string())?;
-    }
-    fs::remove_dir(legacy).map_err(|e| e.to_string())
+pub(super) fn migrate_image_directory(app_data: &Path) -> Result<(), String> {
+    let legacy = app_data.join(IMAGE.directory);
+    let destination = IMAGE.root(app_data);
+    merge_image_directory(&app_data.join("BgImage"), &legacy)?;
+    // Older rename journals contain paths relative to the original location.
+    super::image_rename::recover_in(app_data, &legacy)?;
+    super::image_rename::recover(app_data)?;
+    fs::create_dir_all(app_data.join(asset_storage::ROOT)).map_err(|e| e.to_string())?;
+    merge_image_directory(&legacy, &destination)
 }
 
-pub fn migrated_image_path(app_data: &Path, value: &str) -> String {
-    Path::new(value)
-        .strip_prefix(app_data.join("BgImage"))
-        .map(|relative| {
-            app_data
-                .join("Image")
-                .join(relative)
-                .to_string_lossy()
-                .into_owned()
-        })
-        .unwrap_or_else(|_| value.to_string())
+// A whole-directory move is atomic. If both directories exist, move each entry
+// without replacing the destination so an interrupted merge can be retried.
+fn merge_image_directory(source: &Path, target: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(source) {
+        Ok(metadata) if metadata.is_dir() => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
+        Ok(_) => {
+            return Err(format!(
+                "Expected an image directory at {}",
+                source.display()
+            ))
+        }
+        Err(error) => return Err(error.to_string()),
+    }
+    match fs::symlink_metadata(target) {
+        Ok(metadata) if metadata.is_dir() => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            return super::atomic_file::move_no_replace(source, target).map_err(|e| e.to_string());
+        }
+        Ok(_) => {
+            return Err(format!(
+                "Expected an image directory at {}",
+                target.display()
+            ))
+        }
+        Err(error) => return Err(error.to_string()),
+    }
+
+    for entry in fs::read_dir(source).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let from = entry.path();
+        let to = target.join(entry.file_name());
+        let kind = entry.file_type().map_err(|e| e.to_string())?;
+        if kind.is_dir() {
+            merge_image_directory(&from, &to)?;
+        } else if kind.is_file() {
+            merge_image_file(&from, &to)?;
+        } else {
+            return Err(format!(
+                "Unexpected image directory entry: {}",
+                from.display()
+            ));
+        }
+    }
+    fs::remove_dir(source).map_err(|e| e.to_string())
+}
+
+fn merge_image_file(source: &Path, target: &Path) -> Result<(), String> {
+    match fs::symlink_metadata(target) {
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            super::atomic_file::move_no_replace(source, target).map_err(|e| e.to_string())
+        }
+        Ok(metadata)
+            if metadata.is_file()
+                && fs::read(source).map_err(|e| e.to_string())?
+                    == fs::read(target).map_err(|e| e.to_string())? =>
+        {
+            fs::remove_file(source).map_err(|e| e.to_string())
+        }
+        Ok(_) => Err(format!(
+            "Image migration found conflicting files at {} and {}",
+            source.display(),
+            target.display()
+        )),
+        Err(error) => Err(error.to_string()),
+    }
 }
 
 #[cfg(test)]
@@ -358,25 +376,47 @@ mod tests {
     fn migrates_existing_collection_and_old_references_idempotently() {
         let fixture = Fixture::new();
         let legacy = fixture.0.join("BgImage/user");
+        let old_image = fixture.0.join("Image");
         fs::create_dir_all(&legacy).unwrap();
         fs::write(legacy.join("portrait.png"), b"portrait").unwrap();
+        fs::create_dir_all(&old_image).unwrap();
+        fs::write(
+            old_image.join(".renames.json"),
+            r#"{"image/user/old.png":"Image/user/portrait.png"}"#,
+        )
+        .unwrap();
         migrate_image_directory(&fixture.0).unwrap();
         migrate_image_directory(&fixture.0).unwrap();
         assert!(!fixture.0.join("BgImage").exists());
-        let target = fixture.0.join("Image").join("user").join("portrait.png");
+        assert!(!old_image.exists());
+        let target = fixture.0.join("Assets/Image/user/portrait.png");
         assert_eq!(fs::read(&target).unwrap(), b"portrait");
-        assert_eq!(
-            migrated_image_path(&fixture.0, &legacy.join("portrait.png").to_string_lossy()),
-            target.to_string_lossy()
-        );
-        assert_eq!(migrated_image_path(&fixture.0, "#123456"), "#123456");
+        for reference in [
+            legacy.join("old.png"),
+            old_image.join("user/old.png"),
+            target.clone(),
+        ] {
+            assert_eq!(
+                super::super::image_rename::resolve_reference(
+                    &fixture.0,
+                    &reference.to_string_lossy()
+                )
+                .unwrap(),
+                "Image/user/portrait.png"
+            );
+        }
+        assert!(asset_storage::is_managed_file(&fixture.0, &target));
+        assert!(super::super::image_rename::is_internal_path(
+            &fixture.0,
+            &IMAGE.root(&fixture.0).join(".renames.json")
+        ));
     }
 
     #[test]
     fn migration_merges_matching_files_but_preserves_different_collisions() {
         let fixture = Fixture::new();
-        let legacy = fixture.0.join("BgImage/user");
-        let target = fixture.0.join("Image/user");
+        let legacy = fixture.0.join("Image/user");
+        let target = IMAGE.root(&fixture.0).join("user");
         fs::create_dir_all(&legacy).unwrap();
         fs::create_dir_all(&target).unwrap();
         fs::write(legacy.join("same.png"), b"same").unwrap();
@@ -388,35 +428,56 @@ mod tests {
         assert!(migrate_image_directory(&fixture.0).is_err());
         assert_eq!(fs::read(legacy.join("same.png")).unwrap(), b"different");
         assert_eq!(fs::read(target.join("same.png")).unwrap(), b"same");
+        fs::rename(legacy.join("same.png"), legacy.join("different.png")).unwrap();
+        migrate_image_directory(&fixture.0).unwrap();
+        assert_eq!(
+            fs::read(target.join("different.png")).unwrap(),
+            b"different"
+        );
     }
 
     #[test]
     fn imports_same_name_images_without_replacing_another_object_image() {
         let fixture = Fixture::new();
-        let target = fixture.0.join("Image/user");
         let source = fixture.0.join("portrait.WEBP");
         fs::write(&source, b"first").unwrap();
-        let first = import_user_image(&target, &source).unwrap();
+        let first = import_user_image(&fixture.0, &source).unwrap();
         assert_eq!(
-            import_user_image(&target, &source).unwrap().path,
+            import_user_image(&fixture.0, &source).unwrap().path,
             first.path
         );
         fs::write(&source, b"second").unwrap();
-        let second = import_user_image(&target, &source).unwrap();
+        let second = import_user_image(&fixture.0, &source).unwrap();
         assert_ne!(first.path, second.path);
-        assert_eq!(fs::read(first.path).unwrap(), b"first");
-        assert_eq!(fs::read(second.path).unwrap(), b"second");
+        assert_eq!(first.path, "Image/user/portrait.WEBP");
+        assert_eq!(
+            fs::read(fixture.0.join(asset_storage::ROOT).join(first.path)).unwrap(),
+            b"first"
+        );
+        assert_eq!(
+            fs::read(fixture.0.join(asset_storage::ROOT).join(second.path)).unwrap(),
+            b"second"
+        );
         let unsupported = fixture.0.join("text.txt");
         fs::write(&unsupported, b"text").unwrap();
-        assert!(import_user_image(&target, &unsupported).is_err());
+        assert!(import_user_image(&fixture.0, &unsupported).is_err());
     }
 
     #[test]
     fn image_list_includes_filesystem_dates_for_gallery_sorting() {
         let fixture = Fixture::new();
-        let image = fixture.0.join("landscape.png");
+        let presets = IMAGE.root(&fixture.0).join("presets");
+        let documents = fixture.0.join("Assets/Documents/user");
+        fs::create_dir_all(&presets).unwrap();
+        fs::create_dir_all(&documents).unwrap();
+        let image = presets.join("landscape.png");
         fs::write(&image, b"image").unwrap();
-        fs::write(fixture.0.join("notes.txt"), b"not an image").unwrap();
+        fs::write(presets.join("notes.pdf"), b"not an image").unwrap();
+        fs::write(
+            documents.join("outside.webp"),
+            b"outside the image category",
+        )
+        .unwrap();
         let modified = UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
         fs::File::options()
             .write(true)
@@ -426,14 +487,19 @@ mod tests {
             .unwrap();
 
         let mut images = Vec::new();
-        collect_image_list(&fixture.0, "preset", &mut images).unwrap();
+        collect_image_list(&fixture.0, "presets", "preset", &mut images).unwrap();
         assert_eq!(images.len(), 1);
         assert_eq!(images[0].kind, "preset");
+        assert_eq!(images[0].path, "Image/presets/landscape.png");
         assert_eq!(images[0].last_update, Some(1_700_000_000));
         let serialized = serde_json::to_value(&images[0]).unwrap();
         assert!(serialized.get("created_at").is_some());
         assert_eq!(serialized["last_update"], 1_700_000_000u64);
         assert_eq!(user_image_info(&image).last_update, images[0].last_update);
+        fs::remove_file(image).unwrap();
+        images.clear();
+        collect_image_list(&fixture.0, "presets", "preset", &mut images).unwrap();
+        assert!(images.is_empty());
     }
 
     #[test]
@@ -443,24 +509,27 @@ mod tests {
         fs::create_dir_all(&source_dir).unwrap();
         let source = source_dir.join("photo.png");
         fs::write(&source, b"original").unwrap();
-        let target = fixture.0.join("Image/user");
-        let original = import_user_image(&target, &source).unwrap();
+        let original = import_user_image(&fixture.0, &source).unwrap();
         let renamed =
             super::super::image_rename::execute(&fixture.0, "photo.png", "renamed.png", || Ok(()))
                 .unwrap();
         fs::write(&source, b"different").unwrap();
-        let imported = import_user_image(&target, &source).unwrap();
+        let imported = import_user_image(&fixture.0, &source).unwrap();
         assert_ne!(imported.name, "photo.png");
-        assert_eq!(fs::read(imported.path).unwrap(), b"different");
-        assert_eq!(fs::read(&renamed.new_path).unwrap(), b"original");
+        assert_eq!(
+            fs::read(fixture.0.join(asset_storage::ROOT).join(imported.path)).unwrap(),
+            b"different"
+        );
+        let renamed_file = fixture.0.join(asset_storage::ROOT).join(&renamed.new_path);
+        assert_eq!(fs::read(&renamed_file).unwrap(), b"original");
         assert_eq!(
             super::super::image_rename::resolve_reference(&fixture.0, &original.path).unwrap(),
             renamed.new_path
         );
-        fs::remove_file(&renamed.new_path).unwrap();
+        fs::remove_file(renamed_file).unwrap();
         let same_current_name = source_dir.join("renamed.png");
         fs::write(&same_current_name, b"third image").unwrap();
-        let imported = import_user_image(&target, &same_current_name).unwrap();
+        let imported = import_user_image(&fixture.0, &same_current_name).unwrap();
         assert_ne!(
             imported.name, "renamed.png",
             "deleted image references must not point at a different image"

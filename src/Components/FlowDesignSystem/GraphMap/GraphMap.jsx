@@ -90,7 +90,7 @@ export default function GraphMap({ theme = 'light', nodes, onNodesChange, conten
       catch { /* Keep the last valid card while a JSON draft is incomplete. */ }
     }
     return { ...node, ...(node.type === 'memo' ? { dragHandle: '.memo-hover-ui__move, .memo-canvas-drag' } : {}),
-      data: { ...data, imagePaths: source ? data.imagePaths?.map(photoSource) : data.imagePaths, theme } }
+      data: { ...data, imagePaths: data.imagePaths?.map(photoSource), theme } }
   }), [nodes, contents, workspaces, theme])
   const displayedEdges = useMemo(() => edges.map(edge => ({ ...edge, data: { ...edge.data, theme } })), [edges, theme])
   const locateNode = (node) => {

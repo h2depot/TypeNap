@@ -1,6 +1,6 @@
 import { TNThemeContext } from './Components/TNDesignSystem/theme';
 import React, { useState, useEffect } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { photoSource } from "./assets/photoImages";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./App.css";
 import WorkspaceTabs from "./Components/Workspace/WorkspaceTabs";
@@ -96,7 +96,10 @@ function App() {
       try {
         const created = await createDirAll();
         await initializeBackend();
-        await useImageStore.getState().loadImageRenames();
+        await Promise.all([
+          useFileStore.getState().fetchBasePath(),
+          useImageStore.getState().loadImageRenames(),
+        ]);
         const [version, hasCompletedTour] = await Promise.all([
           getSettingsState(),
           getTouredState(),
@@ -228,11 +231,11 @@ function App() {
               width: '100%',
               height: '100vh',
               '--app-content-color': isBgColor ? backgroundContentColor(bgImagePath) : 'var(--app-default-content)',
-              '--app-bg-image': bgImagePath && !isBgColor ? `url("${convertFileSrc(bgImagePath)}")` : 'none',
+              '--app-bg-image': bgImagePath && !isBgColor ? `url("${photoSource(bgImagePath)}")` : 'none',
               '--app-workspace-bg': bgImagePath && !isBgColor ? 'var(--app-glass-content)' : 'var(--app-content-color)',
             }}
           >
-            {usesNativeBrowser() && <AppFrameBackground imageUrl={bgImagePath && !isBgColor ? convertFileSrc(bgImagePath) : undefined} />}
+            {usesNativeBrowser() && <AppFrameBackground imageUrl={bgImagePath && !isBgColor ? photoSource(bgImagePath) : undefined} />}
             <KeyboardShortcutEvent />
             <KeyboardSoundEffectEvent />
             <ContentZoomInput />

@@ -18,7 +18,7 @@ export default function ObjectImagesDialog({ name, imagePaths, onApply, onClose 
     const [choosing, setChoosing] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const operation = useRef(false);
     const mounted = useRef(true);
     const firstAction = useRef(null);
@@ -31,15 +31,26 @@ export default function ObjectImagesDialog({ name, imagePaths, onApply, onClose 
         mounted.current = true;
         const previousFocus = document.activeElement;
         firstAction.current?.focus();
-        fetchImageList().catch(error => {
-            if (mounted.current) setError(String(error));
-        }).finally(() => { if (mounted.current) setLoading(false); });
         return () => { mounted.current = false; previousFocus?.focus(); };
-    }, [fetchImageList]);
+    }, []);
 
     useEffect(() => {
         firstAction.current?.focus();
-    }, [choosing]);
+        if (!choosing) return;
+        let active = true;
+        fetchImageList().catch(error => {
+            if (active) setError(String(error));
+        }).finally(() => {
+            if (active) setLoading(false);
+        });
+        return () => { active = false; };
+    }, [choosing, fetchImageList]);
+
+    const openCollection = () => {
+        setError('');
+        setLoading(true);
+        setChoosing(true);
+    };
 
     const back = () => { if (!operation.current) setChoosing(false); };
     const close = () => { if (!operation.current) onClose(); };
@@ -140,7 +151,7 @@ export default function ObjectImagesDialog({ name, imagePaths, onApply, onClose 
                     <TN_Button variant="secondary" disabled={busy || full} onClick={importImage}>
                         <Plus size={18} />{t('objectImages.import')}
                     </TN_Button>
-                    <TN_Button variant="secondary" disabled={busy || full} onClick={() => setChoosing(true)}>
+                    <TN_Button variant="secondary" disabled={busy || full} onClick={openCollection}>
                         {t('objectImages.collection')}
                     </TN_Button>
                 </div>

@@ -63,11 +63,10 @@ fn save_state(app: &tauri::AppHandle, state: &InitializerState) -> Result<(), In
         serde_json::to_string_pretty(state).map_err(|error| InitializationError::JSONFile {
             message: error.to_string(),
         })?;
-    fs::write(app_data_dir.join("initializer.json"), json_data).map_err(|error| {
-        InitializationError::JSONFile {
+    super::atomic_file::write_text_or_create(&app_data_dir.join("initializer.json"), &json_data)
+        .map_err(|error| InitializationError::JSONFile {
             message: error.to_string(),
-        }
-    })
+        })
 }
 
 #[tauri::command]
@@ -131,7 +130,7 @@ pub async fn initialize(app: tauri::AppHandle) -> Result<bool, InitializationErr
     // Migrate existing installations even when their assets are already initialized.
     image_manager::init_images(&app)
         .map_err(|message| InitializationError::ImageAssets { message })?;
-    state.image_assets_version = String::from("0.2.0");
+    state.image_assets_version = String::from("0.3.0");
 
     if state.story_assets_version != "0.1.0" {
         let library_path = file_manager::get_library_path(&app)
