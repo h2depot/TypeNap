@@ -115,6 +115,33 @@ fn write_text_inner(
     content: &str,
     allow_create: bool,
 ) -> Result<(), AtomicWriteError> {
+    write_atomic(destination, content.as_bytes(), |temporary, destination| {
+        Platform::replace(temporary, destination, allow_create)
+    })
+}
+
+pub(super) fn write_bytes_if_missing(
+    destination: &Path,
+    content: &[u8],
+) -> Result<(), AtomicWriteError> {
+    if destination.symlink_metadata().is_ok() {
+        return Ok(());
+    }
+    match write_atomic(destination, content, Platform::move_no_replace) {
+        Err(AtomicWriteError::ReplaceDestination { source, .. })
+            if source.kind() == io::ErrorKind::AlreadyExists =>
+        {
+            Ok(())
+        }
+        result => result,
+    }
+}
+
+fn write_atomic(
+    destination: &Path,
+    content: &[u8],
+    publish: impl FnOnce(&Path, &Path) -> io::Result<()>,
+) -> Result<(), AtomicWriteError> {
     let temporary_path = temporary_path(destination)?;
     let temporary_file = OpenOptions::new()
         .write(true)
@@ -124,15 +151,14 @@ fn write_text_inner(
             path: temporary_path.clone(),
             source,
         })?;
-    let result =
-        write_temporary(temporary_file, &temporary_path, content.as_bytes()).and_then(|()| {
-            Platform::replace(&temporary_path, destination, allow_create).map_err(|source| {
-                AtomicWriteError::ReplaceDestination {
-                    path: destination.to_path_buf(),
-                    source,
-                }
-            })
-        });
+    let result = write_temporary(temporary_file, &temporary_path, content).and_then(|()| {
+        publish(&temporary_path, destination).map_err(|source| {
+            AtomicWriteError::ReplaceDestination {
+                path: destination.to_path_buf(),
+                source,
+            }
+        })
+    });
     if result.is_err() {
         let _ = fs::remove_file(&temporary_path);
     }

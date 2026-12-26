@@ -4,8 +4,9 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::path::BaseDirectory;
 use tauri::Manager;
+
+const PRESET_IMAGES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/preset_images.rs"));
 
 #[derive(Serialize)]
 pub struct ImageInfo {
@@ -30,24 +31,13 @@ pub fn init_images(app: &tauri::AppHandle) -> Result<(), String> {
     fs::create_dir_all(&preset_dir).map_err(|e| e.to_string())?;
     fs::create_dir_all(&user_dir).map_err(|e| e.to_string())?;
 
-    let resource_path = app
-        .path()
-        .resolve("bg_assets", BaseDirectory::Resource)
-        .map_err(|e| e.to_string())?;
+    install_preset_images(&preset_dir).map_err(|error| error.to_string())
+}
 
-    for entry in fs::read_dir(resource_path).map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let source_path = entry.path();
-
-        if !entry.file_type().map_err(|e| e.to_string())?.is_file()
-            || !is_supported_image_file(&source_path)
-        {
-            continue;
-        }
-
-        let dest_path = preset_dir.join(entry.file_name());
-        if !dest_path.exists() {
-            fs::copy(source_path, dest_path).map_err(|e| e.to_string())?;
+fn install_preset_images(preset_dir: &Path) -> Result<(), super::atomic_file::AtomicWriteError> {
+    for &(filename, bytes) in PRESET_IMAGES {
+        if is_supported_image_file(Path::new(filename)) {
+            super::atomic_file::write_bytes_if_missing(&preset_dir.join(filename), bytes)?;
         }
     }
 
@@ -370,6 +360,33 @@ mod tests {
             assert_eq!(self.0.parent(), Some(std::env::temp_dir().as_path()));
             fs::remove_dir_all(&self.0).unwrap();
         }
+    }
+
+    #[test]
+    fn installs_embedded_presets_and_preserves_existing_files() {
+        let fixture = Fixture::new();
+        let presets = IMAGE.root(&fixture.0).join("presets");
+        fs::create_dir_all(&presets).unwrap();
+
+        install_preset_images(&presets).unwrap();
+        for filename in [
+            "default_dawn.png",
+            "default_night.png",
+            "default_twilight.png",
+        ] {
+            let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("bg_assets")
+                .join(filename);
+            assert_eq!(
+                fs::read(presets.join(filename)).unwrap(),
+                fs::read(source).unwrap()
+            );
+        }
+
+        let installed = presets.join("default_dawn.png");
+        fs::write(&installed, b"existing preset").unwrap();
+        install_preset_images(&presets).unwrap();
+        assert_eq!(fs::read(installed).unwrap(), b"existing preset");
     }
 
     #[test]
