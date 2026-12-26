@@ -308,7 +308,7 @@ pub fn install(view: WebView, main: glib::SendWeakRef<WebView>, app: AppHandle, 
             ("印刷…", Command::Print),
         ] {
             items.push(
-                serde_json::json!({"label":title, "commandId":commands.len(), "disabled":false}),
+                serde_json::json!({"label":title, "commandId":commands.len(), "disabled":false, "pageOutput":true}),
             );
             commands.push(action);
         }
@@ -327,7 +327,7 @@ pub fn install(view: WebView, main: glib::SendWeakRef<WebView>, app: AppHandle, 
                 "main",
                 "browser-context-menu",
                 serde_json::json!({
-                    "label":source,"requestId":id,"items":items,
+                    "label":source,"requestId":id,"items":items,"platform":"linux",
                     "nativeWindowDismiss": native_window_dismiss,
                     "x":(f64::from(x)+dx)*scale,"y":(f64::from(y)+dy)*scale
                 }),

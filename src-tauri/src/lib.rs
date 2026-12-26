@@ -1,7 +1,6 @@
-// Windows integration; other platforms are connected in their native follow-up.
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod browser;
-#[cfg(windows)]
+#[cfg(any(windows, target_os = "linux"))]
 mod context_menu;
 pub mod file_ops;
 pub mod soundeffect;
@@ -47,12 +46,12 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
-            #[cfg(windows)] browser::browser_layout,
+            #[cfg(any(windows, target_os = "linux"))] browser::browser_layout,
             #[cfg(windows)] browser::browser_scene_layout,
             #[cfg(windows)] browser::browser_trackpad_zoom_install,
-            #[cfg(windows)] context_menu::browser_context_menu_install,
-            #[cfg(windows)] context_menu::browser_context_menu_finish,
-            #[cfg(windows)] context_menu::browser_context_menu_uninstall,
+            #[cfg(any(windows, target_os = "linux"))] context_menu::browser_context_menu_install,
+            #[cfg(any(windows, target_os = "linux"))] context_menu::browser_context_menu_finish,
+            #[cfg(any(windows, target_os = "linux"))] context_menu::browser_context_menu_uninstall,
             webbrowser::setup_url::setup_url,
             webbrowser::suggest_retriever::get_suggestions,
             webbrowser::setup_url::validate_shortcut_url,

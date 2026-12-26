@@ -1,7 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
+import { usesGtkBrowser } from './platform';
 
 // Share one IPC transaction/Commit across the native pages sampled in a frame.
-export function createSceneLayoutQueue(send, schedule = queueMicrotask) {
+export function createSceneLayoutQueue(send, schedule = queueMicrotask, useGtk = usesGtkBrowser) {
     const pending = new Map();
     const applied = new Map();
     const holds = new Set();
@@ -17,13 +18,17 @@ export function createSceneLayoutQueue(send, schedule = queueMicrotask) {
         busy = true;
         const batch = [...pending.values()]; pending.clear();
         try {
-            await send('browser_scene_layout', { layouts: batch.map(({ layout, cache }) => {
-                if (layout.bounds && cache.shape === shape(layout)) {
-                    return { label: layout.label, position: { x: layout.bounds.x, y: layout.bounds.y },
-                        pixelRatio: layout.pixelRatio, ...(layout.zoom && { zoom: layout.zoom }) };
-                }
-                return layout;
-            }) });
+            if (useGtk()) {
+                for (const { layout } of batch) await send('browser_layout', layout);
+            } else {
+                await send('browser_scene_layout', { layouts: batch.map(({ layout, cache }) => {
+                    if (layout.bounds && cache.shape === shape(layout)) {
+                        return { label: layout.label, position: { x: layout.bounds.x, y: layout.bounds.y },
+                            pixelRatio: layout.pixelRatio, ...(layout.zoom && { zoom: layout.zoom }) };
+                    }
+                    return layout;
+                }) });
+            }
             batch.forEach(({ layout, cache }) => {
                 if (layout.bounds && applied.get(layout.label) === cache) cache.shape = shape(layout);
             });

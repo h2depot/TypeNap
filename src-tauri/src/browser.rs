@@ -288,7 +288,7 @@ async fn apply_browser_layout(
     interactive: bool,
     viewport: Option<BrowserViewport>,
     pixel_ratio: Option<f64>,
-    commit: bool,
+    #[cfg_attr(target_os = "linux", allow(unused_variables))] commit: bool,
 ) -> Result<bool, String> {
     parent_only(&caller)?;
     validate_browser_layout(
@@ -301,7 +301,7 @@ async fn apply_browser_layout(
     )?;
     let view = child(&app, &label)?;
     #[cfg(target_os = "linux")]
-    layout_gtk(&caller, &view, bounds, host, clip, overlays).await?;
+    layout_gtk(&caller, &view, bounds, host, clip, overlays, interactive).await?;
     #[cfg(all(not(windows), not(target_os = "linux")))]
     view.set_bounds(tauri::Rect {
         position: tauri::LogicalPosition::new(bounds.x, bounds.y).into(),
@@ -423,9 +423,18 @@ async fn layout_gtk(
     host: BrowserRect,
     clip: BrowserRect,
     overlays: Vec<BrowserOverlay>,
+    interactive: bool,
 ) -> Result<(), String> {
     use gtk::prelude::*;
-    use webkit2gtk::WebViewExt;
+    use webkit2gtk::{WebView, WebViewExt};
+
+    const INPUT_OWNER: &str = "browser-input-owner";
+    const INPUT_REGION: &str = "browser-parent-input";
+    fn set_input_region(main: &WebView, child: &WebView, region: &gtk::cairo::Region) {
+        main.input_shape_combine_region(Some(region));
+        // GTK object data belongs to this UI thread and always uses this type.
+        unsafe { main.set_data(INPUT_OWNER, child.downgrade()) };
+    }
 
     let (tx, mut rx) = tauri::async_runtime::channel(1);
     let child = child.clone();
@@ -488,10 +497,11 @@ async fn layout_gtk(
                             .map_err(|_| "Unexpected GTK parent for the child WebView")?;
                         container.remove(&child);
                     }
-                    let width = bounds.width.round().max(1.0) as i32;
-                    let height = bounds.height.round().max(1.0) as i32;
-                    let x = bounds.x.round() as i32;
-                    let y = bounds.y.round() as i32;
+                    let zoom = main.zoom_level();
+                    let width = (bounds.width * zoom).round().max(1.0) as i32;
+                    let height = (bounds.height * zoom).round().max(1.0) as i32;
+                    let x = (bounds.x * zoom).round() as i32;
+                    let y = (bounds.y * zoom).round() as i32;
                     if child.size_request() != (width, height) {
                         child.set_size_request(width, height);
                     }
@@ -502,30 +512,36 @@ async fn layout_gtk(
                     }
                     if attach {
                         let weak_main = main.downgrade();
-                        child.connect_unmap(move |_| {
+                        child.connect_unmap(move |child| {
                             if let Some(main) = weak_main.upgrade() {
-                                main.input_shape_combine_region(None);
+                                // A previous tab may unmap after the next one is shown.
+                                let owner = unsafe {
+                                    main.data::<gtk::glib::WeakRef<WebView>>(INPUT_OWNER)
+                                        .and_then(|owner| owner.as_ref().upgrade())
+                                };
+                                if owner.as_ref() == Some(child) {
+                                    main.input_shape_combine_region(None);
+                                    unsafe { main.steal_data::<gtk::glib::WeakRef<WebView>>(INPUT_OWNER) };
+                                }
                             }
                         });
                         let weak_main = main.downgrade();
                         child.connect_map(move |child| {
                             if let Some(main) = weak_main.upgrade() {
                                 if let Some(region) = unsafe {
-                                    child.data::<gtk::cairo::Region>("browser-parent-input")
+                                    child.data::<gtk::cairo::Region>(INPUT_REGION)
                                 } {
-                                    main.input_shape_combine_region(Some(unsafe {
-                                        region.as_ref()
-                                    }));
+                                    set_input_region(&main, child, unsafe { region.as_ref() });
                                 }
                             }
                         });
                     }
 
                     let rectangle = |rect: &BrowserRect| {
-                        let left = rect.x.floor() as i32;
-                        let top = rect.y.floor() as i32;
-                        let right = (rect.x + rect.width).ceil() as i32;
-                        let bottom = (rect.y + rect.height).ceil() as i32;
+                        let left = (rect.x * zoom).round() as i32;
+                        let top = (rect.y * zoom).round() as i32;
+                        let right = ((rect.x + rect.width) * zoom).round() as i32;
+                        let bottom = ((rect.y + rect.height) * zoom).round() as i32;
                         gtk::cairo::RectangleInt::new(left, top, right - left, bottom - top)
                     };
                     // GTK clips the input region to the window. Cover future
@@ -533,24 +549,25 @@ async fn layout_gtk(
                     let region = gtk::cairo::Region::create_rectangle(
                         &gtk::cairo::RectangleInt::new(0, 0, 2_000_000, 2_000_000),
                     );
-                    // Keep the browser viewport and React overlay input regions.
-                    let left = (host.x + clip.x).max(host.x.round());
-                    let top = (host.y + clip.y).max(bounds.y.round());
+                    let left = (host.x + clip.x).max(bounds.x);
+                    let top = (host.y + clip.y).max(bounds.y);
                     let browser_area = BrowserRect {
                         x: left,
                         y: top,
                         width: ((host.x + clip.x + clip.width)
-                            .min(host.x.round() + bounds.width.round())
+                            .min(bounds.x + bounds.width)
                             - left)
                             .max(0.),
                         height: ((host.y + clip.y + clip.height)
-                            .min(bounds.y.round() + bounds.height.round())
+                            .min(bounds.y + bounds.height)
                             - top)
                             .max(0.),
                     };
-                    region
-                        .subtract_rectangle(&rectangle(&browser_area))
-                        .map_err(|_| "Could not create GTK browser input region")?;
+                    if interactive {
+                        region
+                            .subtract_rectangle(&rectangle(&browser_area))
+                            .map_err(|_| "Could not create GTK browser input region")?;
+                    }
                     for overlay in &overlays {
                         let rect = BrowserRect {
                             x: host.x + overlay.rect.x,
@@ -563,10 +580,10 @@ async fn layout_gtk(
                             .map_err(|_| "Could not create GTK overlay input region")?;
                     }
                     if child.is_mapped() {
-                        main.input_shape_combine_region(Some(&region));
+                        set_input_region(&main, &child, &region);
                     }
                     // Owned by the child, accessed exclusively on the GTK thread.
-                    unsafe { child.set_data("browser-parent-input", region) };
+                    unsafe { child.set_data(INPUT_REGION, region) };
                     Ok::<(), &'static str>(())
                 })();
                 let _ = done.try_send(result);

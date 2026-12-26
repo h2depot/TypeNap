@@ -7,11 +7,13 @@ import { installBrowserContextMenu } from './browserContextMenu';
 import { overlayShape } from './overlayShape';
 import { viewportShape } from './viewportShape';
 import { enqueueSceneLayout } from './sceneLayoutQueue';
+import { usesGtkBrowser } from './platform';
 
 // StrictMode and HMR share a queue per tab, never a global close-all operation.
 const queues = window.__typenapBrowserQueues ??= new Map();
 
 export function createNativeBrowserBridge(element, { tabId, url, onReady, onClosed, onError }) {
+    const gtk = usesGtkBrowser();
     const owner = String(tabId);
     const prefix = `search-${owner.length}-${owner}-`;
     let child = null, binding = null, disposed = false, visible = false, shown = false;
@@ -46,7 +48,7 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
             .filter(({ rect }) => rect.right > host.x && rect.bottom > host.y && rect.left < host.x + host.width && rect.top < host.y + host.height)
             .slice(0, 128);
         const overlays = overlayNodes.map(({ node, rect }) => ({ x: rect.left - host.x, y: rect.top - host.y,
-                width: rect.width, height: rect.height, ...overlayShape(node, rect, host) }));
+                width: rect.width, height: rect.height, ...(!gtk && overlayShape(node, rect, host)) }));
         const viewport = { ...viewportShape(pager.closest('[data-browser-viewport]') ?? pager, host),
             reactFrame: !!element.closest('[data-native-shell]') };
         const geometry = { bounds, host, clip: { x: left - host.x, y: top - host.y, width: right - left, height: bottom - top },

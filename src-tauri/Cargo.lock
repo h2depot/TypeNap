@@ -5097,6 +5097,7 @@ version = "0.1.0"
 dependencies = [
  "battery",
  "chrono",
+ "gtk",
  "json-patch 4.2.0",
  "libc",
  "reqwest 0.12.28",
@@ -5116,6 +5117,7 @@ dependencies = [
  "url",
  "urlencoding",
  "uuid",
+ "webkit2gtk",
  "webview2-com",
  "windows",
  "windows-sys 0.61.2",

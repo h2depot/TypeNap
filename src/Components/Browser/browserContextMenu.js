@@ -39,10 +39,12 @@ export async function installBrowserContextMenu(child, synchronizeLayout, report
       const options = payload.items.map(item => ({
         ...item,
         // WebView2 uses ampersands for native mnemonic markers.
-        label: payload.platform === 'macos' ? item.label : item.label.replace(/&&|&/g, match => match === '&&' ? '&' : ''),
+        label: payload.platform === 'linux' || payload.platform === 'macos'
+          ? item.label
+          : item.label.replace(/&&|&/g, match => match === '&&' ? '&' : ''),
         onClick: item.isSeparator || item.disabled ? undefined : () => {
           request.commandId = item.commandId;
-          // Leave focus with the macOS print or save sheet.
+          // Leave focus with the native print or save dialog.
           if (item.pageOutput) request.restoreFocus = false;
         },
       }));
