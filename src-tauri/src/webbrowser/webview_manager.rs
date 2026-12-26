@@ -13,12 +13,12 @@ fn get_search_webview(app: &AppHandle, label: &str) -> Result<Webview, String> {
 /// Go back in the target webview's history (a no-op if there is no previous page).
 #[tauri::command]
 pub async fn webview_back(app: AppHandle, label: String) -> Result<(), String> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         native_history(get_search_webview(&app, &label)?, Some(false)).await?;
         Ok(())
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     get_search_webview(&app, &label)?
         .eval("window.history.back()")
         .map_err(|err| err.to_string())
@@ -27,12 +27,12 @@ pub async fn webview_back(app: AppHandle, label: String) -> Result<(), String> {
 /// Go forward in the target webview's history (a no-op if there is no next page).
 #[tauri::command]
 pub async fn webview_forward(app: AppHandle, label: String) -> Result<(), String> {
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     {
         native_history(get_search_webview(&app, &label)?, Some(true)).await?;
         Ok(())
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     get_search_webview(&app, &label)?
         .eval("window.history.forward()")
         .map_err(|err| err.to_string())
@@ -90,12 +90,67 @@ async fn native_history(webview: Webview, forward: Option<bool>) -> Result<Navig
     }).await.map_err(|err| err.to_string())?
 }
 
+// Read and control native history on its owning UI thread. Page JavaScript
+// cannot reliably report whether the native back/forward list has entries.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+async fn native_history(webview: Webview, forward: Option<bool>) -> Result<NavigationState, String> {
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    webview.with_webview(move |platform| {
+        #[cfg(target_os = "macos")]
+        let state = {
+            // SAFETY: Tauri supplies a live WKWebView on its owning UI thread.
+            let view = unsafe { &*platform.inner().cast::<objc2_web_kit::WKWebView>() };
+            unsafe {
+                let back = view.canGoBack();
+                let next = view.canGoForward();
+                let state = NavigationState {
+                    url: view.URL().and_then(|url| url.absoluteString())
+                        .map(|url| url.to_string()).unwrap_or_default(),
+                    title: view.title().map(|title| title.to_string()),
+                    can_go_back: Some(back),
+                    can_go_forward: Some(next),
+                };
+                match forward {
+                    Some(false) if back => { let _ = view.goBack(); }
+                    Some(true) if next => { let _ = view.goForward(); }
+                    _ => {}
+                }
+                state
+            }
+        };
+        #[cfg(target_os = "linux")]
+        let state = {
+            use webkit2gtk::WebViewExt;
+            let view = platform.inner();
+            let back = view.can_go_back();
+            let next = view.can_go_forward();
+            let state = NavigationState {
+                url: view.uri().map(|url| url.to_string()).unwrap_or_default(),
+                title: view.title().map(|title| title.to_string()),
+                can_go_back: Some(back),
+                can_go_forward: Some(next),
+            };
+            match forward {
+                Some(false) if back => view.go_back(),
+                Some(true) if next => view.go_forward(),
+                _ => {}
+            }
+            state
+        };
+        let _ = sender.send(state);
+    }).map_err(|err| err.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        receiver.recv_timeout(std::time::Duration::from_secs(5))
+            .map_err(|err| format!("Webview history response failed: {err}"))
+    }).await.map_err(|err| err.to_string())?
+}
+
 #[tauri::command]
 pub async fn webview_navigation_state(app: AppHandle, label: String) -> Result<NavigationState, String> {
     let webview = get_search_webview(&app, &label)?;
-    #[cfg(windows)]
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
     { native_history(webview, None).await }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
     {
         let url = webview.url().map_err(|err| err.to_string())?.to_string();
         Ok(NavigationState { url, title: None, can_go_back: None, can_go_forward: None })

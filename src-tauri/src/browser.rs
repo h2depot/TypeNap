@@ -315,14 +315,28 @@ async fn apply_browser_layout(
             .with_webview(move |platform| {
                 // The pinned WRY backend supplies a live WryWebView on main.
                 let main = unsafe { &*platform.inner().cast::<wry::WryWebView>() };
-                let result = mac_mask::apply(main, &bounds, &host, &clip, &overlays);
+                // Both callbacks run on AppKit's UI thread; the child must be
+                // clipped even where the foreground React surface is transparent.
+                let (clip_tx, clip_rx) = std::sync::mpsc::sync_channel(1);
+                let child_bounds = bounds;
+                let child_host = host;
+                let child_clip = clip;
+                let child_viewport = viewport;
+                let result = view.with_webview(move |platform| {
+                    let child = unsafe { &*platform.inner().cast::<wry::WryWebView>() };
+                    let _ = clip_tx.send(mac_mask::clip_child(child, &child_bounds, &child_host, &child_clip, child_viewport.as_ref()));
+                }).map_err(|e| e.to_string()).and_then(|_| {
+                    clip_rx.try_recv().map_err(|_| "Browser clip callback was not run inline".to_string())?
+                }).and_then(|_| mac_mask::apply(main, &label, &bounds, &host, &clip, &overlays, viewport.as_ref()));
                 if result.is_ok() {
                     main.set_overlay_passthrough(move |x, y| {
                         if !bounds.contains(x, y) {
                             return false;
                         }
                         let (x, y) = (x - host.x, y - host.y);
-                        clip.contains(x, y) && !overlays.iter().any(|o| o.contains(x, y))
+                        interactive && clip.contains(x, y)
+                            && viewport.as_ref().is_none_or(|v| v.contains(x, y))
+                            && !overlays.iter().any(|o| o.contains(x, y))
                     });
                 }
                 let _ = tx.try_send(result);
@@ -358,6 +372,22 @@ async fn apply_browser_layout(
         rx.recv().await.ok_or("Browser layout callback closed")??;
     }
     Ok(cfg!(target_os = "linux"))
+}
+
+// Only clear the mask belonging to this child: another tab may already be visible.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub async fn browser_clear_layout(caller: Webview, label: String) -> Result<(), String> {
+    parent_only(&caller)?;
+    if !label.starts_with("search-") { return Err("Invalid browser label".into()); }
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    caller.with_webview(move |platform| {
+        // SAFETY: Tauri supplies the live parent view on AppKit's main thread.
+        let main = unsafe { &*platform.inner().cast::<wry::WryWebView>() };
+        mac_mask::clear(main, &label);
+        let _ = tx.try_send(());
+    }).map_err(|e| e.to_string())?;
+    rx.recv().await.ok_or_else(|| "Browser mask cleanup callback closed".into())
 }
 
 fn validate_browser_layout(
@@ -671,6 +701,25 @@ mod layout_tests {
 #[cfg(test)]
 mod overlay_tests {
     use super::*;
+
+    #[test]
+    fn viewport_excludes_bottom_strip_and_rounded_corners() {
+        let viewport = BrowserViewport {
+            rect: BrowserRect { x: 0., y: 0., width: 200., height: 100. },
+            radii: [
+                BrowserPoint { x: 0., y: 0. }, BrowserPoint { x: 0., y: 0. },
+                BrowserPoint { x: 12., y: 12. }, BrowserPoint { x: 20., y: 20. },
+            ],
+            react_frame: true,
+        };
+        assert!(viewport.contains(0., 0.));
+        assert!(viewport.contains(100., 99.));
+        assert!(!viewport.contains(100., 100.));
+        assert!(!viewport.contains(1., 99.));
+        assert!(!viewport.contains(199., 99.));
+        assert!(viewport.contains(20., 99.));
+        assert!(viewport.contains(188., 99.));
+    }
 
     #[test]
     fn foreground_hit_regions_use_host_coordinates() {

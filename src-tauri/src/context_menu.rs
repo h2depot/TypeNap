@@ -485,8 +485,6 @@ mod native;
 pub(crate) fn mac_backend() -> &'static str {
     if std::env::var("NAP_CONTEXT_MENU").as_deref() == Ok("system") {
         "system"
-    } else if cfg!(feature = "private-context-menu") {
-        "private"
     } else {
         "appkit"
     }

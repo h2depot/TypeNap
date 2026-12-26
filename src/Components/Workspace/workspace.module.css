@@ -212,6 +212,9 @@
 }
 
 .content {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
     flex: 1 1 0;
     margin: 0 2px 2px;
     padding: 0;
@@ -315,3 +318,5 @@
     outline: 2px solid var(--tn-focus);
     outline-offset: -3px;
 }
+
+.macHeader { padding-left: 0; }

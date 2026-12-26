@@ -1,8 +1,8 @@
 import { invoke } from '@tauri-apps/api/core';
-import { usesGtkBrowser } from './platform';
+import { usesWindowsBrowser } from './platform';
 
 // Share one IPC transaction/Commit across the native pages sampled in a frame.
-export function createSceneLayoutQueue(send, schedule = queueMicrotask, useGtk = usesGtkBrowser) {
+export function createSceneLayoutQueue(send, schedule = queueMicrotask, useIndividual = () => !usesWindowsBrowser()) {
     const pending = new Map();
     const applied = new Map();
     const holds = new Set();
@@ -18,7 +18,7 @@ export function createSceneLayoutQueue(send, schedule = queueMicrotask, useGtk =
         busy = true;
         const batch = [...pending.values()]; pending.clear();
         try {
-            if (useGtk()) {
+            if (useIndividual()) {
                 for (const { layout } of batch) await send('browser_layout', layout);
             } else {
                 await send('browser_scene_layout', { layouts: batch.map(({ layout, cache }) => {

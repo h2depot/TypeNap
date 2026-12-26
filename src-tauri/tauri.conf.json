@@ -10,6 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       {
         "title": "TypeNap",
@@ -22,8 +23,9 @@
         "zoomHotkeysEnabled": true,
         "decorations": false,
         "shadow": false,
+        "transparent": true,
         "maximized": false,
-        "backgroundColor": "#1A1A1A"
+        "backgroundColor": "#00000000"
       }
     ],
     "security": {

@@ -32,6 +32,8 @@
   },
   "navigation": {"label": "メインナビゲーション", "workspace": "ワークスペース", "resume": "ワークスペースに戻る", "openTabs": "{{count}} タブ", "addSearch": "調べものタブを開く", "chooseStory": "ライブラリから作品を開く", "images": "画像", "firstTab": "先頭のタブです", "lastTab": "最後のタブです", "untitledTab": "無題のタブ"},
   "windowControls": {
+    "enterFullscreen": "フルスクリーンにする",
+    "exitFullscreen": "フルスクリーンを解除",
     "minimize": "最小化",
     "maximize": "最大化",
     "restore": "元のサイズに戻す",

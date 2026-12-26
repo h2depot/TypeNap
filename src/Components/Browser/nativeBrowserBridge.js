@@ -7,13 +7,15 @@ import { installBrowserContextMenu } from './browserContextMenu';
 import { overlayShape } from './overlayShape';
 import { viewportShape } from './viewportShape';
 import { enqueueSceneLayout } from './sceneLayoutQueue';
-import { usesGtkBrowser } from './platform';
+import { usesGtkBrowser, usesMacBrowser } from './platform';
 
 // StrictMode and HMR share a queue per tab, never a global close-all operation.
 const queues = window.__typenapBrowserQueues ??= new Map();
 
 export function createNativeBrowserBridge(element, { tabId, url, onReady, onClosed, onError }) {
     const gtk = usesGtkBrowser();
+    const mac = usesMacBrowser();
+    const clearLayout = label => mac ? invoke('browser_clear_layout', { label }) : Promise.resolve();
     const owner = String(tabId);
     const prefix = `search-${owner.length}-${owner}-`;
     let child = null, binding = null, disposed = false, visible = false, shown = false;
@@ -78,7 +80,7 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
                 element.removeAttribute('data-native-browser-visible');
                 element.removeAttribute('data-native-browser-pending');
                 binding?.dismiss();
-                if (shown) { await child.hide(); shown = false; }
+                if (shown) { await child.hide(); shown = false; await clearLayout(child.label); }
             } else {
                 await submit(next);
                 if (!disposed && visible) {
@@ -120,7 +122,7 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         try { await binding?.dispose(); }
         finally {
             binding = null;
-            try { if (old) await old.close(); }
+            try { if (old) { await old.hide(); await clearLayout(old.label); await old.close(); } }
             finally { shown = false; onClosed(old?.label); }
         }
     };
@@ -129,6 +131,8 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         for (const old of await getAllWebviews()) {
             if (old.label.startsWith(prefix)) {
                 await invoke('browser_context_menu_uninstall', { label: old.label });
+                await old.hide();
+                await clearLayout(old.label);
                 await old.close();
             }
         }

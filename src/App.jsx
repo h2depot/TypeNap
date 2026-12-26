@@ -9,6 +9,7 @@ import { AppFrameBackground } from './Components/Workspace/AppBackground';
 import { usesNativeBrowser } from './Components/Browser/platform';
 import FixedView from "./Components/FixedView";
 import WindowControls from "./Components/WindowControls/WindowControls";
+import { useWindowFrame } from "./Components/WindowControls/useWindowFrame";
 import { useAppSettings } from "./store/saving/appSettings";
 import { useFileStore } from "./store/fileStore";
 import { useImageStore } from './store/imageStore';
@@ -42,6 +43,7 @@ import { normalizeBackgroundPath, backgroundContentColor } from "./Constants/col
 import { getAccentColor } from './Constants/accentColors';
 
 function App() {
+  useWindowFrame();
   const { t } = useTranslation();
   const initSettings = useAppSettings((state) => state.initSettings);
   const isSettingsReady = useAppSettings((state) => state.isReady);
@@ -204,7 +206,7 @@ function App() {
             top: 0,
             left: 0,
             width: '100vw',
-            height: '100vh',
+            height: '100%',
             zIndex: 9999,
             backgroundColor: 'var(--bg-primary)',
             display: 'flex',
@@ -229,7 +231,7 @@ function App() {
             data-background={isBgColor ? "color" : bgImagePath ? "image" : "none"}
             style={{
               width: '100%',
-              height: '100vh',
+              height: '100%',
               '--app-content-color': isBgColor ? backgroundContentColor(bgImagePath) : 'var(--app-default-content)',
               '--app-bg-image': bgImagePath && !isBgColor ? `url("${photoSource(bgImagePath)}")` : 'none',
               '--app-workspace-bg': bgImagePath && !isBgColor ? 'var(--app-glass-content)' : 'var(--app-content-color)',

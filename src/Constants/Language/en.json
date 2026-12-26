@@ -32,6 +32,8 @@
   },
   "navigation": {"label": "Main navigation", "workspace": "Workspace", "resume": "Back to workspace", "openTabs": "{{count}} tabs", "addSearch": "Open a research tab", "chooseStory": "Open a story from Library", "images": "Images", "firstTab": "First tab", "lastTab": "Last tab", "untitledTab": "Untitled tab"},
   "windowControls": {
+    "enterFullscreen": "Enter fullscreen",
+    "exitFullscreen": "Exit fullscreen",
     "minimize": "Minimize",
     "maximize": "Maximize",
     "restore": "Restore",

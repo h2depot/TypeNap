@@ -2,6 +2,8 @@ import { exclusiveDocuments } from '../../store/documentTargets.js';
 import { workspaceTabTypes } from "./workspaceTabTypes";
 import React, { useEffect, useState } from "react";
 import styles from "./workspace.module.css";
+import { isTauri } from "@tauri-apps/api/core";
+import { platform } from "@tauri-apps/plugin-os";
 import WindowControls from "../WindowControls/WindowControls";
 import Navigation from "../Nav/nav";
 
@@ -46,6 +48,7 @@ function SortableTab({ id, isActive, children }) {
 }
 
 export default function WorkspaceTabs() {
+    const mac = isTauri() && platform() === "macos";
     const { t } = useTranslation();
     const { appMode, setAppMode, tabsList, selectedIndex, setSelectedIndex, reorderTabs } = useTabStore();
     const storyViewLabels = useTabViewStore(state => state.labels);
@@ -130,7 +133,8 @@ export default function WorkspaceTabs() {
 
     return (
         <>
-            <div className={styles.window_header} data-tauri-drag-region>
+            <div className={`${styles.window_header} ${mac ? styles.macHeader : ""}`} data-tauri-drag-region>
+                {mac && <WindowControls />}
                 <Navigation />
                 <div className={styles.tabshelf} data-tauri-drag-region>
                 <div ref={rowRef} className={styles.tabswitch_row} data-tauri-drag-region>
@@ -194,7 +198,7 @@ export default function WorkspaceTabs() {
                 <TabLauncher />
                 </div>
                 <div className={styles.window_drag_region} data-tauri-drag-region />
-                <WindowControls />
+                {!mac && <WindowControls />}
             </div>
 
             <TN_Dialog

@@ -5096,10 +5096,17 @@ name = "typenap"
 version = "0.1.0"
 dependencies = [
  "battery",
+ "block2",
  "chrono",
+ "dispatch2",
  "gtk",
  "json-patch 4.2.0",
  "libc",
+ "objc2",
+ "objc2-app-kit",
+ "objc2-core-graphics",
+ "objc2-foundation",
+ "objc2-web-kit",
  "reqwest 0.12.28",
  "rodio",
  "scraper",

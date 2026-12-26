@@ -669,6 +669,8 @@ r#"Object.defineProperty(window, 'ipc', {
       #[cfg(target_os = "macos")]
       {
         if is_child {
+          // The React parent supplies a layer mask and passes browser hits
+          // through to this child, while keeping HTML overlays above it.
           ns_view.addSubview_positioned_relativeTo(
             &webview,
             objc2_app_kit::NSWindowOrderingMode::Below,

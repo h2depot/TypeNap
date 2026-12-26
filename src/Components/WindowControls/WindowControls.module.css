@@ -49,3 +49,36 @@
     background: #c42b1c;
     color: white;
 }
+
+.mac {
+    gap: 8px;
+    padding: 0 12px;
+}
+
+.mac .trafficButton {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    color: rgba(0, 0, 0, 0.65);
+}
+
+.mac .trafficClose { background: #ff5f57; }
+.mac .trafficMinimize { background: #febc2e; }
+.mac .trafficExpand { background: #28c840; }
+
+.trafficButton svg { opacity: 0; }
+.mac:hover .trafficButton svg,
+.trafficButton:focus-visible svg { opacity: 1; }
+.trafficButton:active { filter: brightness(0.85); }
+
+.button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+:global(html[data-window-mode="maximized"]) .mac,
+:global(html[data-window-mode="fullscreen"]) .mac {
+    display: none;
+}
