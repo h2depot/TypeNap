@@ -1,5 +1,7 @@
 ﻿import { useEffect, useState } from "react";
-import { Sun, Moon, OS, WallPaper, Languages, Search, Check, PaintPalette, Speaker } from '../../../../assets/IconList';
+import { Cookie } from 'lucide-react';
+import { Sun, Moon, OS, WallPaper, Languages, Search, Check, PaintPalette, Speaker, ListView, Import } from '../../../../assets/IconList';
+import { usesNativeBrowser } from '../../../Browser/platform';
 import { SettingsField, SettingsListView, SettingsRow, SettingsSelect, SettingsToggle } from "../shared/SettingsListView";
 import TN_Slider from '../../../TNDesignSystem/TN_Slider';
 import BackgroundDialog from "./background_dialog";
@@ -8,6 +10,7 @@ import { getAccentColor } from '../../../../Constants/accentColors';
 import { BACKGROUND_PALETTE_COLORS, normalizeBackgroundPath } from "../../../../Constants/colors";
 import { useTranslation } from "react-i18next";
 import { useAppSettings } from "../../../../store/saving/appSettings";
+import { useTabStore } from "../../../../store/tabStore";
 import { useToastStore } from "../../../../store/toastStore";
 import { useBackgroundSettings } from "../shared/useBackgroundSettings";
 import styles from "../SettingsView.module.css";
@@ -36,6 +39,7 @@ export default function GeneralSettings() {
     const { t } = useTranslation();
     const settings = useAppSettings((state) => state.settings);
     const updateSetting = useAppSettings((state) => state.updateSetting);
+    const addTab = useTabStore((state) => state.addTab);
     const addToast = useToastStore((state) => state.addToast);
     const { selectedBgImage, setSelectedBgImage, wholeImageList, fetchImageList, handleAddBackgroundImage } = useBackgroundSettings(settings.bgimage?.path);
     const [isBackgroundDialogOpen, setIsBackgroundDialogOpen] = useState(false);
@@ -99,13 +103,25 @@ export default function GeneralSettings() {
                     </>} />
             </SettingsListView>
 
-            <SettingsListView title={t("settings.design.languageSearch")}>
+            <SettingsListView title={t("settings.design.language")}>
                 <SettingsRow icon={<Languages size={20} />} title={t("settings.language.title")} description={t("settings.language.description")}
                     control={<SettingsSelect label={t("settings.language.title")} options={[{ value: "ja", label: t("settings.language.japanese") }, { value: "en", label: "English" }]}
                         value={settings.language} onChange={(value) => updateSetting("language", value)} />} />
+            </SettingsListView>
+
+            <SettingsListView title={t("settings.design.web")}>
                 <SettingsRow icon={<Search size={20} />} title={t("settings.searchEngine.title")} description={t("settings.searchEngine.description")}
                     control={<SettingsSelect label={t("settings.searchEngine.title")} options={["Google", "Bing", "DuckDuckGo", "Yahoo"].map((value) => ({ value, label: value }))}
                         value={settings.SearchingEngine || "Google"} onChange={(value) => updateSetting("SearchingEngine", value)} />} />
+                {usesNativeBrowser() && <SettingsRow icon={<Import size={20} />} title={t('settings.downloadDestination.title')}
+                    control={<SettingsSelect label={t('settings.downloadDestination.title')}
+                        options={['local', 'assets'].map(value => ({ value, label: t(`settings.downloadDestination.${value}`) }))}
+                        value={settings.browserDownloadDestination === 'assets' ? 'assets' : 'local'}
+                        onChange={value => updateSetting('browserDownloadDestination', value)} />} />}
+                {usesNativeBrowser() && [["browserHistory", ListView], ["browserCookies", Cookie]].map(([type, Icon]) => {
+                    const title = t(`${type}.title`);
+                    return <SettingsRow key={type} icon={<Icon size={20} />} title={title} onClick={() => addTab(type, title)} />;
+                })}
             </SettingsListView>
             <AccentColorDialog isOpen={isAccentDialogOpen} onClose={() => setIsAccentDialogOpen(false)} />
             <BackgroundDialog isBackgroundDialogOpen={isBackgroundDialogOpen} setIsBackgroundDialogOpen={setIsBackgroundDialogOpen}

@@ -9,9 +9,11 @@ mod composition_pinch;
 mod composition_scene;
 mod composition_wheel_trace;
 mod drag_drop;
+mod startup_background;
+pub use startup_background::{dismiss_startup_background, set_startup_background};
 pub use composition::{
   begin_composition_scene, commit_composition_scene, end_composition_scene, set_composition_layout,
-  set_composition_overlays, set_composition_transform, set_composition_wheel_handler,
+  set_composition_overlays, set_composition_transform, set_composition_visibility, set_composition_wheel_handler,
   webview_to_host_point,
 };
 pub use composition_layout::{CompositionLayout, CompositionOverlay};
@@ -133,7 +135,17 @@ impl InnerWebView {
     // Tauri builds main as a child HWND too. Keep its standard WebView2 controller.
     let native_shell = cfg!(feature = "composition-scene") && attributes.id == Some("main");
     let use_composition = !native_shell && (is_child || cfg!(feature = "composition-scene"));
+    // Tauri's child Webview options do not carry initial visibility. Browser
+    // tabs must start hidden until the shell grants them the presentation slot.
+    if cfg!(feature = "composition-scene")
+      && attributes.id.is_some_and(|label| label.starts_with("search-"))
+    {
+      attributes.visible = false;
+    }
     let hwnd = Self::create_container_hwnd(parent, &attributes, is_child, use_composition)?;
+    if native_shell {
+      startup_background::show(parent);
+    }
 
     let drop_handler = attributes.drag_drop_handler.take();
     let bounds = attributes.bounds;
@@ -862,6 +874,21 @@ impl InnerWebView {
             take_pwstr(uri)
           };
 
+          let destination = if let Some(download_started_handler) = &mut download_started_handler {
+            let mut path = PWSTR::null();
+            args.ResultFilePath(&mut path)?;
+            let mut path = PathBuf::from(take_pwstr(path));
+            if !download_started_handler(uri, &mut path) {
+              args.SetCancel(true)?;
+              return Ok(());
+            }
+            args.SetResultFilePath(&HSTRING::from(dunce::simplified(&path)))?;
+            args.SetHandled(true)?;
+            Some(path)
+          } else {
+            None
+          };
+
           if let Some(download_completed_handler) = &download_completed_handler {
             let download_completed_handler = download_completed_handler.clone();
 
@@ -883,7 +910,9 @@ impl InnerWebView {
 
                   let success = state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED;
 
-                  let path = if success {
+                  let path = if destination.is_some() {
+                    destination.clone()
+                  } else if success {
                     let mut path = PWSTR::null();
                     download_operation.ResultFilePath(&mut path)?;
                     Some(PathBuf::from(take_pwstr(path)))
@@ -898,24 +927,6 @@ impl InnerWebView {
               })),
               &mut EventRegistrationToken::default(),
             )?;
-          }
-
-          if let Some(download_started_handler) = &mut download_started_handler {
-            let mut path = {
-              let mut path = PWSTR::null();
-              args.ResultFilePath(&mut path)?;
-              let path = take_pwstr(path);
-              PathBuf::from(&path)
-            };
-
-            if download_started_handler(uri, &mut path) {
-              let simplified = dunce::simplified(&path);
-              let path = HSTRING::from(simplified);
-              args.SetResultFilePath(&path)?;
-              args.SetHandled(true)?;
-            } else {
-              args.SetCancel(true)?;
-            }
           }
 
           Ok(())
@@ -1536,8 +1547,8 @@ impl InnerWebView {
   }
 
   pub fn set_visible(&self, visible: bool) -> Result<()> {
-    if let Some(composition) = &self.composition {
-      composition.set_visible(visible)?;
+    if self.composition.is_some() {
+      return set_composition_visibility(&self.controller, visible);
     }
     unsafe {
       let _ = ShowWindow(

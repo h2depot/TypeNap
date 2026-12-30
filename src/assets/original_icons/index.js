@@ -5,6 +5,7 @@ export { default as Plus, default as PlusIcon } from './icons/Plus.js';
 export { default as X, default as XIcon } from './icons/X.js';
 export { default as EllipsisVertical, default as EllipsisVerticalIcon } from './icons/EllipsisVertical.js';
 export { default as Search, default as SearchIcon } from './icons/Search.js';
+export { default as ZoomIn, default as ZoomInIcon } from './icons/ZoomIn.js';
 export { default as Lock, default as LockIcon } from './icons/Lock.js';
 export { default as ArrowDownWideNarrow, default as ArrowDownWideNarrowIcon } from './icons/ArrowDownWideNarrow.js';
 export { default as ArrowUpWideNarrow, default as ArrowUpWideNarrowIcon } from './icons/ArrowUpWideNarrow.js';

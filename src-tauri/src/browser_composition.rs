@@ -1,9 +1,104 @@
 use super::{BrowserOverlay, BrowserRect, BrowserViewport};
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller;
+use windows::Win32::{
+    Foundation::{HWND, POINT},
+    Graphics::Gdi::{
+        CombineRgn, CreateEllipticRgn, CreatePolygonRgn, CreateRectRgn, CreateRoundRectRgn,
+        DeleteObject, EqualRgn, GetWindowRgn, SetWindowRgn, ALTERNATE, ERROR, HRGN, RGN_DIFF,
+    },
+};
 use wry::{
     dpi::{PhysicalPosition, PhysicalSize},
     CompositionLayout, CompositionOverlay,
 };
+
+struct Region(HRGN);
+
+impl Region {
+    fn new(handle: HRGN) -> Result<Self, String> {
+        if handle.0.is_null() {
+            return Err("Cannot allocate browser input region".into());
+        }
+        Ok(Self(handle))
+    }
+}
+
+impl Drop for Region {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = DeleteObject(self.0.into());
+        }
+    }
+}
+
+fn overlay_region(overlay: &CompositionOverlay) -> Result<Region, String> {
+    let left = overlay.origin.x.ceil() as i32;
+    let top = overlay.origin.y.ceil() as i32;
+    let right = (overlay.origin.x + overlay.size.width).ceil() as i32;
+    let bottom = (overlay.origin.y + overlay.size.height).ceil() as i32;
+    let arc_width = (overlay.radius.x * 2.0).min(overlay.size.width).round() as i32;
+    let arc_height = (overlay.radius.y * 2.0).min(overlay.size.height).round() as i32;
+    let handle = unsafe {
+        if left >= right || top >= bottom {
+            CreateRectRgn(0, 0, 0, 0)
+        } else if !overlay.points.is_empty() {
+            let points: Vec<_> = overlay
+                .points
+                .iter()
+                .map(|point| POINT {
+                    x: point.x.round() as i32,
+                    y: point.y.round() as i32,
+                })
+                .collect();
+            CreatePolygonRgn(&points, ALTERNATE)
+        } else if arc_width <= 0 || arc_height <= 0 {
+            CreateRectRgn(left, top, right, bottom)
+        } else if arc_width >= right - left && arc_height >= bottom - top {
+            CreateEllipticRgn(left, top, right, bottom)
+        } else {
+            // GDI's rounded rectangle leaves out the last row and column.
+            CreateRoundRectRgn(left, top, right + 1, bottom + 1, arc_width, arc_height)
+        }
+    };
+    Region::new(handle)
+}
+
+fn update_input_region(
+    hwnd: HWND,
+    host_size: PhysicalSize<u32>,
+    overlays: &[CompositionOverlay],
+) -> Result<(), String> {
+    // The page visual is attached to the top-level window. Its child HWND
+    // only needs to receive input where the shell has no foreground UI.
+    let previous = Region::new(unsafe { CreateRectRgn(0, 0, 0, 0) })?;
+    let has_region = unsafe { GetWindowRgn(hwnd, previous.0).0 != ERROR };
+    if overlays.is_empty() {
+        if has_region && unsafe { SetWindowRgn(hwnd, None, false) } == 0 {
+            return Err("Cannot clear browser input region".into());
+        }
+        return Ok(());
+    }
+
+    let region = Region::new(unsafe {
+        CreateRectRgn(0, 0, host_size.width as i32, host_size.height as i32)
+    })?;
+    for overlay in overlays {
+        let hole = overlay_region(overlay)?;
+        let result = unsafe { CombineRgn(Some(region.0), Some(region.0), Some(hole.0), RGN_DIFF) };
+        if result.0 == ERROR {
+            return Err("Cannot subtract browser overlay from input region".into());
+        }
+    }
+    if has_region && unsafe { EqualRgn(previous.0, region.0).as_bool() } {
+        return Ok(());
+    }
+    if unsafe { SetWindowRgn(hwnd, Some(region.0), false) } == 0 {
+        return Err("Cannot apply browser input region".into());
+    }
+    // Windows owns the handle after SetWindowRgn succeeds.
+    std::mem::forget(region);
+    Ok(())
+}
 
 fn composition_layout(
     bounds: &BrowserRect,
@@ -73,7 +168,7 @@ pub(super) fn apply(
     layout.content_scale = content_scale;
     let dx = host.x * scale - layout.host_origin.x as f64;
     let dy = host.y * scale - layout.host_origin.y as f64;
-    let overlays = overlays
+    let overlays: Vec<_> = overlays
         .iter()
         .map(|overlay| CompositionOverlay {
             origin: PhysicalPosition::new(
@@ -99,10 +194,11 @@ pub(super) fn apply(
                 .collect(),
         })
         .collect();
-    // Foreground UI is a real composition layer. Its regions route input only;
-    // never punch integer GDI holes into a page's visual surface.
-    wry::set_composition_overlays(controller, overlays, interactive).map_err(|e| e.to_string())?;
     wry::set_composition_layout(controller, layout).map_err(|e| e.to_string())?;
+    let mut hwnd = HWND::default();
+    unsafe { controller.ParentWindow(&mut hwnd) }.map_err(|e| e.to_string())?;
+    update_input_region(hwnd, layout.host_size, &overlays)?;
+    wry::set_composition_overlays(controller, overlays, interactive).map_err(|e| e.to_string())?;
     if commit {
         wry::commit_composition_scene(controller).map_err(|e| e.to_string())?;
     }
@@ -112,6 +208,13 @@ pub(super) fn apply(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::{
+        core::w,
+        Win32::{
+            Graphics::Gdi::PtInRegion,
+            UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP},
+        },
+    };
 
     fn layout() -> CompositionLayout {
         CompositionLayout {
@@ -433,6 +536,9 @@ mod tests {
         assert!(!overlay.contains(10.0, 20.0));
         assert!(overlay.contains(18.0, 20.0));
         assert!(overlay.contains(30.0, 40.0));
+        let rounded = overlay_region(&overlay).unwrap();
+        assert!(!unsafe { PtInRegion(rounded.0, 10, 20).as_bool() });
+        assert!(unsafe { PtInRegion(rounded.0, 30, 40).as_bool() });
         overlay.points = vec![
             PhysicalPosition::new(30.0, 20.0),
             PhysicalPosition::new(50.0, 40.0),
@@ -441,6 +547,54 @@ mod tests {
         ];
         assert!(!overlay.contains(12.0, 22.0));
         assert!(overlay.contains(30.0, 40.0));
+        let polygon = overlay_region(&overlay).unwrap();
+        assert!(!unsafe { PtInRegion(polygon.0, 12, 22).as_bool() });
+        assert!(unsafe { PtInRegion(polygon.0, 30, 40).as_bool() });
+    }
+
+    #[test]
+    fn browser_input_window_region_tracks_overlay_lifetime() {
+        struct TestWindow(HWND);
+        impl Drop for TestWindow {
+            fn drop(&mut self) {
+                let _ = unsafe { DestroyWindow(self.0) };
+            }
+        }
+
+        let hwnd = TestWindow(unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("STATIC"),
+                w!(""),
+                WS_POPUP,
+                0,
+                0,
+                100,
+                100,
+                None,
+                None,
+                None,
+                None,
+            )
+            .unwrap()
+        });
+        let host_size = PhysicalSize::new(100, 100);
+        let overlay = CompositionOverlay {
+            origin: PhysicalPosition::new(10.25, 20.25),
+            size: PhysicalSize::new(40.0, 40.0),
+            radius: PhysicalPosition::new(0.0, 0.0),
+            points: vec![],
+        };
+        let region = Region::new(unsafe { CreateRectRgn(0, 0, 0, 0) }).unwrap();
+        update_input_region(hwnd.0, host_size, &[overlay]).unwrap();
+        assert_ne!(unsafe { GetWindowRgn(hwnd.0, region.0) }.0, ERROR);
+        assert!(unsafe { PtInRegion(region.0, 10, 21).as_bool() });
+        assert!(!unsafe { PtInRegion(region.0, 11, 21).as_bool() });
+        assert!(!unsafe { PtInRegion(region.0, 50, 60).as_bool() });
+        assert!(unsafe { PtInRegion(region.0, 51, 60).as_bool() });
+
+        update_input_region(hwnd.0, host_size, &[]).unwrap();
+        assert_eq!(unsafe { GetWindowRgn(hwnd.0, region.0) }.0, ERROR);
     }
 
     #[test]

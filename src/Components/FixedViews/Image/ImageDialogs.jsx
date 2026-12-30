@@ -6,7 +6,7 @@ import { photoSource } from '../../../assets/photoImages.js';
 import { TN_Button, TN_Dialog, TN_IconButton, TN_TextField } from '../../TNDesignSystem';
 import styles from './ImageView.module.css';
 
-function ImageDialog({ title, maxWidth, inactive = false, onClose, children, initialFocus = 'button' }) {
+export function GalleryDialog({ title, maxWidth, inactive = false, onClose, children, initialFocus = 'button' }) {
     const dialog = useRef(null);
     const wasInactive = useRef(inactive);
     useEffect(() => {
@@ -27,7 +27,7 @@ function ImageDialog({ title, maxWidth, inactive = false, onClose, children, ini
         if (inactive) return;
         if (event.key === 'Escape') { event.preventDefault(); onClose(); }
         if (event.key === 'Tab') {
-            const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')];
+            const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex="0"]')];
             const first = buttons[0], last = buttons.at(-1);
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
             if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -40,12 +40,18 @@ function ImageDialog({ title, maxWidth, inactive = false, onClose, children, ini
 export function ImagePreview({ image, size, inactive, busy, onClose, onDelete, onRename }) {
     const { t, i18n } = useTranslation();
     const [failed, setFailed] = useState(false);
+    const [naturalSize, setNaturalSize] = useState(null);
+    const dimensions = size ?? naturalSize;
     const date = value => value ? new Date(value * 1000).toLocaleString(i18n.language) : '—';
-    return <ImageDialog title={t('imageLibrary.preview')} onClose={onClose} maxWidth="1000px" inactive={inactive}>
+    return <GalleryDialog title={t('imageLibrary.preview')} onClose={onClose} maxWidth="1000px" inactive={inactive}>
         <div className={styles.previewContent}>
             <div className={styles.preview}>
                 {failed || size?.failed ? <p role="status">{t('imageLibrary.imageFailed')}</p>
-                    : <img src={photoSource(image.path)} alt={image.name} onError={() => setFailed(true)} />}
+                    : <img src={photoSource(image.path)} alt={image.name} onError={() => setFailed(true)}
+                        onLoad={event => {
+                            const { naturalWidth: width, naturalHeight: height } = event.currentTarget;
+                            if (width && height) setNaturalSize({ width, height });
+                        }} />}
             </div>
             <div className={styles.previewHeading}>
                 <p className={styles.previewName} >{image.name}</p>
@@ -57,13 +63,13 @@ export function ImagePreview({ image, size, inactive, busy, onClose, onDelete, o
             </div>
             <dl className={styles.details}>
                 <div><dt>{t('imageLibrary.kind.label')}</dt><dd>{t(`imageLibrary.kind.${image.kind}`)}</dd></div>
-                {size && !size.failed && <div><dt>{t('imageLibrary.dimensions')}</dt><dd>{size.width} × {size.height} px</dd></div>}
+                {dimensions && !dimensions.failed && <div><dt>{t('imageLibrary.dimensions')}</dt><dd>{dimensions.width} × {dimensions.height} px</dd></div>}
                 <div><dt>{t('library.details.createdAt')}</dt><dd>{date(image.created_at)}</dd></div>
                 <div><dt>{t('library.details.lastUpdated')}</dt><dd>{date(image.last_update)}</dd></div>
             </dl>
             {image.kind !== 'user' && <p className={styles.presetHint}>{t('imageLibrary.presetProtected')}</p>}
         </div>
-    </ImageDialog>;
+    </GalleryDialog>;
 }
 
 export function ImageRenameDialog({ image, renaming, error, onClose, onConfirm }) {
@@ -71,7 +77,7 @@ export function ImageRenameDialog({ image, renaming, error, onClose, onConfirm }
     const dot = image.name.lastIndexOf('.');
     const extension = dot > 0 ? image.name.slice(dot) : '';
     const [name, setName] = useState(dot > 0 ? image.name.slice(0, dot) : image.name);
-    return <ImageDialog title={t('imageLibrary.renameTitle')} onClose={onClose} maxWidth="500px" initialFocus="[data-image-rename-name]">
+    return <GalleryDialog title={t('imageLibrary.renameTitle')} onClose={onClose} maxWidth="500px" initialFocus="[data-image-rename-name]">
         <form aria-busy={renaming} onSubmit={event => { event.preventDefault(); if (!renaming && name.trim()) void onConfirm(`${name.trim()}${extension}`); }}>
             <label className={styles.renameLabel} htmlFor="image-rename-name">{t('imageLibrary.renameName')}</label>
             <TN_TextField id="image-rename-name" value={name} onChange={event => setName(event.target.value)} disabled={renaming}
@@ -83,12 +89,12 @@ export function ImageRenameDialog({ image, renaming, error, onClose, onConfirm }
                 <TN_Button type="submit" variant="proceed" disabled={renaming || !name.trim()}>{t(renaming ? 'imageLibrary.renaming' : 'common.rename')}</TN_Button>
             </div>
         </form>
-    </ImageDialog>;
+    </GalleryDialog>;
 }
 
 export function ImageDeleteDialog({ images, deleting, error, onClose, onConfirm }) {
     const { t } = useTranslation();
-    return <ImageDialog title={t('common.deleteConfirmation')} onClose={onClose} maxWidth="500px" initialFocus="[data-delete-cancel]">
+    return <GalleryDialog title={t('common.deleteConfirmation')} onClose={onClose} maxWidth="500px" initialFocus="[data-delete-cancel]">
         <div aria-busy={deleting}>
             <p className={styles.deleteMessage}>{t(images.length === 1 ? 'imageLibrary.deleteSingle' : 'imageLibrary.deleteMultiple', {
                 name: images[0]?.name, count: images.length,
@@ -103,5 +109,5 @@ export function ImageDeleteDialog({ images, deleting, error, onClose, onConfirm 
                 </TN_Button>
             </div>
         </div>
-    </ImageDialog>;
+    </GalleryDialog>;
 }

@@ -4,7 +4,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check } from '../../assets/IconList';
 
-const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, disabled = false, size = 'medium', ...props }) => {
+const TN_CheckBox = ({ checked = false, indeterminate = false, onChange, label, theme: themeOverride, disabled = false, size = 'medium', ...props }) => {
   const theme = useTNTheme(themeOverride);
   /* color settings for light/dark theme */
   const bgColor = theme === 'light' ? '#C9C9C9' : '#363636';
@@ -23,6 +23,7 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
   const borderWidth = '3px';
   const borderRadius = '6px';
   const innerBorderRadius = `calc(${borderRadius} - 1.5px)`;
+  const marked = checked || indeterminate;
 
   // Scale and float animations on hover
   const boxVariants = {
@@ -33,14 +34,14 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
 
   const handleToggle = () => {
     if (!disabled && onChange) {
-      onChange(!checked);
+      onChange(indeterminate || !checked);
     }
   };
 
   return (
     <div data-tn-ui data-theme={theme}
       role="checkbox"
-      aria-checked={checked}
+      aria-checked={indeterminate ? 'mixed' : checked}
       aria-disabled={disabled}
       tabIndex={disabled ? -1 : 0}
       onKeyDown={(event) => {
@@ -98,7 +99,7 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
           {/* Active Accent Background Layer (Smoothly fades in when checked) */}
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: checked ? 1 : 0 }}
+            animate={{ opacity: marked ? 1 : 0 }}
             transition={{ duration: 0.25, ease: 'easeInOut' }}
             style={{
               position: 'absolute',
@@ -110,9 +111,9 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
           />
 
           {/* Original Check Icon */}
-          <div style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+          <div aria-hidden="true" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
             <AnimatePresence>
-              {checked && (
+              {marked && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.4 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -125,7 +126,9 @@ const TN_CheckBox = ({ checked = false, onChange, label, theme: themeOverride, d
                     color: textColor,
                   }}
                 >
-                  <Check size={checkIconSize} />
+                  {indeterminate
+                    ? <span style={{ width: checkIconSize, height: 2, borderRadius: 1, background: 'currentColor' }} />
+                    : <Check size={checkIconSize} />}
                 </motion.div>
               )}
             </AnimatePresence>

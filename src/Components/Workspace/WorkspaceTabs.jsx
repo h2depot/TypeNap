@@ -145,7 +145,8 @@ export default function WorkspaceTabs() {
                         <SortableContext items={tabsList.map(tab => tab.id)} strategy={horizontalListSortingStrategy}>
                             {tabsList.map((tab, index) => {
                                 const isActive = appMode === "workspace" && index === selectedIndex;
-                                const title = tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title;
+                                const title = ['browserHistory', 'browserDownloads', 'browserCookies'].includes(tab.type) ? t(`${tab.type}.title`)
+                                    : tab.type === "search" && (!tab.props?.url || (tab.props.siteInfoUrl !== tab.props.url && tab.props.liveTitleUrl !== tab.props.url)) ? "Search" : tab.title;
                                 const kind = tab.type === "story" ? storyViewLabels[tab.id] ?? t('workspaceTree.title')
                                     : tab.type === "work" ? t(`story.files.filter.${tab.props?.content_type || 'txt'}`)
                                     : tab.type === "search" ? "Web" : '';
@@ -161,7 +162,6 @@ export default function WorkspaceTabs() {
                                             className={`${styles.tab} ${isActive ? styles.tab_active : ""}`}
                                             aria-current={isActive ? "page" : undefined}
                                             aria-label={label}
-                                            title={label}
                                             onClick={() => { setSelectedIndex(index); setAppMode("workspace"); }}
                                         >
                                             <span className={styles.tab_header}>

@@ -72,7 +72,7 @@ export default function WindowControls({ standalone = false }) {
                     className={`${styles.button} ${mac ? `${styles.trafficButton} ${colorClass}` : action === "close" ? styles.close : ""}`}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={() => run(action)}>
-                    <Icon size={mac ? 9 : 16} strokeWidth={mac ? 2.8 : 2} aria-hidden="true" />
+                    <Icon size={mac ? 9 : 13} strokeWidth={mac ? 2.8 : 2} aria-hidden="true" />
                 </button>
             ))}
             {standalone && mac && <div className={styles.dragRegion} data-tauri-drag-region />}

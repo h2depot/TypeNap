@@ -1,0 +1,25 @@
+.domain {
+    overflow-wrap: anywhere;
+}
+
+.row {
+    grid-template-columns: max-content minmax(0, 1fr) minmax(0, 0.8fr) 34px;
+    padding-block: 9px;
+}
+
+.identity,
+.details {
+    display: grid;
+    gap: 3px;
+    overflow-wrap: anywhere;
+}
+
+.identity strong {
+    font-size: 0.95rem;
+}
+
+.identity span,
+.details {
+    color: var(--tn-subtext);
+    font-size: 0.8rem;
+}

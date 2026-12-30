@@ -35,7 +35,10 @@
     "emojibase-data": "^18.0.0",
     "framer-motion": "^12.40.0",
     "i18next": "^26.4.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.17.0",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hotkeys-hook": "^5.2.4",
@@ -50,6 +53,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.7.0",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vite-plugin-static-copy": "^4.1.1"
   }
 }

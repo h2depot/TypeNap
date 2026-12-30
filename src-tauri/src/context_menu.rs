@@ -1,5 +1,9 @@
 use tauri::{AppHandle, Webview};
 
+#[cfg(windows)]
+#[path = "context_image_windows.rs"]
+mod windows_image;
+
 #[cfg(target_os = "macos")]
 #[path = "context_menu_macos.rs"]
 mod mac;
@@ -17,6 +21,35 @@ async fn with_mac_view<T: Send + 'static>(
     })
     .map_err(|e| e.to_string())?;
     rx.recv().await.ok_or_else(|| "Menu callback closed".into())
+}
+
+#[tauri::command]
+pub async fn browser_print(caller: Webview, app: AppHandle, label: String) -> Result<(), String> {
+    crate::browser::parent_only(&caller)?;
+    let view = crate::browser::child(&app, &label)?;
+
+    #[cfg(target_os = "macos")]
+    return with_mac_view(view, |child| {
+        crate::page_output::run(child, crate::page_output::Output::Print);
+    })
+    .await;
+
+    #[cfg(any(windows, target_os = "linux"))]
+    {
+        let (tx, mut rx) = tauri::async_runtime::channel(1);
+        view.with_webview(move |platform| {
+            #[cfg(windows)]
+            let result = native::print(&platform.controller()).map_err(|error| error.to_string());
+            #[cfg(target_os = "linux")]
+            let result = {
+                native::print(platform.inner());
+                Ok(())
+            };
+            let _ = tx.try_send(result);
+        })
+        .map_err(|error| error.to_string())?;
+        rx.recv().await.ok_or("Print request callback closed")?
+    }
 }
 
 #[tauri::command]
@@ -86,7 +119,22 @@ pub async fn browser_context_menu_finish(
 ) -> Result<(), String> {
     crate::browser::parent_only(&caller)?;
     let view = crate::browser::child(&app, &label)?;
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        let (tx, mut rx) = tauri::async_runtime::channel(1);
+        view.with_webview(move |_| {
+            let _ = tx.try_send(native::finish(&label, &request_id, command_id));
+        })
+        .map_err(|error| error.to_string())?;
+        if let Some(image) = rx
+            .recv()
+            .await
+            .ok_or("Context menu completion callback closed")??
+        {
+            windows_image::save(view, app, image).await;
+        }
+    }
+    #[cfg(target_os = "linux")]
     {
         let (tx, mut rx) = tauri::async_runtime::channel(1);
         view.with_webview(move |_| {
@@ -163,6 +211,7 @@ mod native {
         args: ICoreWebView2ContextMenuRequestedEventArgs,
         deferral: ICoreWebView2Deferral,
         allowed: HashSet<i32>,
+        save_image: Option<i32>,
         timer: usize,
     }
     impl Drop for Pending {
@@ -221,6 +270,7 @@ mod native {
         depth: usize,
         rows: &mut Vec<Item>,
         allowed: &mut HashSet<i32>,
+        save_image: &mut Option<i32>,
     ) -> windows::core::Result<()> {
         if depth > 6 {
             return Ok(());
@@ -237,6 +287,7 @@ mod native {
             let mut name = PWSTR::null();
             item.Name(&mut name)?;
             let name = webview2_com::take_pwstr(name);
+            let is_save_image = name == "saveImageAs";
             if matches!(name.as_str(), "inspect" | "inspectElement" | "share") {
                 continue;
             }
@@ -264,7 +315,15 @@ mod native {
             item.IsEnabled(&mut enabled)?;
             let enabled = parent_enabled && enabled.as_bool();
             if kind == COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SUBMENU {
-                read_items(&item.Children()?, &label, enabled, depth + 1, rows, allowed)?;
+                read_items(
+                    &item.Children()?,
+                    &label,
+                    enabled,
+                    depth + 1,
+                    rows,
+                    allowed,
+                    save_image,
+                )?;
             } else {
                 let mut id = -1;
                 item.CommandId(&mut id)?;
@@ -272,6 +331,9 @@ mod native {
                 item.IsChecked(&mut checked)?;
                 if enabled {
                     allowed.insert(id);
+                    if is_save_image {
+                        *save_image = Some(id);
+                    }
                 }
                 rows.push(Item {
                     label,
@@ -285,7 +347,11 @@ mod native {
         Ok(())
     }
 
-    pub fn finish(label: &str, id: &str, command: Option<i32>) -> Result<(), String> {
+    pub fn finish(
+        label: &str,
+        id: &str,
+        command: Option<i32>,
+    ) -> Result<Option<super::windows_image::Image>, String> {
         let pending = VIEWS.with(|views| -> Result<Option<Pending>, String> {
             let mut views = views.borrow_mut();
             let Some(view) = views.get_mut(label) else {
@@ -304,11 +370,16 @@ mod native {
         })?;
         if let Some(pending) = pending {
             if let Some(command) = command {
+                if pending.save_image == Some(command) {
+                    return unsafe { super::windows_image::Image::from_menu(&pending.args) }
+                        .map(Some)
+                        .map_err(|error| error.to_string());
+                }
                 unsafe { pending.args.SetSelectedCommandId(command) }.map_err(|e| e.to_string())?;
             }
             // Drop completes the deferral exactly once, even on an error above.
         }
-        Ok(())
+        Ok(None)
     }
 
     fn cancel(label: &str) {
@@ -346,6 +417,16 @@ mod native {
         drop(registration); // COM may reenter; never drop while borrowing VIEWS.
     }
 
+    pub fn print(controller: &ICoreWebView2Controller) -> windows::core::Result<()> {
+        // Tauri calls this on the WebView2 controller's owning thread.
+        unsafe {
+            controller
+                .CoreWebView2()?
+                .cast::<ICoreWebView2_16>()?
+                .ShowPrintUI(COREWEBVIEW2_PRINT_DIALOG_KIND_BROWSER)
+        }
+    }
+
     pub unsafe fn install(
         controller: ICoreWebView2Controller,
         app: AppHandle,
@@ -381,8 +462,18 @@ mod native {
                 cancel(&source);
                 let mut rows = Vec::new();
                 let mut allowed = HashSet::new();
+                let mut save_image = None;
                 // Failure before SetHandled leaves the native menu available.
-                if read_items(&args.MenuItems()?, "", true, 0, &mut rows, &mut allowed).is_err()
+                if read_items(
+                    &args.MenuItems()?,
+                    "",
+                    true,
+                    0,
+                    &mut rows,
+                    &mut allowed,
+                    &mut save_image,
+                )
+                .is_err()
                     || rows.is_empty()
                 {
                     return Ok(());
@@ -423,6 +514,7 @@ mod native {
                     args: args.clone(),
                     deferral,
                     allowed,
+                    save_image,
                     timer,
                 };
                 if timer == 0 {

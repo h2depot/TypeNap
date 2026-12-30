@@ -471,6 +471,11 @@ fn is_expected_scan_file(
     alive_backup_path: &Path,
     necropolis_path: &Path,
 ) -> bool {
+    #[cfg(any(windows, target_os = "macos", target_os = "linux"))]
+    if path == app_data_dir.join(crate::webbrowser::download_history::FILE_NAME) {
+        return true;
+    }
+
     if path == app_data_dir.join("settings.json")
         || path == app_data_dir.join("stats.json")
         || path == app_data_dir.join("initializer.json")

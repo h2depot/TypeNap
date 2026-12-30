@@ -19,7 +19,7 @@ export default function WorkspaceContent({ isActive }) {
                 keepMounted={tab => workspaceTabTypes[tab.type]?.keepMounted}>
                 {(tab, page) => {
                     const Content = workspaceTabTypes[tab.type]?.component;
-                    return <ContentZoom>{Content ? <Content {...tab.props} tabId={tab.id} {...page} /> : t("tabs.noContent")}</ContentZoom>;
+                    return <ContentZoom>{Content ? <Content {...tab.props} tabId={tab.id} isRestored={tab.isRestored} {...page} /> : t("tabs.noContent")}</ContentZoom>;
                 }}
             </TabPages>}
             {!activeTab && <ContentZoom><div className={styles.empty}>

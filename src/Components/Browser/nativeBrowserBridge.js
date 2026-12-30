@@ -1,5 +1,4 @@
 import { Webview, getAllWebviews } from '@tauri-apps/api/webview';
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke } from '@tauri-apps/api/core';
 import { frame, cancelFrame } from 'framer-motion';
 import { setNativeBrowserZoomActive } from '../../InputEvent/contentZoom';
@@ -7,20 +6,32 @@ import { installBrowserContextMenu } from './browserContextMenu';
 import { overlayShape } from './overlayShape';
 import { viewportShape } from './viewportShape';
 import { enqueueSceneLayout } from './sceneLayoutQueue';
-import { usesGtkBrowser, usesMacBrowser } from './platform';
+import { usesGtkBrowser, usesMacBrowser, usesWindowsBrowser } from './platform';
 
 // StrictMode and HMR share a queue per tab, never a global close-all operation.
 const queues = window.__typenapBrowserQueues ??= new Map();
+// The shell can replace the pager while a child is still closing.
+let presentingSurface = null;
 
-export function createNativeBrowserBridge(element, { tabId, url, onReady, onClosed, onError }) {
+export function hasOtherNativeBrowserSurface(target) {
+    return !!presentingSurface && presentingSurface.element !== target;
+}
+
+export function createNativeBrowserBridge(element, { tabId, url, isRestored, onReady, onClosed, onError }) {
     const gtk = usesGtkBrowser();
     const mac = usesMacBrowser();
+    const windows = usesWindowsBrowser();
     const clearLayout = label => mac ? invoke('browser_clear_layout', { label }) : Promise.resolve();
+    const setNativeVisible = (view, visible) => invoke('browser_set_visible', { label: view.label, visible });
     const owner = String(tabId);
     const prefix = `search-${owner.length}-${owner}-`;
     let child = null, binding = null, disposed = false, visible = false, shown = false;
     let interactive = false, pending = false, busy = false, request = null;
     const pager = element.closest('[data-tab-viewport]') ?? element;
+    const surface = { element };
+    const ownsPresentation = () => presentingSurface === surface;
+    const canPresent = () => !presentingSurface || ownsPresentation();
+    const releasePresentation = () => { if (ownsPresentation()) presentingSurface = null; };
     const serial = job => {
         const result = (queues.get(tabId) ?? Promise.resolve()).then(job);
         const tail = result.catch(() => {});
@@ -28,9 +39,12 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         void tail.then(() => { if (queues.get(tabId) === tail) queues.delete(tabId); });
         return result;
     };
+    const report = error => { if (!disposed) onError(String(error)); };
     const fail = error => {
-        element.removeAttribute('data-native-browser-pending');
-        if (!disposed) onError(String(error));
+        if (!disposed) {
+            element.setAttribute('data-native-browser-failed', '');
+            report(error);
+        }
     };
     const layout = () => {
         const pixelRatio = window.devicePixelRatio || 1;
@@ -57,8 +71,9 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
             viewport, pixelRatio, overlays, interactive, zoom };
         return geometry;
     };
+    const modalOpen = () => !!document.querySelector('[role="dialog"][aria-modal="true"]');
     const sample = () => {
-        const blocked = !!document.querySelector('[role="dialog"][aria-modal="true"]');
+        const blocked = modalOpen();
         setNativeBrowserZoomActive(element, visible && !blocked);
         return visible && !blocked ? { visible: true, geometry: layout() } : { visible: false };
     };
@@ -71,22 +86,44 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
             throw error;
         });
     };
+    const hide = async view => {
+        request = null;
+        await setNativeVisible(view, false);
+        shown = false;
+        try { await clearLayout(view.label); }
+        finally { releasePresentation(); }
+    };
     const apply = async next => {
         if (!child || disposed) return;
         const release = enqueueSceneLayout.hold();
         try {
             if (!next.visible) {
-                request = null;
                 element.removeAttribute('data-native-browser-visible');
-                element.removeAttribute('data-native-browser-pending');
                 binding?.dismiss();
-                if (shown) { await child.hide(); shown = false; await clearLayout(child.label); }
-            } else {
-                await submit(next);
-                if (!disposed && visible) {
-                    if (!shown) { await child.show(); shown = true; }
-                    element.removeAttribute('data-native-browser-pending');
-                    if (!disposed && !document.querySelector('[role="dialog"][aria-modal="true"]')) element.setAttribute('data-native-browser-visible', '');
+                if (ownsPresentation()) await hide(child);
+            } else if (canPresent()) {
+                // Claim before layout so another tab cannot show or install a
+                // parent mask while this tab is showing, hiding, or in flight.
+                presentingSurface = surface;
+                try {
+                    await submit(next);
+                    if (disposed || !visible || modalOpen()) {
+                        await hide(child);
+                        return;
+                    }
+                    if (!shown) {
+                        await setNativeVisible(child, true);
+                        shown = true;
+                    }
+                    if (!disposed && visible && !modalOpen()) {
+                        element.removeAttribute('data-native-browser-failed');
+                        element.setAttribute('data-native-browser-visible', '');
+                    }
+                } catch (error) {
+                    // Even a failed show may have reached the native controller.
+                    // Release the claim only after compensating with a hide.
+                    if (!shown && ownsPresentation()) await hide(child).catch(report);
+                    throw error;
                 }
             }
         } finally { release(); }
@@ -97,11 +134,11 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         const next = sample();
         // Visible pages join the shared frame directly. Only show/hide needs
         // per-tab serialization; sample again when that operation actually runs.
-        if (shown && next.visible) {
+        if (shown && next.visible && element.hasAttribute('data-native-browser-visible')) {
             if (request?.key !== JSON.stringify(next)) void submit(next).catch(fail);
             return;
         }
-        if (!shown && !next.visible) return;
+        if (next.visible ? !canPresent() : !ownsPresentation()) return;
         busy = true;
         const release = enqueueSceneLayout.hold();
         void serial(() => { if (!disposed && child) return apply(sample()); }).catch(fail).finally(() => {
@@ -118,12 +155,21 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         setNativeBrowserZoomActive(element, false);
         if (old) enqueueSceneLayout.forget(old.label);
         element.removeAttribute('data-native-browser-visible');
-        element.removeAttribute('data-native-browser-pending');
         try { await binding?.dispose(); }
         finally {
             binding = null;
-            try { if (old) { await old.hide(); await clearLayout(old.label); await old.close(); } }
-            finally { shown = false; onClosed(old?.label); }
+            try {
+                if (old) {
+                    try { if (ownsPresentation()) await hide(old); }
+                    finally {
+                        await old.close();
+                        releasePresentation();
+                    }
+                }
+            } finally {
+                shown = false;
+                onClosed(old?.label);
+            }
         }
     };
     const create = serial(async () => {
@@ -131,48 +177,44 @@ export function createNativeBrowserBridge(element, { tabId, url, onReady, onClos
         for (const old of await getAllWebviews()) {
             if (old.label.startsWith(prefix)) {
                 await invoke('browser_context_menu_uninstall', { label: old.label });
-                await old.hide();
+                await setNativeVisible(old, false);
                 await clearLayout(old.label);
                 await old.close();
             }
         }
         if (disposed) return;
         const b = layout().bounds;
-        const view = new Webview(getCurrentWindow(), prefix + crypto.randomUUID(), {
-            url, ...b, visible: false, focus: false, dragDropEnabled: false,
-            zoomHotkeysEnabled: true,
-        });
-        const stops = [];
+        const label = prefix + crypto.randomUUID() + (isRestored ? '-restore' : '');
         try {
-            await new Promise((resolve, reject) => {
-                view.once('tauri://created', resolve).then(stop => stops.push(stop));
-                view.once('tauri://error', event => reject(event.payload)).then(stop => stops.push(stop));
-            });
+            await invoke('browser_create_webview', { label, url, width: b.width, height: b.height });
+            const view = await Webview.getByLabel(label);
+            if (!view) throw new Error('Browser webview closed during creation');
             child = view;
+            if (!windows) await setNativeVisible(view, false);
             if (disposed) { await close(); return; }
-            binding = await installBrowserContextMenu(view, synchronize, fail).catch(error => { fail(error); return null; });
+            binding = await installBrowserContextMenu(view, synchronize, report).catch(error => {
+                report(error);
+                return null;
+            });
             if (disposed) { await close(); return; }
             // Leave the composition wheel handler uninstalled so native zoom
             // stays enabled and wheel input reaches WebView2 directly.
             await apply(sample());
             if (!disposed) onReady(view.label);
         } catch (error) { await close(); throw error; }
-        finally { stops.forEach(stop => stop()); }
     }).catch(fail);
     frame.postRender(tick, true);
     return {
         create,
         setVisible(value, canInteract) {
             visible = value; interactive = canInteract;
-            if (visible && !shown) element.setAttribute('data-native-browser-pending', '');
-            else element.removeAttribute('data-native-browser-pending');
             tick();
         },
         async dispose() {
             disposed = true; cancelFrame(tick);
             setNativeBrowserZoomActive(element, false);
             element.removeAttribute('data-native-browser-visible');
-            element.removeAttribute('data-native-browser-pending');
+            element.removeAttribute('data-native-browser-failed');
             return serial(close).catch(error => console.error('Browser cleanup failed', error));
         },
     };

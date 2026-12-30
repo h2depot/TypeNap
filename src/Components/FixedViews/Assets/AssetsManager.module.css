@@ -1,0 +1,132 @@
+.manager {
+    min-height: 100%;
+    color: var(--tn-text);
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 6px clamp(20px, 3vw, 48px);
+    border-bottom: 1px solid var(--tn-border-light);
+}
+
+.tabs {
+    --asset-tab-gap: 4px;
+    --asset-tab-inset: 5px;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(var(--asset-tab-count), minmax(0, 1fr));
+    gap: var(--asset-tab-gap);
+    max-width: 100%;
+    padding: var(--asset-tab-inset);
+    box-sizing: border-box;
+}
+
+.tabs .selection {
+    inset: var(--asset-tab-inset) auto var(--asset-tab-inset) var(--asset-tab-inset);
+    width: calc((100% - 2 * var(--asset-tab-inset) - (var(--asset-tab-count) - 1) * var(--asset-tab-gap)) / var(--asset-tab-count));
+    transform: translateX(calc(var(--asset-tab-index) * (100% + var(--asset-tab-gap))));
+    transition: transform 0.16s ease-out;
+}
+
+.tabs .tab {
+    z-index: 1;
+    flex-direction: row;
+    height: calc(var(--app-header-height) - 10px);
+    gap: 8px;
+    padding: 0 14px;
+}
+
+.tab:not([aria-selected="true"], :hover):has(+ .tab:not([aria-selected="true"], :hover))::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -3px;
+    width: 1px;
+    height: 18px;
+    transform: translateY(-50%);
+    background-color: color-mix(in srgb, var(--tn-border) 40%, transparent);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tabs .selection { transition: none; }
+}
+
+.fileCover { display: grid; place-items: center; height: 100%; color: var(--tn-subtext); }
+.documentCover {
+    display: grid;
+    place-items: center;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    box-sizing: border-box;
+    height: 100%;
+    padding: 10px;
+    overflow: hidden;
+}
+.documentCover > img { filter: drop-shadow(0 1px 3px rgb(0 0 0 / 18%)); }
+.docxPage {
+    box-sizing: border-box;
+    width: 816px;
+    height: 1056px;
+    padding: 96px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    background: white;
+    color: #222;
+    font: 400 16px/1.35 Georgia, serif;
+    text-align: start;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
+}
+.docxPage p { margin: 0 0 0.7em; }
+.documentCover .docxPage img { width: auto; height: auto; max-width: 100%; max-height: 680px; }
+.docxPage table { max-width: 100%; border-collapse: collapse; }
+.docxPage :is(th, td) { padding: 4px 8px; border: 1px solid #bbb; }
+.fileTypeIcon { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.fileCover .fileTypeIcon { flex-direction: column; gap: 6px; }
+.extension {
+    box-sizing: border-box;
+    max-width: 4em;
+    padding: 0 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--tn-option-bg);
+    color: var(--tn-text);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.empty { min-height: 240px; }
+.error { overflow-wrap: anywhere; white-space: pre-wrap; }
+.fileSize { color: var(--tn-subtext); font-size: 12px; }
+.extensionInfo { max-height: 60vh; overflow: auto; overflow-wrap: anywhere; line-height: 1.8; }
+.extensionInfo h3 { margin: 0 0 12px; }
+.extensionInfo p { margin: 0 0 16px; }
+.extensionHint { color: var(--tn-subtext); font-size: 12px; }
+.textPreview, .pdfPreview { display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; }
+.textPreview pre {
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+    padding: 16px;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.pdfControls {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    font-variant-numeric: tabular-nums;
+}
+.pdfPage { flex: 1; min-height: 0; overflow: auto; }
+.pdfPage canvas:not([hidden]) { display: block; margin-inline: auto; max-width: 100%; height: auto; }

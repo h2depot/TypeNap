@@ -16,7 +16,7 @@
     isolation: isolate;
     z-index: 2;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 8px;
     width: 100%;
     padding: 6px 12px;
@@ -330,6 +330,65 @@
 .browserMenuItem:hover,
 .browserMenuItem:focus-visible {
     background: var(--tn-hover-bg);
+}
+
+.browserZoom {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px 6px 12px;
+    margin-bottom: 4px;
+    border-radius: 8px;
+    background: var(--tn-hover-bg);
+}
+
+.browserZoomLabel {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-inline-end: auto;
+    padding-inline-end: 6px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+.browserZoomStep,
+.browserZoomPercent {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    min-height: 30px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 15px;
+    color: var(--tn-text);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.browserZoomStep {
+    width: 30px;
+    background: var(--tn-hover-bg);
+}
+
+.browserZoomPercent {
+    min-width: 48px;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.browserZoomStep:hover:not([aria-disabled="true"]),
+.browserZoomPercent:hover:not([aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--tn-text) 15%, transparent);
+}
+
+.browserZoomStep[aria-disabled="true"] {
+    opacity: 0.45;
+}
+
+.browserZoom [aria-disabled="true"] {
+    cursor: default;
 }
 
 .bookmarkManager {

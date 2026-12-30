@@ -6,13 +6,17 @@
     color: var(--tn-text);
 }
 
-.window_header {
+.window_header,
+.tab_theme {
     --workspace-tab-selected-bg: var(--app-tab-selected-bg);
     --workspace-tab-selected-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 2px 5px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
     --workspace-tab-hover-bg: rgba(0, 0, 0, 0.06);
     --workspace-tab-text: var(--text-primary);
     --workspace-tab-subtext: var(--text-secondary);
     --workspace-tab-origin-border: rgba(0, 0, 0, 0.18);
+}
+
+.window_header {
     position: relative;
     z-index: 1;
     display: flex;
@@ -26,7 +30,7 @@
     background-color: transparent;
 }
 
-:global([data-theme="dark"]) .window_header {
+:global([data-theme="dark"]) :is(.window_header, .tab_theme) {
     --workspace-tab-selected-shadow: 0 2px 6px rgba(0, 0, 0, 0.36), 0 1px 2px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --workspace-tab-hover-bg: rgba(255, 255, 255, 0.06);
     --workspace-tab-origin-border: rgba(255, 255, 255, 0.24);

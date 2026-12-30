@@ -230,6 +230,24 @@ pub fn set_composition_overlays(
   Ok(())
 }
 
+pub fn set_composition_visibility(
+  controller: &ICoreWebView2Controller,
+  visible: bool,
+) -> Result<()> {
+  let (hwnd, state) = host_state(controller)?;
+  if !visible {
+    if let Some(dm) = &state.direct_manipulation { dm.cancel(); }
+    if let Some(zoom) = &state.pinch_zoom { zoom.cancel_pending(); }
+    unsafe { let _ = state.leave(); }
+  }
+  unsafe {
+    controller.SetIsVisible(visible)?;
+    let _ = ShowWindow(hwnd, if visible { SW_SHOW } else { SW_HIDE });
+  }
+  state.visible.set(visible);
+  state.scene.commit()
+}
+
 pub fn commit_composition_scene(controller: &ICoreWebView2Controller) -> Result<()> {
   let (_, state) = host_state(controller)?;
   state.scene.commit()
@@ -440,18 +458,6 @@ impl CompositionHost {
       self.state.clip.SetBottom2(size.height as f32)?;
       self.state.layer.SetOffsetX2(position.x as f32)?;
       self.state.layer.SetOffsetY2(position.y as f32)?;
-    }
-    self.state.scene.commit()
-  }
-
-  pub fn set_visible(&self, visible: bool) -> Result<()> {
-    self.state.visible.set(visible);
-    if !visible {
-      if let Some(dm) = &self.state.direct_manipulation { dm.cancel(); }
-      if let Some(zoom) = &self.state.pinch_zoom { zoom.cancel_pending(); }
-      unsafe {
-        let _ = self.state.leave();
-      }
     }
     self.state.scene.commit()
   }

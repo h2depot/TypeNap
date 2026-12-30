@@ -45,6 +45,7 @@ const defaultSettings = {
   autoSave: true, // Save document, JSON, GraphMap and Tabular edits automatically
   batterySave: true, // Save edited workspaces when the battery is low
   SearchingEngine: "Google", // "Google", "Bing", "DuckDuckGo", "Yahoo"
+  browserDownloadDestination: "local", // "local" or "assets"
 };
 
 export const useAppSettings = create((set, get) => ({

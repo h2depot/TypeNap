@@ -120,6 +120,22 @@ html[data-window-mode] body {
   clip-path: inset(0 round var(--app-window-radius));
 }
 
+html[data-window-mode="windowed"] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  box-sizing: border-box;
+  border: 2px solid var(--ui-accent);
+  border-radius: var(--app-window-radius);
+  pointer-events: none;
+  transition: opacity 150ms ease-out;
+}
+
+html[data-window-mode="windowed"][data-window-focused="false"] body::after {
+  opacity: 0.55;
+}
+
 .row {
   /* Resolve on the element that owns the selected background, so inherited
      custom properties do not freeze these blends at the root's default. */
@@ -318,4 +334,13 @@ textarea {
 button, input, textarea, select, option, h1, h2, h3, h4, h5, h6, b, strong {
   font-family: var(--font-family-ui);
   font-weight: var(--font-weight-ui);
+}
+.browser-download-reveal {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline;
 }

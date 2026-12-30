@@ -3,9 +3,37 @@
 .app-frame-background__base { fill: var(--app-shell-color, var(--app-default-shell)); }
 .app-frame-background__glass { fill: var(--app-glass-shell); }
 .app-frame-background__shade { fill: var(--app-shell-shade); }
-.app-frame-background__content { fill: var(--app-workspace-bg, var(--tb-container-bg)); }
-.app-surface { display: none; position: absolute; inset: 0; }
+.app-surface {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background-color: var(--app-workspace-bg, var(--tb-container-bg));
+}
 [data-native-shell] .app-surface { display: block; }
+[data-native-shell][data-background="image"] .app-surface {
+    background-color: var(--app-shell-color, var(--tb-container-bg));
+}
+[data-native-shell][data-background="image"] .app-surface::before {
+    content: '';
+    position: absolute;
+    inset: -16px;
+    background-image:
+        linear-gradient(var(--app-glass-content), var(--app-glass-content)),
+        linear-gradient(var(--app-glass-shell), var(--app-glass-shell)),
+        var(--app-bg-image);
+    background-attachment: fixed;
+    background-size: cover;
+    background-position: center;
+    filter: blur(16px);
+}
+[data-native-shell] .app-toolbar-background::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--tn-webview-toolbar-bg);
+}
 
 /* Ancestors of native slots never paint a full-window background. */
 html:has([data-native-shell]) { background: transparent; }

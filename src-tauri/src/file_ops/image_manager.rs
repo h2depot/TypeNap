@@ -10,7 +10,7 @@ const PRESET_IMAGES: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/pres
 
 #[derive(Serialize)]
 pub struct ImageInfo {
-    name: String,
+    pub(crate) name: String,
     kind: String,
     path: String,
     created_at: Option<u64>,
@@ -47,12 +47,16 @@ fn install_preset_images(preset_dir: &Path) -> Result<(), super::atomic_file::At
 // Return the actual saved path, including any suffix needed for a name collision.
 #[tauri::command]
 pub fn add_user_image(app: tauri::AppHandle, img_path: PathBuf) -> Result<ImageInfo, String> {
+    let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    import_image(&app_data, &img_path)
+}
+
+pub(crate) fn import_image(app_data: &Path, img_path: &Path) -> Result<ImageInfo, String> {
     let _guard = super::backup_manager::CONTENT_WRITE_LOCK
         .lock()
         .map_err(|error| error.to_string())?;
-    let app_data = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    super::image_rename::recover(&app_data)?;
-    import_user_image(&app_data, &img_path)
+    super::image_rename::recover(app_data)?;
+    import_user_image(app_data, img_path)
 }
 
 fn import_user_image(app_data: &Path, img_path: &Path) -> Result<ImageInfo, String> {
@@ -259,7 +263,7 @@ fn collect_image_list(
     Ok(())
 }
 
-pub(super) fn is_supported_image_file(path: &Path) -> bool {
+pub(crate) fn is_supported_image_file(path: &Path) -> bool {
     IMAGE.supports(path)
 }
 

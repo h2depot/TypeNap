@@ -1,9 +1,8 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TN_Loading } from '../../TNDesignSystem/Animation';
+import { FlowDesignSystem } from './flowViewModule';
 import styles from './tab_story.module.css';
-
-const FlowDesignSystem = lazy(() => import('../../FlowDesignSystem/main.jsx'));
 
 export default function FlowViewLoading({ view, isActive = true, hidden = false, ...props }) {
     const { t } = useTranslation();

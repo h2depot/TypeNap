@@ -1,13 +1,14 @@
 import { useNativeBrowser } from '../../Browser/useNativeBrowser';
 import { usesNativeBrowser } from '../../Browser/platform';
+import { supportsBrowserPageZoom } from '../../Browser/browserPageZoom';
 import { AppSurface } from '../../Workspace/AppBackground';
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Webview } from '@tauri-apps/api/webview';
 import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
 import { isTauri } from '@tauri-apps/api/core';
-import { MoreVertical, Bookmark } from 'lucide-react';
-import { Search, Plus, LeftArrow, RightArrow, Reload, Globe } from '../../../assets/IconList';
+import { MoreVertical, Bookmark, Cookie } from 'lucide-react';
+import { Search, Plus, LeftArrow, RightArrow, Reload, Globe, Import, ListView, Printer } from '../../../assets/IconList';
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import { TN_Button, TN_Dialog, TN_IconButton, TN_TextField } from "../../TNDesignSystem";
@@ -21,6 +22,7 @@ import SearchSuggestField from "./SearchSuggestField";
 import { bookmarkUrl } from "../../../store/webbrowser/bookmarkUrl";
 import { useToastStore } from "../../../store/toastStore";
 import BookmarkDialog from "./BookmarkDialog";
+import BrowserPageZoom from "./BrowserPageZoom";
 import SearchHeading from "./SearchHeading";
 import { TN_MarqueeText } from "../../TNDesignSystem/Animation";
 
@@ -34,7 +36,7 @@ const normalizeUrl = (value) => {
     return target.href;
 };
 
-export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true, isVisible = isActive }) {
+export default function Tab_Search({ tabId, url: savedUrl = "", isRestored = false, isActive = true, isVisible = isActive }) {
     const tabLauncherOpen = useTabStore((state) => state.tabLauncherOpen);
     const { t } = useTranslation();
     const shortcuts = useStatsStore((state) => state.stats.bookmarks);
@@ -42,7 +44,6 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
     const [menuOpen, setMenuOpen] = useState(false);
     const [bookmarkDialogOpen, setBookmarkDialogOpen] = useState(false);
     const menuRef = useRef(null);
-    const menuItemRef = useRef(null);
     const menuId = React.useId();
     const shortcutId = React.useId();
     const closeBookmarkDialog = () => {
@@ -67,7 +68,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
 
     useEffect(() => {
         if (!menuOpen) return;
-        menuItemRef.current?.focus();
+        menuRef.current?.querySelector('[role="menuitem"]')?.focus();
         const dismiss = (event) => {
             if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
         };
@@ -126,7 +127,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
     const [page, setPage] = useState(() => {
         try {
             const restoredUrl = normalizeUrl(savedUrl);
-            return restoredUrl ? { url: restoredUrl } : null;
+            return restoredUrl ? { url: restoredUrl, isRestored } : null;
         } catch {
             return null;
         }
@@ -279,6 +280,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
             if (action === "forward" && showHome) {
                 setShowHome(false);
                 setError("");
+                if (usesNativeBrowser()) void useBrowserStore.getState().revisit(tabId).catch(console.error);
                 return;
             }
             if (showHome) return;
@@ -302,7 +304,7 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
         }
     };
 
-    useNativeBrowser({ elementRef: viewportRef, tabId, url: page?.url,
+    useNativeBrowser({ elementRef: viewportRef, tabId, page,
         enabled: hasBeenActive, visible: isVisible && !showHome, interactive: isActive,
         onReady: label => registerWebview(tabId, label),
         onClosed: label => { if (label) unregisterWebview(tabId, label); },
@@ -386,6 +388,18 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
         setCenterSearch(e.target.value);
     };
 
+    const printPage = async () => {
+        setMenuOpen(false);
+        try {
+            await useBrowserStore.getState().print(tabId);
+        } catch (error) {
+            useToastStore.getState().addToast(t("common.errorWithDetail", {
+                message: t("search.printFailed"),
+                error: String(error),
+            }), "error");
+        }
+    };
+
     return (
         <div className={styles.container}>
             {/* Frameless Slim Navigation Toolbar */}
@@ -458,19 +472,47 @@ export default function Tab_Search({ tabId, url: savedUrl = "", isActive = true,
                     >
                         <MoreVertical size={16} aria-hidden="true" />
                     </button>
-                    {menuOpen && <div data-browser-overlay id={menuId} role="menu" aria-label={t("search.more")} className={styles.browserMenu}>
-                        <button ref={menuItemRef} type="button" role="menuitem" className={styles.browserMenuItem}
+                    {menuOpen && <div data-browser-overlay id={menuId} role="menu" aria-label={t("search.more")} className={styles.browserMenu}
+                        onKeyDown={(event) => {
+                            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+                            event.preventDefault();
+                            const items = [...event.currentTarget.querySelectorAll('[role="menuitem"]')];
+                            const index = items.indexOf(event.target);
+                            const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+                                : (index + items.length + (event.key === "ArrowDown" ? 1 : -1)) % items.length;
+                            items[next]?.focus();
+                        }}>
+                        {supportsBrowserPageZoom() && webviewLabel && !showHome &&
+                            <BrowserPageZoom key={webviewLabel} label={webviewLabel} />}
+                        <button type="button" role="menuitem" className={styles.browserMenuItem}
                             onClick={() => { setMenuOpen(false); setBookmarkDialogOpen(true); }}>
                             <Bookmark size={17} />
                             {t("search.bookmarks")}
                         </button>
+                        {usesNativeBrowser() && [['browserHistory', ListView], ['browserDownloads', Import], ['browserCookies', Cookie]].map(([type, Icon]) =>
+                            <button key={type} type="button" role="menuitem" className={styles.browserMenuItem}
+                                onClick={() => {
+                                    setMenuOpen(false);
+                                    useTabStore.getState().addTab(type, t(`${type}.title`));
+                                }}>
+                                <Icon size={17} aria-hidden="true" />
+                                {t(`${type}.title`)}
+                            </button>
+                        )}
+                        {usesNativeBrowser() && webviewLabel && !showHome && (
+                            <button type="button" role="menuitem" className={styles.browserMenuItem} onClick={printPage}>
+                                <Printer size={17} aria-hidden="true" />
+                                {t("search.print")}
+                            </button>
+                        )}
                     </div>}
                 </div>
             </div>
 
             {/* Translucent Viewport with Chrome-like Center Search */}
             {error && <div role="alert">{error}</div>}
-            <div ref={viewportRef} className={styles.viewportContainer}>
+            <div ref={viewportRef} className={styles.viewportContainer}
+                data-native-browser-target={page && !showHome && usesNativeBrowser() ? '' : undefined}>
                 <div className={styles.emptyView} style={{ visibility: showHome ? "visible" : "hidden" }}>
                     <div className={styles.ambientGlow} />
 

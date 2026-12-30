@@ -1,12 +1,17 @@
+use super::asset_extensions::{self, IMAGE_EXTENSIONS};
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 pub(super) const ROOT: &str = "Assets";
 
+pub(super) fn user_files(app_data: &Path) -> PathBuf {
+    app_data.join(ROOT).join("Files").join("user")
+}
+
 pub(super) const IMAGE: Category = Category {
     directory: "Image",
-    extensions: &["png", "jpg", "jpeg", "webp"],
+    extensions: IMAGE_EXTENSIONS,
 };
 
 // Register category directories here for the unmanaged-file scan.
@@ -23,13 +28,7 @@ impl Category {
     }
 
     pub fn supports(&self, path: &Path) -> bool {
-        path.extension()
-            .and_then(|extension| extension.to_str())
-            .is_some_and(|extension| {
-                self.extensions
-                    .iter()
-                    .any(|supported| extension.eq_ignore_ascii_case(supported))
-            })
+        asset_extensions::matches(path, self.extensions)
     }
 
     pub fn list_files(&self, app_data: &Path, collection: &str) -> std::io::Result<Vec<PathBuf>> {
@@ -51,7 +50,7 @@ impl Category {
 }
 
 pub(super) fn is_managed_file(app_data: &Path, path: &Path) -> bool {
-    CATEGORIES
+    path.starts_with(user_files(app_data)) || CATEGORIES
         .iter()
         .any(|category| path.starts_with(category.root(app_data)) && category.supports(path))
 }

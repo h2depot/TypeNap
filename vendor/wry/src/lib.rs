@@ -373,6 +373,8 @@ use android::*;
 
 #[cfg(gtk)]
 pub(crate) mod webkitgtk;
+#[cfg(gtk)]
+pub use webkitgtk::GtkCookieManagerExt;
 /// Re-exported [raw-window-handle](https://docs.rs/raw-window-handle/latest/raw_window_handle/) crate.
 pub use raw_window_handle;
 use raw_window_handle::HasWindowHandle;
@@ -398,8 +400,9 @@ pub(crate) mod webview2;
 pub use self::webview2::ScrollBarStyle;
 #[cfg(target_os = "windows")]
 pub use self::webview2::{
+  dismiss_startup_background, set_startup_background,
   begin_composition_scene, commit_composition_scene, end_composition_scene, set_composition_layout,
-  set_composition_overlays, set_composition_transform, set_composition_wheel_handler,
+  set_composition_overlays, set_composition_transform, set_composition_visibility, set_composition_wheel_handler,
   webview_to_host_point, CompositionLayout, CompositionOverlay,
 };
 #[cfg(target_os = "windows")]
@@ -1295,10 +1298,6 @@ impl<'a> WebViewBuilder<'a> {
   /// did not succeed, and may instead indicate some other failure, always check the third parameter if you need to
   /// know if the download succeeded.
   ///
-  /// ## Platform-specific:
-  ///
-  /// - **macOS**: The second parameter indicating the path the file was saved to, is always empty,
-  ///   due to API limitations.
   pub fn with_download_completed_handler(
     mut self,
     download_completed_handler: impl Fn(String, Option<PathBuf>, bool) + 'static,

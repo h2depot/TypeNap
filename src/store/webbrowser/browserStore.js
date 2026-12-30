@@ -32,6 +32,8 @@ export const useBrowserStore = create((set, get) => {
         back: (tabId) => run(tabId, "webview_back"),
         forward: (tabId) => run(tabId, "webview_forward"),
         reload: (tabId) => run(tabId, "webview_reload"),
+        print: (tabId) => run(tabId, "browser_print"),
+        revisit: (tabId) => run(tabId, "browser_history_revisit"),
         navigate: (tabId, url) => run(tabId, "webview_navigate", { url }),
     };
 });

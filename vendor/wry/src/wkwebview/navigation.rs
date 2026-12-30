@@ -1,5 +1,5 @@
 use objc2::DeclaredClass;
-use objc2_foundation::{NSObjectProtocol, NSString};
+use objc2_foundation::{NSHTTPURLResponse, NSObjectProtocol, NSString};
 use objc2_web_kit::{
   WKNavigation, WKNavigationAction, WKNavigationActionPolicy, WKNavigationResponse,
   WKNavigationResponsePolicy,
@@ -90,11 +90,18 @@ pub(crate) fn navigation_policy_response(
   handler: &block2::Block<dyn Fn(WKNavigationResponsePolicy)>,
 ) {
   unsafe {
-    let can_show_mime_type = response.canShowMIMEType();
-
-    if !can_show_mime_type {
-      let has_download_handler = this.ivars().has_download_handler;
-      if has_download_handler {
+    if this.ivars().has_download_handler {
+      let attachment = response
+        .response()
+        .downcast::<NSHTTPURLResponse>()
+        .ok()
+        .and_then(|response| response.valueForHTTPHeaderField(&NSString::from_str("Content-Disposition")))
+        .is_some_and(|header| {
+          header.to_string().split(';').next().is_some_and(|value| {
+            value.trim().eq_ignore_ascii_case("attachment")
+          })
+        });
+      if attachment || !response.canShowMIMEType() {
         (*handler).call((WKNavigationResponsePolicy::Download,));
         return;
       }

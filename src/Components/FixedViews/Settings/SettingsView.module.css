@@ -70,6 +70,18 @@
 .groupBody { border: 1px solid var(--tn-border-light); border-radius: 8px; background: var(--settings-surface); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
 .groupBody > .row:first-child { border-top-left-radius: 7px; border-top-right-radius: 7px; }
 .groupBody > .row:last-child { border-bottom-left-radius: 7px; border-bottom-right-radius: 7px; }
+.developerCredit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 24px 0 0;
+    color: var(--tn-subtext);
+    font-size: 11px;
+}
+.developerCreditText {
+    display: grid;
+    gap: 3px;
+}
 .row + .row { border-top: 1px solid var(--tn-border-light); }
 .row[data-grouped="true"] { container: settings-row / inline-size; }
 .rowMain, .rowAction { display: flex; align-items: center; gap: 18px; padding: 18px 22px; min-width: 0; }

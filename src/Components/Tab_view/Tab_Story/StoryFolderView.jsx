@@ -9,7 +9,7 @@ import StoryFolderList from './StoryFolderList.jsx'
 import styles from './tab_story.module.css'
 import folderStyles from './StoryFolderView.module.css'
 
-export default function StoryFolderView({ folder, nodes, flowViews, onOpenResource, onAddView, actions, disabled = false }) {
+export default function StoryFolderView({ folder, nodes, flowViews, onOpenResource, onAddView, actions, flowPreparation, disabled = false }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const [contentType, setContentType] = useState('all')
@@ -85,7 +85,8 @@ export default function StoryFolderView({ folder, nodes, flowViews, onOpenResour
     </div>
     <div className={styles.listScrollArea}>
       <StoryFolderList folder={folder} nodes={nodes} flowViews={flowViews} query={query} contentType={contentType} sortBy={sortBy} ascending={ascending}
-        onOpenResource={onOpenResource} actions={actions} disabled={disabled} onClearSearch={() => { setQuery(''); setContentType('all') }} />
+        onOpenResource={onOpenResource} actions={actions} flowPreparation={flowPreparation}
+        disabled={disabled} onClearSearch={() => { setQuery(''); setContentType('all') }} />
     </div>
   </section>
 }

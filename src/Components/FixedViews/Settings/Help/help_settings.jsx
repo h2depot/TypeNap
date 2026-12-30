@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { Keyboard, Scale } from '../../../../assets/IconList';
 import { useTranslation } from "react-i18next";
+import creatorMark from "../../../../assets/creator-credit-mark.svg";
+import creatorWordmark from "../../../../assets/creator-credit-wordmark.svg";
 import { SettingsListView, SettingsRow } from "../shared/SettingsListView";
 import ShortcutDialog from "./shortcut_dialog";
 import LicenseDialog from "./license_dialog";
+import styles from "../SettingsView.module.css";
 
 export default function HelpSettings() {
     const { t } = useTranslation();
@@ -27,6 +30,13 @@ export default function HelpSettings() {
                     onClick={() => setIsLicenseDialogOpen(true)}
                 />
             </SettingsListView>
+            <p className={styles.developerCredit}>
+                <img src={creatorMark} alt="" width={25} height={25} />
+                <span className={styles.developerCreditText}>
+                    {t("settings.help.developedBy")}
+                    <img src={creatorWordmark} alt="H2DEPOT" width={79} height={12} />
+                </span>
+            </p>
             <ShortcutDialog
                 isOpen={isShortcutDialogOpen}
                 onClose={() => setIsShortcutDialogOpen(false)}

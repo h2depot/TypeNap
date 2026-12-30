@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createNativeBrowserBridge } from './nativeBrowserBridge';
 import { usesNativeBrowser } from './platform';
 
-export function useNativeBrowser({ elementRef, tabId, url, enabled, visible, interactive, onReady, onClosed, onError }) {
+export function useNativeBrowser({ elementRef, tabId, page, enabled, visible, interactive, onReady, onClosed, onError }) {
     const bridge = useRef(null);
     const latest = useRef(null);
     latest.current = { visible, interactive, onReady, onClosed, onError };
     useEffect(() => {
-        if (!usesNativeBrowser() || !enabled || !url) return;
-        const current = createNativeBrowserBridge(elementRef.current, { tabId, url,
+        if (!usesNativeBrowser() || !enabled || !page) return;
+        const current = createNativeBrowserBridge(elementRef.current, { tabId, ...page,
             onReady: label => latest.current.onReady(label),
             onClosed: label => latest.current.onClosed(label),
             onError: error => latest.current.onError(error),
@@ -16,6 +16,6 @@ export function useNativeBrowser({ elementRef, tabId, url, enabled, visible, int
         bridge.current = current;
         current.setVisible(latest.current.visible, latest.current.interactive);
         return () => { bridge.current = null; void current.dispose(); };
-    }, [elementRef, tabId, url, enabled]);
+    }, [elementRef, tabId, page, enabled]);
     useLayoutEffect(() => { bridge.current?.setVisible(visible, interactive); }, [visible, interactive]);
 }

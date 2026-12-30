@@ -6,7 +6,7 @@ use std::{
 };
 use tauri::{AppHandle, Emitter};
 use webkit2gtk::{
-    ContextMenuAction as Action, ContextMenuExt, ContextMenuItemExt, DownloadExt, HitTestResultExt,
+    ContextMenuAction as Action, ContextMenuExt, ContextMenuItemExt, HitTestResultExt,
     PrintOperationExt, WebView, WebViewExt,
 };
 
@@ -74,11 +74,7 @@ pub fn finish(label: &str, id: &str, command: Option<i32>) -> Result<(), String>
     match action {
         Command::Edit(name) => view.execute_editing_command(name),
         Command::CopyUri(uri) => view.clipboard(&gtk::gdk::SELECTION_CLIPBOARD).set_text(uri),
-        Command::Print => {
-            let operation = webkit2gtk::PrintOperation::new(&view);
-            operation.connect_failed(|_, err| show_error("印刷できませんでした", err));
-            operation.run_dialog(parent(&view).as_ref());
-        }
+        Command::Print => print(&view),
         Command::SavePage => {
             if let Some(file) = destination(&view, "ページを保存（MHTML）", "page.mhtml") {
                 view.save_to_file(
@@ -94,27 +90,8 @@ pub fn finish(label: &str, id: &str, command: Option<i32>) -> Result<(), String>
             }
         }
         Command::Download(uri) => {
-            let download = view
-                .download_uri(uri)
+            view.download_uri(uri)
                 .ok_or("ダウンロードを開始できませんでした")?;
-            let weak = view.downgrade();
-            download.connect_decide_destination(move |download, name| {
-                let file = weak
-                    .upgrade()
-                    .and_then(|view| destination(&view, "名前を付けて保存", name));
-                if let Some(file) = file {
-                    download.set_allow_overwrite(true);
-                    download.set_destination(&file.uri());
-                } else {
-                    download.cancel();
-                }
-                true
-            });
-            download.connect_failed(|_, err| {
-                if !err.matches(webkit2gtk::DownloadError::CancelledByUser) {
-                    show_error("ダウンロードできませんでした", err);
-                }
-            });
         }
         Command::Back => view.go_back(),
         Command::Forward => view.go_forward(),
@@ -122,6 +99,12 @@ pub fn finish(label: &str, id: &str, command: Option<i32>) -> Result<(), String>
         Command::Stop => view.stop_loading(),
     }
     Ok(())
+}
+
+pub fn print(view: &WebView) {
+    let operation = webkit2gtk::PrintOperation::new(view);
+    operation.connect_failed(|_, err| show_error("印刷できませんでした", err));
+    operation.run_dialog(parent(view).as_ref());
 }
 
 fn parent(view: &WebView) -> Option<gtk::Window> {

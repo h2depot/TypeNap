@@ -13,7 +13,7 @@ import TN_DropdownMenu from '../../TNDesignSystem/TN_DropdownMenu.jsx'
 
 import { ResourceIcon, navigationName } from './storyResources.jsx'
 
-function TreeRow({ node, views, selected, expanded, onToggle, onOpen, onMenu, disabled }) {
+function TreeRow({ node, views, selected, expanded, onToggle, onOpen, onMenu, disabled, flowPreparation }) {
   const { t } = useTranslation()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id: node.id, disabled })
   const suppressClickUntil = useRef(0)
@@ -28,6 +28,7 @@ function TreeRow({ node, views, selected, expanded, onToggle, onOpen, onMenu, di
       onClick={() => onToggle(node.id)}><RightGraterThan size={13} style={{ transform: expanded ? 'rotate(90deg)' : undefined }} /></button>
       : <span className={styles.chevronSpace} />}
     <motion.button type="button" {...attributes} {...listeners} role="button" aria-label={name}
+      {...(node.kind === 'view' && flowPreparation)}
       className={styles.open}
       onPointerDownCapture={() => { suppressClickUntil.current = 0 }}
       onKeyDownCapture={event => { if (!isDragging && [' ', 'Enter'].includes(event.key)) suppressClickUntil.current = 0 }}
@@ -47,7 +48,7 @@ function RootDrop({ children, label }) {
 }
 
 export default function TabStoryNav({ story_name, workspace, view, nodes, flowViews, onNavigation, onOverview, onRoot,
-  onOpenResource, onAddView, actions, disabled = false }) {
+  onOpenResource, onAddView, actions, flowPreparation, disabled = false }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState({})
   const [query, setQuery] = useState('')
@@ -118,7 +119,8 @@ export default function TabStoryNav({ story_name, workspace, view, nodes, flowVi
             <SortableContext items={rows.map(node => node.id)} strategy={verticalListSortingStrategy}>
               {rows.map(node => <TreeRow key={node.id} node={node} views={flowViews} selected={selectedNode?.id === node.id}
                 expanded={expanded[node.id] !== false} onToggle={id => setExpanded(state => ({ ...state, [id]: state[id] === false }))}
-                onOpen={open} onMenu={menu} disabled={disabled || !!query.trim()} />)}
+                onOpen={open} onMenu={menu} flowPreparation={activeId ? undefined : flowPreparation}
+                disabled={disabled || !!query.trim()} />)}
             </SortableContext>
             {!rows.length && <p className={styles.empty}>{t(query ? 'workspaceTree.noResults' : 'workspaceTree.empty')}</p>}
           </RootDrop>

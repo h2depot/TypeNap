@@ -12,6 +12,8 @@ import TabStoryOverview from './tab_story_overview';
 import FlowViewDialog from './FlowViewDialog';
 import FlowViewBoundary from './FlowViewBoundary';
 import FlowViewLoading from './FlowViewLoading';
+import { prepareFlowView } from './flowViewModule';
+import { useHoverPreparation } from '../../../InputEvent/useHoverPreparation';
 import DocumentEditorHost from '../Tab_Work/DocumentEditorHost.jsx';
 import { reconcileNavigation, moveNavigation, resourceKey } from './workspaceTree.js';
 import { useTabStore } from '../../../store/tabStore';
@@ -170,6 +172,7 @@ export default function Tab_Story({ story_name, tabId, isActive = true, isVisibl
         }
     };
     const navigationDisabled = !catalogReady || persistence.status !== 'ready' || persistence.blocked;
+    const flowPreparation = useHoverPreparation(prepareFlowView, isActive && !navigationDisabled && !flowDialog);
     const contentActions = useStoryContentActions({ story_name, workspace, isActive });
     const navigationActions = useStoryNavigationActions({ nodes, flowViews, disabled: navigationDisabled,
         onNavigation: nextNodes => dispatchSession({ type: 'navigation', nodes: nextNodes }),
@@ -178,7 +181,7 @@ export default function Tab_Story({ story_name, tabId, isActive = true, isVisibl
         onAddContent: (parentId, type) => { setNewContentParent(parentId); setNewContentType(type); setIsAddDialogOpen(true); },
     });
 
-    if (!workspace) return <div>{t('common.loading')}</div>;
+    if (!workspace) return null;
     const selectedFlow = flowViews.some(entry => entry.id === view);
     const navView = selectedFlow ? `view:${view}` : view;
     return <div className={styles.container}>
@@ -187,6 +190,7 @@ export default function Tab_Story({ story_name, tabId, isActive = true, isVisibl
             disabled={navigationDisabled}
             onNavigation={nextNodes => dispatchSession({ type: 'navigation', nodes: nextNodes })}
             onOpenResource={openResource}
+            flowPreparation={flowPreparation}
             actions={navigationActions}
             onOverview={() => setView('overview')} onRoot={() => setView('root')}
             />
@@ -202,7 +206,8 @@ export default function Tab_Story({ story_name, tabId, isActive = true, isVisibl
         {(view === 'root' || view.startsWith('content:') || view.startsWith('folder:')) && <div className={treeStyles.pane}>
             {selectedNode?.kind === 'content' && isVisible && <div className={treeStyles.editor}><DocumentEditorHost key={selectedNode.contentsInfo.access_id} {...selectedNode.contentsInfo} isActive={isActive} isVisible={isVisible} /></div>}
             {(view === 'root' || selectedNode?.kind === 'folder') && <StoryFolderView key={view === 'root' ? 'root' : selectedNode.id} folder={view === 'root' ? null : selectedNode} nodes={nodes}
-                flowViews={flowViews} onOpenResource={openResource} onAddView={addFlowViewDialog} actions={navigationActions} disabled={navigationDisabled} />}
+                flowViews={flowViews} onOpenResource={openResource} flowPreparation={flowPreparation} onAddView={addFlowViewDialog}
+                actions={navigationActions} disabled={navigationDisabled} />}
         </div>}
         {openedFlowViews.length > 0 && <FlowViewBoundary key={story_name} hidden={!openedFlowViews.includes(view)}>
             <div className={styles.flowViewHost} inert={persistence.blocked || persistence.status !== 'ready'}>

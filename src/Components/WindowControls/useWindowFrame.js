@@ -2,13 +2,15 @@ import { useEffect } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
-// Keep the outer frame consistent even when the OS changes the window state.
+// Keep the outer frame in sync with the native window.
 export function useWindowFrame() {
     useEffect(() => {
         if (!isTauri()) return;
         const appWindow = getCurrentWindow();
         const root = document.documentElement;
-        let active = true, unlisten, request = 0;
+        let active = true, unlistenResize, request = 0;
+        let unlistenFocus;
+        let focusEventReceived = false;
         const sync = async () => {
             const current = ++request;
             try {
@@ -24,13 +26,30 @@ export function useWindowFrame() {
         };
         root.dataset.windowMode = 'windowed';
         void appWindow.onResized(sync).then(dispose => {
-            if (active) { unlisten = dispose; void sync(); }
+            if (active) { unlistenResize = dispose; void sync(); }
             else dispose();
+        }).catch(console.error);
+        void appWindow.onFocusChanged(({ payload: focused }) => {
+            if (!active) return;
+            focusEventReceived = true;
+            root.dataset.windowFocused = String(focused);
+        }).then(async dispose => {
+            if (!active) {
+                dispose();
+                return;
+            }
+            unlistenFocus = dispose;
+            const focused = await appWindow.isFocused();
+            if (active && !focusEventReceived) {
+                root.dataset.windowFocused = String(focused);
+            }
         }).catch(console.error);
         return () => {
             active = false;
-            unlisten?.();
+            unlistenResize?.();
+            unlistenFocus?.();
             delete root.dataset.windowMode;
+            delete root.dataset.windowFocused;
         };
     }, []);
 }

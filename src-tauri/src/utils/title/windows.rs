@@ -15,14 +15,15 @@ pub(super) fn validate(name: &str) -> Result<(), String> {
     let port = device
         .strip_prefix("COM")
         .or_else(|| device.strip_prefix("LPT"));
-    if matches!(device.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || port.is_some_and(|port| {
-            matches!(
-                port,
-                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
-            )
-        })
-    {
+    if matches!(
+        device.as_str(),
+        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
+    ) || port.is_some_and(|port| {
+        matches!(
+            port,
+            "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
+        )
+    }) {
         return Err("A reserved Windows device name cannot be used".into());
     }
     Ok(())

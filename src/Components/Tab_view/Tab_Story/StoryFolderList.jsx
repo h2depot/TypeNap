@@ -17,7 +17,7 @@ function ColumnHeader() {
   </div>
 }
 
-export default function StoryFolderList({ folder, nodes, flowViews, query, contentType = 'all', sortBy, ascending, onOpenResource, actions, disabled, onClearSearch }) {
+export default function StoryFolderList({ folder, nodes, flowViews, query, contentType = 'all', sortBy, ascending, onOpenResource, actions, disabled, onClearSearch, flowPreparation }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState({})
   const [filterExpansion, setFilterExpansion] = useState({ key: '', folders: {} })
@@ -40,6 +40,7 @@ export default function StoryFolderList({ folder, nodes, flowViews, query, conte
     {rows.length > 0 ? <TN_ListView variant="plain" className={styles.list} maxWidth="100%" role="list" aria-label={folder?.name ?? t('workspaceTree.title')}>
       <ColumnHeader />
       {rows.map(({ node, name, depth, expanded: isExpanded, childCount }) => <TN_ListItem key={node.id}
+        {...(node.kind === 'view' && flowPreparation)}
         className={styles.row} role="listitem" data-resource-id={node.id} data-depth={depth}
         data-expanded={node.kind === 'folder' ? isExpanded : undefined}
         style={{ '--folder-indent': `${Math.min(depth, 6) * 20}px` }}

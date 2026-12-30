@@ -1,0 +1,235 @@
+.history {
+    position: relative;
+    isolation: isolate;
+    height: 100%;
+    color: var(--tn-text);
+}
+
+.scroll {
+    position: relative;
+    height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.content {
+    width: min(880px, 100%);
+    margin-inline: auto;
+    padding: clamp(16px, 4vw, 38px);
+    box-sizing: border-box;
+}
+
+.header,
+.toolbar,
+.summary,
+.confirmation {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+}
+
+.header {
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.header h1 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
+}
+
+.summary {
+    justify-content: space-between;
+    margin-top: 14px;
+    color: var(--tn-subtext);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.toolbar {
+    min-height: 38px;
+    margin-block: 12px 22px;
+    padding: 8px 0;
+    border-block: 1px solid var(--tn-stroke);
+}
+
+.clearButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.clearButton,
+.iconButton,
+.pageLink,
+.confirmation > button:first-of-type,
+.actionPanel button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.clearButton {
+    min-height: 36px;
+    margin-inline-start: auto;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+.history button:disabled {
+    cursor: default;
+}
+
+.clearButton:disabled,
+.iconButton:disabled {
+    opacity: 0.45;
+}
+
+.confirmation {
+    padding: 12px 16px;
+    background: var(--tn-bg);
+    border: 1px solid var(--tn-stroke);
+    border-radius: 10px;
+}
+
+.confirmation p {
+    flex: 1 1 200px;
+    margin: 0;
+}
+
+.confirmation > button:first-of-type {
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.notice {
+    padding: 10px 12px;
+    border-inline-start: 3px solid var(--theme-red);
+    background: var(--tn-bg);
+    overflow-wrap: anywhere;
+}
+
+.empty {
+    margin-block: 36px;
+    text-align: center;
+    color: var(--tn-subtext);
+}
+
+.day {
+    margin-block: 24px;
+}
+
+.day h2 {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.visits {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    background: var(--tn-bg);
+    border: 1px solid var(--tn-stroke);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.visit {
+    display: grid;
+    grid-template-columns: max-content minmax(5ch, max-content) 20px minmax(0, 1fr) 34px;
+    align-items: center;
+    column-gap: clamp(6px, 2vw, 16px);
+    min-height: 56px;
+    padding: 4px clamp(8px, 2vw, 16px);
+}
+
+.visit + .visit {
+    border-top: 1px solid var(--tn-stroke);
+}
+
+.visit[data-selected] {
+    background: var(--tn-hover-bg);
+}
+
+.visit time,
+.site {
+    color: var(--tn-subtext);
+    font-size: 0.8rem;
+}
+
+.visit time {
+    font-variant-numeric: tabular-nums;
+}
+
+.pageLink,
+.site {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pageLink {
+    max-width: 100%;
+    padding: 1px 0;
+    text-align: start;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.pageLink:hover {
+    text-decoration: underline;
+}
+
+.iconButton {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    border-radius: 50%;
+}
+
+.iconButton:hover:not(:disabled),
+.clearButton:hover:not(:disabled),
+.confirmation > button:first-of-type:hover:not(:disabled),
+.actionPanel button:hover {
+    background: var(--tn-hover-bg);
+}
+
+.actionPanel {
+    position: absolute;
+    top: var(--tn-popup-top, 100%);
+    right: 0;
+    bottom: var(--tn-popup-bottom, auto);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    max-height: var(--tn-popup-max-height, 220px);
+    padding: 5px;
+    overflow: auto;
+    pointer-events: auto;
+    background: var(--tn-dialog-bg);
+    color: var(--tn-text);
+    border: 1px solid var(--tn-stroke);
+    border-radius: 10px;
+    box-shadow: var(--tn-shadow-large);
+}
+
+.actionPanel button {
+    display: block;
+    width: 100%;
+    text-align: start;
+    padding: 8px 12px;
+    border-radius: 6px;
+}
+
+.actionPanel .deleteAction {
+    color: var(--theme-red);
+}

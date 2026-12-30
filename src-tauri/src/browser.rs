@@ -121,6 +121,33 @@ fn scene_controller(
         .map_err(|_| "Scene callback was not run inline on the UI thread".to_string())?
 }
 
+#[tauri::command]
+pub async fn browser_set_visible(
+    caller: Webview,
+    app: AppHandle,
+    label: String,
+    visible: bool,
+) -> Result<(), String> {
+    parent_only(&caller)?;
+    let view = child(&app, &label)?;
+    if view.window().label() != caller.window().label() {
+        return Err("Browser belongs to another window".into());
+    }
+    let (tx, mut rx) = tauri::async_runtime::channel(1);
+    caller
+        .run_on_main_thread(move || {
+            #[cfg(windows)]
+            let result = scene_controller(&view, move |controller| {
+                wry::set_composition_visibility(controller, visible).map_err(|e| e.to_string())
+            });
+            #[cfg(not(windows))]
+            let result = if visible { view.show() } else { view.hide() }.map_err(|e| e.to_string());
+            let _ = tx.try_send(result);
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv().await.ok_or_else(|| "Browser visibility callback closed".to_string())?
+}
+
 #[cfg(windows)]
 #[tauri::command]
 pub async fn browser_trackpad_zoom_install(

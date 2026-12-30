@@ -4,8 +4,7 @@ import { viewportShape } from '../Browser/viewportShape';
 import { shellFramePath } from './shellFrame';
 import './AppBackground.css';
 
-// Paint the stationary frame and DOM-owned background rectangles directly.
-// Native slots stay transparent; no mask ever cuts the React content tree.
+// Paint only the stationary frame. Content surfaces paint with their owners.
 export function AppFrameBackground({ imageUrl }) {
     const ref = useRef(null);
     const id = useId().replaceAll(':', '');
@@ -19,23 +18,13 @@ export function AppFrameBackground({ imageUrl }) {
             const viewport = [...shell.querySelectorAll('[data-shell-viewport]')]
                 .find(node => node.getClientRects().length);
             const shape = viewport && viewportShape(viewport, { x: box.left, y: box.top });
-            const surfaces = shape ? [...shell.querySelectorAll('[data-app-background]')]
-                .filter(node => node.getClientRects().length && getComputedStyle(node).visibility !== 'hidden')
-                .map(node => {
-                    const rect = node.getBoundingClientRect();
-                    const left = Math.max(shape.x, rect.left - box.left);
-                    const top = Math.max(shape.y, rect.top - box.top);
-                    const right = Math.min(shape.x + shape.width, rect.right - box.left);
-                    const bottom = Math.min(shape.y + shape.height, rect.bottom - box.top);
-                    return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
-                }).filter(rect => rect.width && rect.height) : [];
-            const next = { width: box.width, height: box.height, viewport: shape || null, surfaces };
+            const next = { width: box.width, height: box.height, viewport: shape || null };
             const key = JSON.stringify(next);
             if (key !== previous) { previous = key; setGeometry(next); }
         };
         return observeAppBackground(shell, update);
     }, []);
-    const { width = window.innerWidth, height = window.innerHeight, viewport = null, surfaces = [] } = geometry || {};
+    const { width = window.innerWidth, height = window.innerHeight, viewport = null } = geometry || {};
     const framePath = shellFramePath(width, height, viewport);
     return <svg ref={ref} className="app-frame-background" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
         <defs>
@@ -49,20 +38,14 @@ export function AppFrameBackground({ imageUrl }) {
                     <rect width={width} height={height} className="app-frame-background__glass" />
                 </>}
             </pattern>
-            <pattern id={`${id}-content`} patternUnits="userSpaceOnUse" width={width || 1} height={height || 1}>
-                <rect width={width} height={height} fill={`url(#${id}-paint)`} />
-                <rect width={width} height={height} className="app-frame-background__content" />
-            </pattern>
         </defs>
-        {surfaces.map((rect, index) => <rect key={index} {...rect} fill={`url(#${id}-content)`} />)}
         <path d={framePath} fill={`url(#${id}-paint)`} />
         {imageUrl && <path d={framePath} className="app-frame-background__shade" />}
     </svg>;
 }
 
-// DOM pages, the toolbar and fixed views declare the rectangles they own.
-// Paint their backdrops underneath the frame, outside the DOM's rounded clip,
-// so neither the image alignment nor corner coverage depends on content zoom.
+// A surface becomes opaque in the same paint as its page, including when the
+// last tab is replaced by the empty workspace.
 export function AppSurface({ className = '' }) {
-    return <div data-app-background aria-hidden="true" className={`app-surface ${className}`} />;
+    return <div aria-hidden="true" className={`app-surface ${className}`} />;
 }

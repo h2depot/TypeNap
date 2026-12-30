@@ -8,3 +8,6 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <App />
   </React.StrictMode>,
 );
+
+// Optional graph fonts must not block the first window paint.
+document.getElementById("optional-fonts").media = "all";

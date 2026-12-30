@@ -19,8 +19,9 @@ const updateSelectedTab = (tabsList, selectedIndex) => {
 };
 
 // Tab instance IDs belong to the UI; Work resources are identified only by UUID.
+const browserManagementTypes = new Set(['browserHistory', 'browserDownloads', 'browserCookies']);
 const sameResource = (a, b) => a.type === b.type && (
-    a.type === 'work' ? sameContent(a.props, b.props) : a.id === b.id
+    a.type === 'work' ? sameContent(a.props, b.props) : browserManagementTypes.has(a.type) || a.id === b.id
 );
 const fixedTypes = ["home", "library", "settings"];
 const normalizeTab = tab => {
@@ -32,6 +33,8 @@ const normalizeTab = tab => {
 export const useTabStore = create((set, get) => ({
 
     appMode: "workspace",
+    assetCollection: 'images',
+    openAssets: assetCollection => set({ appMode: 'images', assetCollection }),
     tabLauncherOpen: false,
     setTabLauncherOpen: (tabLauncherOpen) => set({ tabLauncherOpen }),
     setAppMode: (appMode) => {
@@ -57,7 +60,7 @@ export const useTabStore = create((set, get) => ({
 
         const normalizedTabs = await Promise.all(savedTabsList.map(async tab => {
             if (!tab) return null;
-            if (tab.type !== 'work') return normalizeTab(tab);
+            if (tab.type !== 'work') return normalizeTab(tab.type === 'search' ? { ...tab, isRestored: true } : tab);
             try {
                 const info = await useFileStore.getState().resolveContentsInfo(tab.props || {});
                 return normalizeTab({ ...tab, props: info });
@@ -101,7 +104,7 @@ export const useTabStore = create((set, get) => ({
             updateSelectedTab(state.tabsList, existingIndex);
             return;
         }
-        if (state.tabsList.length >= 20) {
+        if (!browserManagementTypes.has(type) && state.tabsList.filter(tab => !browserManagementTypes.has(tab.type)).length >= 20) {
             useToastStore.getState().addToast(i18next.t("notice.tabLimit"), "warning");
             return;
         }

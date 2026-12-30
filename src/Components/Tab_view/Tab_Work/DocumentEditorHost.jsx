@@ -7,10 +7,8 @@ import { useFileStore } from "../../../store/fileStore";
 import { useStoryStore } from "../../../store/storyStore";
 import { useTabStore } from "../../../store/tabStore";
 import { useAppSettings } from "../../../store/saving/appSettings";
-import { useTranslation } from "react-i18next";
 
 export default function DocumentEditorHost({ story_name, title, access_id, content_type = "txt", name, isActive = true, isVisible = isActive }) {
-    const { t } = useTranslation();
     const { workspaces, initWorkspace, updateContent, loadContent, saveTitle, saveContent } = useTxtStore();
     const { settings } = useAppSettings();
     const { renameWorkTabs } = useTabStore();
@@ -49,7 +47,7 @@ export default function DocumentEditorHost({ story_name, title, access_id, conte
     }, [isActive, workspaceId]);
 
     if (!isVisible) return null;
-    if (!workspace || workspace.isLoading) return <div>{t("common.loading")}</div>;
+    if (!workspace || workspace.isLoading) return null;
     if (workspace.loadError) return <div role="alert">{workspace.loadError}</div>;
 
     const handleChangeContent = (newText) => {

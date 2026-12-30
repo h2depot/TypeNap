@@ -9,7 +9,7 @@ export function observeAppBackground(shell, measure) {
         pending = false;
         if (disposed) return;
         measure();
-        const nodes = new Set([shell, ...shell.querySelectorAll('[data-shell-viewport], [data-app-background]')]);
+        const nodes = new Set([shell, ...shell.querySelectorAll('[data-shell-viewport]')]);
         for (const node of observed) if (!nodes.has(node)) { resize.unobserve(node); observed.delete(node); }
         for (const node of nodes) if (!observed.has(node)) { resize.observe(node); observed.add(node); }
     };
@@ -23,9 +23,7 @@ export function observeAppBackground(shell, measure) {
         if (records.some(({ target, type, attributeName }) => {
             const node = target.parentElement && !target.closest ? target.parentElement : target;
             if (node.closest?.('.app-frame-background')) return false;
-            if (type === 'attributes' && attributeName === 'style' && node.matches?.('[data-tab-transition-veil]')) return false;
-            if (type === 'attributes' && attributeName === 'style' &&
-                node.matches?.('[data-content-zoom]') && !node.querySelector('[data-app-background]')) return false;
+            if (type === 'attributes' && attributeName === 'style' && node.matches?.('[data-content-zoom]')) return false;
             if (node.matches?.('[data-tab-indicator]') && type === 'attributes' &&
                 ['style', 'hidden', 'data-ready', 'data-following'].includes(attributeName)) return false;
             return true;

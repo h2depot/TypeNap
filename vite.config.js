@@ -1,11 +1,20 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [react()],
+  plugins: [
+    react(),
+    viteStaticCopy({
+      targets: ["cmaps", "standard_fonts", "wasm"].map(directory => ({
+        src: `node_modules/pdfjs-dist/${directory}`,
+        dest: "pdfjs",
+      })),
+    }),
+  ],
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
@@ -13,6 +22,9 @@ export default defineConfig(async () => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
+    warmup: {
+      clientFiles: ['./src/main.jsx', './src/App.jsx', './src/assets/original_icons/index.js'],
+    },
     port: 1420,
     strictPort: true,
     host: host || false,

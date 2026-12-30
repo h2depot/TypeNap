@@ -17,13 +17,17 @@ const MAX_COMPONENT_BYTES: usize = 255;
 const MAX_TITLE_BYTES: usize = MAX_COMPONENT_BYTES - ("character".len() + 2 + 36 + ".json".len());
 
 pub fn validate_name(name: &str) -> Result<(), String> {
-    if name.is_empty() {
-        return Err("Name must not be empty".into());
-    }
     if name.encode_utf16().count() > MAX_UTF16_UNITS {
         return Err(format!(
             "Name must be at most {MAX_UTF16_UNITS} UTF-16 code units"
         ));
+    }
+    validate_file_name(name)
+}
+
+pub(crate) fn validate_file_name(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("Name must not be empty".into());
     }
     if matches!(name, "." | "..") {
         return Err("Relative path components are not allowed".into());

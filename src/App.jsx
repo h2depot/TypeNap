@@ -2,11 +2,13 @@ import { TNThemeContext } from './Components/TNDesignSystem/theme';
 import React, { useState, useEffect } from "react";
 import { photoSource } from "./assets/photoImages";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 import "./App.css";
 import WorkspaceTabs from "./Components/Workspace/WorkspaceTabs";
 import Workspace from "./Components/Workspace/Workspace";
 import { AppFrameBackground } from './Components/Workspace/AppBackground';
-import { usesNativeBrowser } from './Components/Browser/platform';
+import { usesNativeBrowser, usesWindowsBrowser } from './Components/Browser/platform';
+import { useBrowserDownloadNotifications } from './Components/Browser/browserDownloadNotifications';
 import FixedView from "./Components/FixedView";
 import WindowControls from "./Components/WindowControls/WindowControls";
 import { useWindowFrame } from "./Components/WindowControls/useWindowFrame";
@@ -44,6 +46,7 @@ import { getAccentColor } from './Constants/accentColors';
 
 function App() {
   useWindowFrame();
+  useBrowserDownloadNotifications();
   const { t } = useTranslation();
   const initSettings = useAppSettings((state) => state.initSettings);
   const isSettingsReady = useAppSettings((state) => state.isReady);
@@ -90,6 +93,17 @@ function App() {
   const showTour = tourCompleted === false && !tourDismissed;
   const [backendInitializationError, setBackendInitializationError] = useState(null);
   const initializationError = backendInitializationError || fileInitializationError;
+  const workspaceReady = isSettingsReady && isFileStoreReady && isStatsReady && isTabStoreReady;
+
+  useEffect(() => {
+    if (!usesWindowsBrowser()) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        invoke("dismiss_startup_background").catch(console.error);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -194,6 +208,9 @@ function App() {
 
   return (
     <TNThemeContext.Provider value={currentTheme}>
+    {usesWindowsBrowser() && !workspaceReady && <div aria-hidden="true" style={{
+      position: 'fixed', inset: 0, backgroundColor: 'var(--bg-primary)', pointerEvents: 'none',
+    }} />}
     {(showTour || !isSettingsReady || !isFileStoreReady || !isStatsReady) && <WindowControls standalone />}
     <AnimatePresence mode="wait">
       {showTour ? (
@@ -220,10 +237,10 @@ function App() {
           />
         </motion.div>
       ) : (
-        (!isSettingsReady || !isFileStoreReady || !isStatsReady || !isTabStoreReady) ? null : (
+        !workspaceReady ? null : (
           <motion.div
             key="main"
-            initial={{ opacity: 0 }}
+            initial={usesWindowsBrowser() ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.5, ease: "easeInOut" }}
             className="row"
